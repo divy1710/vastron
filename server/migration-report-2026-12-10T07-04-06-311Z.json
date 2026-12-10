@@ -1,0 +1,367 @@
+{
+  "startedAt": "2026-12-10T07:01:45.137Z",
+  "dryRun": false,
+  "collections": [
+    {
+      "collection": "factories",
+      "pgTable": "factories",
+      "mongoCount": 4,
+      "pgCountBefore": 3,
+      "pgCountAfter": 4,
+      "attempted": 4,
+      "failed": 1,
+      "errors": [
+        "id=6ada06111470a2928d2d61bb: \nInvalid `prisma.factory.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:142:26\n\n  139 // 1. Factories\n  140 await migrateCollection('factories', 'factories', () => prisma.factory.count(), async (doc) => {\n  141   const id = reqOid(doc._id);\n→ 142   await prisma.factory.upsert(\nUnique constraint failed on the constraint: `factories_code_key`"
+      ]
+    },
+    {
+      "collection": "users",
+      "pgTable": "users",
+      "mongoCount": 7,
+      "pgCountBefore": 6,
+      "pgCountAfter": 7,
+      "attempted": 7,
+      "failed": 1,
+      "errors": [
+        "id=6ada063b1470a2928d2d61dd: \nInvalid `prisma.user.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:167:23\n\n  164 // 2. Users\n  165 await migrateCollection('users', 'users', () => prisma.user.count(), async (doc) => {\n  166   const id = reqOid(doc._id);\n→ 167   await prisma.user.upsert(\nForeign key constraint violated on the constraint: `users_factoryId_fkey`"
+      ]
+    },
+    {
+      "collection": "yarns",
+      "pgTable": "yarns",
+      "mongoCount": 11,
+      "pgCountBefore": 6,
+      "pgCountAfter": 9,
+      "attempted": 11,
+      "failed": 2,
+      "errors": [
+        "id=6adc85339e9d37db5afb021e: \nInvalid `prisma.yarn.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:189:23\n\n  186 // 3. Yarns\n  187 await migrateCollection('yarns', 'yarns', () => prisma.yarn.count(), async (doc) => {\n  188   const id = reqOid(doc._id);\n→ 189   await prisma.yarn.upsert(\nForeign key constraint violated on the constraint: `yarns_factoryId_fkey`",
+        "id=6adc85ac9e9d37db5afb025a: \nInvalid `prisma.yarn.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:189:23\n\n  186 // 3. Yarns\n  187 await migrateCollection('yarns', 'yarns', () => prisma.yarn.count(), async (doc) => {\n  188   const id = reqOid(doc._id);\n→ 189   await prisma.yarn.upsert(\nForeign key constraint violated on the constraint: `yarns_factoryId_fkey`"
+      ]
+    },
+    {
+      "collection": "fabrics",
+      "pgTable": "fabrics",
+      "mongoCount": 4,
+      "pgCountBefore": 4,
+      "pgCountAfter": 4,
+      "attempted": 4,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "beams",
+      "pgTable": "beams",
+      "mongoCount": 7,
+      "pgCountBefore": 6,
+      "pgCountAfter": 7,
+      "attempted": 7,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "machines",
+      "pgTable": "machines",
+      "mongoCount": 24,
+      "pgCountBefore": 24,
+      "pgCountAfter": 24,
+      "attempted": 24,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "beamloadinghistories",
+      "pgTable": "beam_loading_histories",
+      "mongoCount": 3,
+      "pgCountBefore": 2,
+      "pgCountAfter": 3,
+      "attempted": 3,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "productionsheets",
+      "pgTable": "production_sheets",
+      "mongoCount": 36,
+      "pgCountBefore": 7,
+      "pgCountAfter": 36,
+      "attempted": 36,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "employees",
+      "pgTable": "employees",
+      "mongoCount": 20,
+      "pgCountBefore": 13,
+      "pgCountAfter": 20,
+      "attempted": 20,
+      "failed": 1,
+      "errors": [
+        "id=6afd212134ae67fc168cc913: \nInvalid `prisma.employee.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:401:27\n\n  398 // 9. Employees\n  399 await migrateCollection('employees', 'employees', () => prisma.employee.count(), async (doc) => {\n  400   const id = reqOid(doc._id);\n→ 401   await prisma.employee.upsert(\nUnique constraint failed on the constraint: `employees_factoryId_employeeId_key`"
+      ]
+    },
+    {
+      "collection": "attendancesheets",
+      "pgTable": "attendance_sheets",
+      "mongoCount": 51,
+      "pgCountBefore": 27,
+      "pgCountAfter": 41,
+      "attempted": 51,
+      "failed": 10,
+      "errors": [
+        "id=6afd21b834ae67fc168cc974: \nInvalid `prisma.attendanceSheet.create()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:442:36\n\n  439 if (existing) return;\n  440 const entries: any[] = Array.isArray(doc.entries) ? doc.entries : [];\n  441 \n→ 442 await prisma.attendanceSheet.create(\nForeign key constraint violated on the constraint: `attendance_entries_employeeId_fkey`",
+        "id=6afe713e34ae67fc168cce61: \nInvalid `prisma.attendanceSheet.create()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:442:36\n\n  439 if (existing) return;\n  440 const entries: any[] = Array.isArray(doc.entries) ? doc.entries : [];\n  441 \n→ 442 await prisma.attendanceSheet.create(\nForeign key constraint violated on the constraint: `attendance_entries_employeeId_fkey`",
+        "id=6afe715d34ae67fc168cce80: \nInvalid `prisma.attendanceSheet.create()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:442:36\n\n  439 if (existing) return;\n  440 const entries: any[] = Array.isArray(doc.entries) ? doc.entries : [];\n  441 \n→ 442 await prisma.attendanceSheet.create(\nForeign key constraint violated on the constraint: `attendance_entries_employeeId_fkey`",
+        "id=6b017d3326bb920141d146e1: \nInvalid `prisma.attendanceSheet.create()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:442:36\n\n  439 if (existing) return;\n  440 const entries: any[] = Array.isArray(doc.entries) ? doc.entries : [];\n  441 \n→ 442 await prisma.attendanceSheet.create(\nForeign key constraint violated on the constraint: `attendance_entries_employeeId_fkey`",
+        "id=6b0bbd4e26bb920141d14a84: \nInvalid `prisma.attendanceSheet.create()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:442:36\n\n  439 if (existing) return;\n  440 const entries: any[] = Array.isArray(doc.entries) ? doc.entries : [];\n  441 \n→ 442 await prisma.attendanceSheet.create(\nForeign key constraint violated on the constraint: `attendance_entries_employeeId_fkey`",
+        "id=6b0bbd9f26bb920141d14aa6: \nInvalid `prisma.attendanceSheet.create()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:442:36\n\n  439 if (existing) return;\n  440 const entries: any[] = Array.isArray(doc.entries) ? doc.entries : [];\n  441 \n→ 442 await prisma.attendanceSheet.create(\nForeign key constraint violated on the constraint: `attendance_entries_employeeId_fkey`",
+        "id=6b0bbdee26bb920141d14ade: \nInvalid `prisma.attendanceSheet.create()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:442:36\n\n  439 if (existing) return;\n  440 const entries: any[] = Array.isArray(doc.entries) ? doc.entries : [];\n  441 \n→ 442 await prisma.attendanceSheet.create(\nForeign key constraint violated on the constraint: `attendance_entries_employeeId_fkey`",
+        "id=6b0bbe4126bb920141d14afd: \nInvalid `prisma.attendanceSheet.create()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:442:36\n\n  439 if (existing) return;\n  440 const entries: any[] = Array.isArray(doc.entries) ? doc.entries : [];\n  441 \n→ 442 await prisma.attendanceSheet.create(\nForeign key constraint violated on the constraint: `attendance_entries_employeeId_fkey`",
+        "id=6b0bbe9826bb920141d14b1c: \nInvalid `prisma.attendanceSheet.create()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:442:36\n\n  439 if (existing) return;\n  440 const entries: any[] = Array.isArray(doc.entries) ? doc.entries : [];\n  441 \n→ 442 await prisma.attendanceSheet.create(\nForeign key constraint violated on the constraint: `attendance_entries_employeeId_fkey`",
+        "id=6b0bbec626bb920141d14b3b: \nInvalid `prisma.attendanceSheet.create()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:442:36\n\n  439 if (existing) return;\n  440 const entries: any[] = Array.isArray(doc.entries) ? doc.entries : [];\n  441 \n→ 442 await prisma.attendanceSheet.create(\nForeign key constraint violated on the constraint: `attendance_entries_employeeId_fkey`"
+      ]
+    },
+    {
+      "collection": "advanceledgers",
+      "pgTable": "advance_ledgers",
+      "mongoCount": 18,
+      "pgCountBefore": 8,
+      "pgCountAfter": 16,
+      "attempted": 18,
+      "failed": 2,
+      "errors": [
+        "id=6b017d3326bb920141d146ea: \nInvalid `prisma.advanceLedger.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:487:34\n\n  484 () => prisma.advanceLedger.count(),\n  485 async (doc) => {\n  486   const id = reqOid(doc._id);\n→ 487   await prisma.advanceLedger.upsert(\nForeign key constraint violated on the constraint: `advance_ledgers_attendanceSheetId_fkey`",
+        "id=6b0bc3ff26bb920141d14bc4: \nInvalid `prisma.advanceLedger.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:487:34\n\n  484 () => prisma.advanceLedger.count(),\n  485 async (doc) => {\n  486   const id = reqOid(doc._id);\n→ 487   await prisma.advanceLedger.upsert(\nForeign key constraint violated on the constraint: `advance_ledgers_employeeId_fkey`"
+      ]
+    },
+    {
+      "collection": "payrollsettings",
+      "pgTable": "payroll_settings",
+      "mongoCount": 2,
+      "pgCountBefore": 1,
+      "pgCountAfter": 1,
+      "attempted": 2,
+      "failed": 1,
+      "errors": [
+        "id=6af99f9234ae67fc168cbc9d: \nInvalid `prisma.payrollSettings.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:522:36\n\n  519 () => prisma.payrollSettings.count(),\n  520 async (doc) => {\n  521   const id = reqOid(doc._id);\n→ 522   await prisma.payrollSettings.upsert(\nForeign key constraint violated on the constraint: `payroll_settings_factoryId_fkey`"
+      ]
+    },
+    {
+      "collection": "salaryoverrides",
+      "pgTable": "salary_overrides",
+      "mongoCount": 5,
+      "pgCountBefore": 1,
+      "pgCountAfter": 4,
+      "attempted": 5,
+      "failed": 1,
+      "errors": [
+        "id=6b0bc52357ddf00e0bafed7a: \nInvalid `prisma.salaryOverride.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:549:35\n\n  546 () => prisma.salaryOverride.count(),\n  547 async (doc) => {\n  548   const id = reqOid(doc._id);\n→ 549   await prisma.salaryOverride.upsert(\nForeign key constraint violated on the constraint: `salary_overrides_employeeId_fkey`"
+      ]
+    },
+    {
+      "collection": "salarypayments",
+      "pgTable": "salary_payments",
+      "mongoCount": 14,
+      "pgCountBefore": 6,
+      "pgCountAfter": 13,
+      "attempted": 14,
+      "failed": 1,
+      "errors": [
+        "id=6b0bc8a426bb920141d14c76: \nInvalid `prisma.salaryPayment.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:577:34\n\n  574 () => prisma.salaryPayment.count(),\n  575 async (doc) => {\n  576   const id = reqOid(doc._id);\n→ 577   await prisma.salaryPayment.upsert(\nForeign key constraint violated on the constraint: `salary_payments_employeeId_fkey`"
+      ]
+    },
+    {
+      "collection": "sizingparties",
+      "pgTable": "sizing_parties",
+      "mongoCount": 2,
+      "pgCountBefore": 1,
+      "pgCountAfter": 3,
+      "attempted": 2,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "sizingorders",
+      "pgTable": "sizing_orders",
+      "mongoCount": 2,
+      "pgCountBefore": 1,
+      "pgCountAfter": 2,
+      "attempted": 2,
+      "failed": 1,
+      "errors": [
+        "id=6afe724934ae67fc168ccf14: \nInvalid `prisma.sizingOrder.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:626:30\n\n  623 \n  624 await migrateCollection('sizingorders', 'sizing_orders', () => prisma.sizingOrder.count(), async (doc) => {\n  625   const id = reqOid(doc._id);\n→ 626   await prisma.sizingOrder.upsert(\nUnique constraint failed on the constraint: `sizing_orders_factoryId_orderNumber_key`"
+      ]
+    },
+    {
+      "collection": "sizingpipepickups",
+      "pgTable": "sizing_pipe_pickups",
+      "mongoCount": 1,
+      "pgCountBefore": 1,
+      "pgCountAfter": 1,
+      "attempted": 1,
+      "failed": 1,
+      "errors": [
+        "id=6afe72af34ae67fc168ccf42: \nInvalid `prisma.sizingPipePickup.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:666:37\n\n  663 () => prisma.sizingPipePickup.count(),\n  664 async (doc) => {\n  665   const id = reqOid(doc._id);\n→ 666   await prisma.sizingPipePickup.upsert(\nForeign key constraint violated on the constraint: `sizing_pipe_pickups_orderId_fkey`"
+      ]
+    },
+    {
+      "collection": "sizingdeliveries",
+      "pgTable": "sizing_deliveries",
+      "mongoCount": 1,
+      "pgCountBefore": 1,
+      "pgCountAfter": 1,
+      "attempted": 1,
+      "failed": 1,
+      "errors": [
+        "id=6b0e4782f412669ad41f9419: \nInvalid `prisma.sizingDelivery.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:697:35\n\n  694 () => prisma.sizingDelivery.count(),\n  695 async (doc) => {\n  696   const id = reqOid(doc._id);\n→ 697   await prisma.sizingDelivery.upsert(\nForeign key constraint violated on the constraint: `sizing_deliveries_orderId_fkey`"
+      ]
+    },
+    {
+      "collection": "pipemovementledgers",
+      "pgTable": "pipe_movement_ledger",
+      "mongoCount": 8,
+      "pgCountBefore": 6,
+      "pgCountAfter": 6,
+      "attempted": 8,
+      "failed": 8,
+      "errors": [
+        "id=6afe72af34ae67fc168ccf44: \nInvalid `prisma.pipeMovementLedger.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:731:39\n\n  728 () => prisma.pipeMovementLedger.count(),\n  729 async (doc) => {\n  730   const id = reqOid(doc._id);\n→ 731   await prisma.pipeMovementLedger.upsert(\nForeign key constraint violated on the constraint: `pipe_movement_ledgers_orderId_fkey`",
+        "id=6afe72af34ae67fc168ccf46: \nInvalid `prisma.pipeMovementLedger.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:731:39\n\n  728 () => prisma.pipeMovementLedger.count(),\n  729 async (doc) => {\n  730   const id = reqOid(doc._id);\n→ 731   await prisma.pipeMovementLedger.upsert(\nForeign key constraint violated on the constraint: `pipe_movement_ledgers_orderId_fkey`",
+        "id=6afe72b034ae67fc168ccf48: \nInvalid `prisma.pipeMovementLedger.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:731:39\n\n  728 () => prisma.pipeMovementLedger.count(),\n  729 async (doc) => {\n  730   const id = reqOid(doc._id);\n→ 731   await prisma.pipeMovementLedger.upsert(\nForeign key constraint violated on the constraint: `pipe_movement_ledgers_orderId_fkey`",
+        "id=6afe72b034ae67fc168ccf4a: \nInvalid `prisma.pipeMovementLedger.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:731:39\n\n  728 () => prisma.pipeMovementLedger.count(),\n  729 async (doc) => {\n  730   const id = reqOid(doc._id);\n→ 731   await prisma.pipeMovementLedger.upsert(\nForeign key constraint violated on the constraint: `pipe_movement_ledgers_orderId_fkey`",
+        "id=6b0e4783f412669ad41f941b: \nInvalid `prisma.pipeMovementLedger.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:731:39\n\n  728 () => prisma.pipeMovementLedger.count(),\n  729 async (doc) => {\n  730   const id = reqOid(doc._id);\n→ 731   await prisma.pipeMovementLedger.upsert(\nForeign key constraint violated on the constraint: `pipe_movement_ledgers_orderId_fkey`",
+        "id=6b0e4783f412669ad41f941d: \nInvalid `prisma.pipeMovementLedger.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:731:39\n\n  728 () => prisma.pipeMovementLedger.count(),\n  729 async (doc) => {\n  730   const id = reqOid(doc._id);\n→ 731   await prisma.pipeMovementLedger.upsert(\nForeign key constraint violated on the constraint: `pipe_movement_ledgers_orderId_fkey`",
+        "id=6b0e4783f412669ad41f941f: \nInvalid `prisma.pipeMovementLedger.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:731:39\n\n  728 () => prisma.pipeMovementLedger.count(),\n  729 async (doc) => {\n  730   const id = reqOid(doc._id);\n→ 731   await prisma.pipeMovementLedger.upsert(\nForeign key constraint violated on the constraint: `pipe_movement_ledgers_orderId_fkey`",
+        "id=6b0e4783f412669ad41f9421: \nInvalid `prisma.pipeMovementLedger.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:731:39\n\n  728 () => prisma.pipeMovementLedger.count(),\n  729 async (doc) => {\n  730   const id = reqOid(doc._id);\n→ 731   await prisma.pipeMovementLedger.upsert(\nForeign key constraint violated on the constraint: `pipe_movement_ledgers_orderId_fkey`"
+      ]
+    },
+    {
+      "collection": "tfoparties",
+      "pgTable": "tfo_parties",
+      "mongoCount": 1,
+      "pgCountBefore": 1,
+      "pgCountAfter": 1,
+      "attempted": 1,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "tfodeliveries",
+      "pgTable": "tfo_deliveries",
+      "mongoCount": 3,
+      "pgCountBefore": 3,
+      "pgCountAfter": 3,
+      "attempted": 3,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "tforeceipts",
+      "pgTable": "tfo_receipts",
+      "mongoCount": 17,
+      "pgCountBefore": 7,
+      "pgCountAfter": 17,
+      "attempted": 17,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "tfoemptyrolltransactions",
+      "pgTable": "tfo_empty_roll_transactions",
+      "mongoCount": 5,
+      "pgCountBefore": 4,
+      "pgCountAfter": 5,
+      "attempted": 5,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "tfoauditlogs",
+      "pgTable": "tfo_audit_logs",
+      "mongoCount": 51,
+      "pgCountBefore": 40,
+      "pgCountAfter": 51,
+      "attempted": 51,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "tradeparties",
+      "pgTable": "trade_parties",
+      "mongoCount": 2,
+      "pgCountBefore": 2,
+      "pgCountAfter": 2,
+      "attempted": 2,
+      "failed": 2,
+      "errors": [
+        "id=6afe7f6acdb11ed24ce5ddf8: \nInvalid `prisma.tradeParty.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:920:29\n\n  917 // 17. Sales & Purchase (TradeParty, Invoice + Items + Attachments, Payment + Attachments)\n  918 await migrateCollection('tradeparties', 'trade_parties', () => prisma.tradeParty.count(), async (doc) => {\n  919   const id = reqOid(doc._id);\n→ 920   await prisma.tradeParty.upsert(\nUnique constraint failed on the constraint: `trade_parties_factoryId_name_key`",
+        "id=6b0e4564f412669ad41f937d: \nInvalid `prisma.tradeParty.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:920:29\n\n  917 // 17. Sales & Purchase (TradeParty, Invoice + Items + Attachments, Payment + Attachments)\n  918 await migrateCollection('tradeparties', 'trade_parties', () => prisma.tradeParty.count(), async (doc) => {\n  919   const id = reqOid(doc._id);\n→ 920   await prisma.tradeParty.upsert(\nUnique constraint failed on the constraint: `trade_parties_factoryId_name_key`"
+      ]
+    },
+    {
+      "collection": "invoices",
+      "pgTable": "invoices",
+      "mongoCount": 3,
+      "pgCountBefore": 8,
+      "pgCountAfter": 8,
+      "attempted": 3,
+      "failed": 3,
+      "errors": [
+        "id=6afe7f81cdb11ed24ce5de10: \nInvalid `prisma.invoice.create()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:960:26\n\n  957 const items: any[] = Array.isArray(doc.items) ? doc.items : [];\n  958 const attachments: any[] = Array.isArray(doc.attachments) ? doc.attachments : [];\n  959 const invDate = toDate(doc.invoiceDate);\n→ 960 await prisma.invoice.create(\nForeign key constraint violated on the constraint: `invoices_partyId_fkey`",
+        "id=6afe88b626bb920141d143f1: \nInvalid `prisma.invoice.create()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:960:26\n\n  957 const items: any[] = Array.isArray(doc.items) ? doc.items : [];\n  958 const attachments: any[] = Array.isArray(doc.attachments) ? doc.attachments : [];\n  959 const invDate = toDate(doc.invoiceDate);\n→ 960 await prisma.invoice.create(\nUnique constraint failed on the constraint: `invoices_active_number_uq`",
+        "id=6affd98826bb920141d144db: \nInvalid `prisma.invoice.create()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:960:26\n\n  957 const items: any[] = Array.isArray(doc.items) ? doc.items : [];\n  958 const attachments: any[] = Array.isArray(doc.attachments) ? doc.attachments : [];\n  959 const invDate = toDate(doc.invoiceDate);\n→ 960 await prisma.invoice.create(\nForeign key constraint violated on the constraint: `invoices_partyId_fkey`"
+      ]
+    },
+    {
+      "collection": "payments",
+      "pgTable": "payments",
+      "mongoCount": 0,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 0,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "greysodas",
+      "pgTable": "grey_sodas",
+      "mongoCount": 1,
+      "pgCountBefore": 1,
+      "pgCountAfter": 1,
+      "attempted": 1,
+      "failed": 1,
+      "errors": [
+        "id=6b0e4585f412669ad41f9385: \nInvalid `prisma.greySoda.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:1110:27\n\n  1107 // 18. GreySoda\n  1108 await migrateCollection('greysodas', 'grey_sodas', () => prisma.greySoda.count(), async (doc) => {\n  1109   const id = reqOid(doc._id);\n→ 1110   await prisma.greySoda.upsert(\nUnique constraint failed on the constraint: `grey_sodas_factoryId_sodaNumber_key`"
+      ]
+    },
+    {
+      "collection": "auditlogs",
+      "pgTable": "audit_logs",
+      "mongoCount": 4,
+      "pgCountBefore": 5,
+      "pgCountAfter": 7,
+      "attempted": 4,
+      "failed": 2,
+      "errors": [
+        "id=6ada06111470a2928d2d61bd: \nInvalid `prisma.auditLog.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:1149:27\n\n  1146 // 19. AuditLogs\n  1147 await migrateCollection('auditlogs', 'audit_logs', () => prisma.auditLog.count(), async (doc) => {\n  1148   const id = reqOid(doc._id);\n→ 1149   await prisma.auditLog.upsert(\nForeign key constraint violated on the constraint: `audit_logs_factoryId_fkey`",
+        "id=6ada063c1470a2928d2d61df: \nInvalid `prisma.auditLog.upsert()` invocation in\nD:\\VASTRON\\server\\src\\scripts\\migrate-mongo-to-postgres.ts:1149:27\n\n  1146 // 19. AuditLogs\n  1147 await migrateCollection('auditlogs', 'audit_logs', () => prisma.auditLog.count(), async (doc) => {\n  1148   const id = reqOid(doc._id);\n→ 1149   await prisma.auditLog.upsert(\nForeign key constraint violated on the constraint: `audit_logs_factoryId_fkey`"
+      ]
+    }
+  ],
+  "integrityChecks": {
+    "countParity": {
+      "passed": false,
+      "details": "17 collections had failed records."
+    },
+    "orphanUsersWithMissingFactory": {
+      "passed": true,
+      "details": "0 users have non-null factoryId without a matching Factory."
+    },
+    "machineFactoryIsolation": {
+      "passed": true,
+      "details": "0 machines missing factoryId."
+    }
+  },
+  "finishedAt": "2026-12-10T07:04:06.311Z"
+}

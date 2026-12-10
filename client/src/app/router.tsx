@@ -10,7 +10,9 @@ import { MachineDetailPage } from '@/features/machine/pages/MachineDetailPage';
 import UnauthorizedPage from '@/pages/UnauthorizedPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import ProtectedRoute from '@/features/auth/components/ProtectedRoute';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import { UserRole } from '@/features/auth/types/auth.types';
+import type { ModuleKey } from '@/types/modules';
 
 import { ProductionSheetPage } from '@/features/production/pages/ProductionSheetPage';
 import { ProductionAnalysisPage } from '@/features/analytics/pages/ProductionAnalysisPage';
@@ -73,6 +75,32 @@ import { PlatformSettingsPage } from '@/features/super-admin/pages/PlatformSetti
 
 import { AppLayout } from '@/components/layout/AppLayout';
 
+const MODULE_FALLBACK_ROUTES: ReadonlyArray<{ key: ModuleKey; path: string }> = [
+  { key: 'production', path: '/production-sheets' },
+  { key: 'yarn', path: '/yarn' },
+  { key: 'fabric', path: '/fabrics' },
+  { key: 'beams', path: '/beams' },
+  { key: 'analytics', path: '/analytics/production' },
+  { key: 'payroll', path: '/payroll' },
+  { key: 'tfo', path: '/tfo' },
+  { key: 'sizing', path: '/sizing' },
+  { key: 'sales_purchase', path: '/sales-purchase' },
+  { key: 'grey_delivery', path: '/grey-delivery' },
+];
+
+function HomeOrRedirect() {
+  const { user } = useAuth();
+  if (!user || user.role === UserRole.SUPER_ADMIN) {
+    return <AuthenticatedHomePage />;
+  }
+  const isMachinesEnabled = user.modules ? user.modules.machines === true : true;
+  if (isMachinesEnabled) {
+    return <AuthenticatedHomePage />;
+  }
+  const fallback = MODULE_FALLBACK_ROUTES.find((m) => user.modules?.[m.key] === true);
+  return <Navigate to={fallback ? fallback.path : '/settings'} replace />;
+}
+
 export const router = createBrowserRouter([
   // ── Public ────────────────────────────────────────────────────────────────
   { path: '/', element: <WelcomePage /> },
@@ -89,7 +117,7 @@ export const router = createBrowserRouter([
     children: [
       {
         path: '/home',
-        element: <AuthenticatedHomePage />,
+        element: <HomeOrRedirect />,
       },
       {
         path: '/yarn',

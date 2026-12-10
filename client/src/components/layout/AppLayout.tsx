@@ -68,7 +68,7 @@ export const AppLayout = () => {
       id: 'floor',
       title: t('nav.groups.floor'),
       items: [
-        { path: '/home', label: t('nav.home'), desc: t('nav.homeDesc'), icon: Cpu },
+        { key: 'machines', path: '/home', label: t('nav.home'), desc: t('nav.homeDesc'), icon: Cpu },
       ],
     },
     {
