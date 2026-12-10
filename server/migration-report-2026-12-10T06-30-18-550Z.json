@@ -1,0 +1,311 @@
+{
+  "startedAt": "2026-12-10T06:30:14.404Z",
+  "dryRun": true,
+  "collections": [
+    {
+      "collection": "factories",
+      "pgTable": "factories",
+      "mongoCount": 3,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 3,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "users",
+      "pgTable": "users",
+      "mongoCount": 6,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 6,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "yarns",
+      "pgTable": "yarns",
+      "mongoCount": 6,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 6,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "fabrics",
+      "pgTable": "fabrics",
+      "mongoCount": 4,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 4,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "beams",
+      "pgTable": "beams",
+      "mongoCount": 6,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 6,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "machines",
+      "pgTable": "machines",
+      "mongoCount": 24,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 24,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "beamloadinghistories",
+      "pgTable": "beam_loading_histories",
+      "mongoCount": 2,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 2,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "productionsheets",
+      "pgTable": "production_sheets",
+      "mongoCount": 7,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 7,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "employees",
+      "pgTable": "employees",
+      "mongoCount": 14,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 14,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "attendancesheets",
+      "pgTable": "attendance_sheets",
+      "mongoCount": 27,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 27,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "advanceledgers",
+      "pgTable": "advance_ledgers",
+      "mongoCount": 8,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 8,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "payrollsettings",
+      "pgTable": "payroll_settings",
+      "mongoCount": 1,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 1,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "salaryoverrides",
+      "pgTable": "salary_overrides",
+      "mongoCount": 1,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 1,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "salarypayments",
+      "pgTable": "salary_payments",
+      "mongoCount": 6,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 6,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "sizingparties",
+      "pgTable": "sizing_parties",
+      "mongoCount": 1,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 1,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "sizingorders",
+      "pgTable": "sizing_orders",
+      "mongoCount": 1,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 1,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "sizingpipepickups",
+      "pgTable": "sizing_pipe_pickups",
+      "mongoCount": 1,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 1,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "sizingdeliveries",
+      "pgTable": "sizing_deliveries",
+      "mongoCount": 1,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 1,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "pipemovementledgers",
+      "pgTable": "pipe_movement_ledger",
+      "mongoCount": 6,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 6,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "tfoparties",
+      "pgTable": "tfo_parties",
+      "mongoCount": 1,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 1,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "tfodeliveries",
+      "pgTable": "tfo_deliveries",
+      "mongoCount": 3,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 3,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "tforeceipts",
+      "pgTable": "tfo_receipts",
+      "mongoCount": 7,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 7,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "tfoemptyrolltransactions",
+      "pgTable": "tfo_empty_roll_transactions",
+      "mongoCount": 4,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 4,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "tfoauditlogs",
+      "pgTable": "tfo_audit_logs",
+      "mongoCount": 40,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 40,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "tradeparties",
+      "pgTable": "trade_parties",
+      "mongoCount": 2,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 2,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "invoices",
+      "pgTable": "invoices",
+      "mongoCount": 8,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 8,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "payments",
+      "pgTable": "payments",
+      "mongoCount": 0,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 0,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "greysodas",
+      "pgTable": "grey_sodas",
+      "mongoCount": 1,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 1,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "collection": "auditlogs",
+      "pgTable": "audit_logs",
+      "mongoCount": 5,
+      "pgCountBefore": 0,
+      "pgCountAfter": 0,
+      "attempted": 5,
+      "failed": 0,
+      "errors": []
+    }
+  ],
+  "integrityChecks": {
+    "countParity": {
+      "passed": true,
+      "details": "0 collections had failed records."
+    },
+    "orphanUsersWithMissingFactory": {
+      "passed": true,
+      "details": "0 users have non-null factoryId without a matching Factory."
+    },
+    "machineFactoryIsolation": {
+      "passed": true,
+      "details": "0 machines missing factoryId."
+    }
+  },
+  "finishedAt": "2026-12-10T06:30:18.550Z"
+}
