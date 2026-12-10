@@ -1,0 +1,1353 @@
+// VASTRON — PostgreSQL + Prisma Schema
+// Migrated from MongoDB Atlas (29 Mongoose Models -> Normalized Relational Tables)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum FactoryStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  FACTORY_ADMIN
+  MANAGER
+  OPERATOR
+  VIEWER
+}
+
+enum YarnType {
+  WARP
+  WEFT
+  BOTH
+}
+
+enum RateUnit {
+  KG
+  CONE
+  OTHER
+}
+
+enum BeamStatus {
+  IN_GODOWN
+  LOADED
+  FINISHED
+  SHORTAGE
+}
+
+enum MachineStatus {
+  RUNNING
+  STOPPED
+  MAINTENANCE
+}
+
+enum LoomType {
+  AIRJET
+  WATERJET
+  OTHER
+}
+
+enum ShiftType {
+  DAY
+  NIGHT
+}
+
+enum ProductionSheetStatus {
+  DRAFT
+  COMPLETED
+}
+
+enum EfficiencyMode {
+  AUTO
+  MANUAL
+}
+
+enum ProductionMachineStatus {
+  RUNNING
+  STOPPED
+  MAINTENANCE
+}
+
+enum EmployeeRole {
+  MASTER
+  RUNNING_MASTER
+  BEAM_GETTER
+  KARIGAR
+  OTHER
+}
+
+enum SalaryType {
+  DAILY_FIXED
+  KARIGAR_MACHINE_BASED
+}
+
+enum EmploymentStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AttendanceStatus {
+  D
+  N
+  DH
+  NH
+  A
+}
+
+enum PayrollShift {
+  DAY
+  NIGHT
+}
+
+enum AdvanceSource {
+  DAILY_ATTENDANCE
+  STANDALONE
+}
+
+enum AdvanceStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum SalaryPaymentMethod {
+  CASH
+  BANK_TRANSFER
+  UPI
+  CHEQUE
+  OTHER
+}
+
+enum SizingOrderStatus {
+  PENDING_PICKUP
+  PARTIAL_PICKUP
+  PIPES_ISSUED
+  PARTIAL_DELIVERY
+  COMPLETED
+  CANCELLED
+}
+
+enum PipeMovementType {
+  ISSUED
+  RETURNED
+  ADJUSTED
+}
+
+enum PipeMovementReferenceType {
+  PICKUP
+  DELIVERY
+  ADJUSTMENT
+}
+
+enum TFODeliveryStatus {
+  OPEN
+  PARTIALLY_RECEIVED
+  CLOSED
+}
+
+enum TFOEmptyRollType {
+  CONSUMPTION
+  RETURN
+  ADJUSTMENT
+  GIVEN
+  RETURNED
+}
+
+enum TFORollSubType {
+  FILLED
+  EMPTY
+}
+
+enum TFOAuditEntityType {
+  DELIVERY
+  RECEIPT
+  EMPTY_ROLL
+  PARTY
+}
+
+enum TFOAuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  REVERSAL
+  OVERRIDE
+  CONSUMPTION
+  RETURN
+  ADJUSTMENT
+}
+
+enum PartyTradeType {
+  SUPPLIER
+  CUSTOMER
+  BOTH
+}
+
+enum BalanceType {
+  DEBIT
+  CREDIT
+}
+
+enum InvoiceType {
+  PURCHASE
+  SALES
+}
+
+enum InvoicePaymentStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+}
+
+enum AttachmentCategory {
+  PURCHASE_BILL
+  SALES_BILL
+  PAYMENT_PROOF
+  SUPPORTING_DOC
+  OTHER
+}
+
+enum OcrConfidence {
+  high
+  medium
+  low
+}
+
+enum PaymentType {
+  PAYMENT_MADE
+  PAYMENT_RECEIVED
+}
+
+enum PaymentMode {
+  RTGS
+  NEFT
+  IMPS
+  CHEQUE
+  UPI
+  CASH
+  OTHER
+}
+
+enum DeliveryAddressType {
+  SAME_AS_BILL_PARTY
+  DIFFERENT
+}
+
+enum SodaPaymentTerms {
+  NET
+  TWO_PERCENT_LESS @map("2_PERCENT_LESS")
+}
+
+enum SodaDeliveryStatus {
+  PENDING
+  DELIVERED
+}
+
+enum AuditOutcome {
+  SUCCESS
+  FAILURE
+}
+
+// ─── 1. Factory Management ────────────────────────────────────────────────────
+
+model Factory {
+  id                    String        @id @default(cuid())
+  name                  String
+  code                  String        @unique
+  address               String?
+  city                  String        @default("")
+  state                 String        @default("")
+  country               String        @default("India")
+  gstin                 String        @default("")
+  phone                 String?
+  email                 String?
+  logo                  String?
+  timezone              String        @default("Asia/Kolkata")
+  productionPreferences Json?
+  moduleAccess          Json?
+  status                FactoryStatus @default(ACTIVE)
+  isActive              Boolean       @default(true)
+  createdBy             String?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  // Relations
+  users                    User[]
+  yarns                    Yarn[]
+  fabrics                  Fabric[]
+  beams                    Beam[]
+  beamHistories            BeamLoadingHistory[]
+  machines                 Machine[]
+  productionSheets         ProductionSheet[]
+  employees                Employee[]
+  attendanceSheets         AttendanceSheet[]
+  advanceLedgers           AdvanceLedger[]
+  payrollSettings          PayrollSettings?
+  salaryOverrides          SalaryOverride[]
+  salaryPayments           SalaryPayment[]
+  sizingParties            SizingParty[]
+  sizingOrders             SizingOrder[]
+  sizingPipePickups        SizingPipePickup[]
+  sizingDeliveries         SizingDelivery[]
+  pipeMovements            PipeMovementLedger[]
+  tfoParties               TFOParty[]
+  tfoDeliveries            TFODelivery[]
+  tfoReceipts              TFOReceipt[]
+  tfoEmptyRollTransactions TFOEmptyRollTransaction[]
+  tfoAuditLogs             TFOAuditLog[]
+  tradeParties             TradeParty[]
+  invoices                 Invoice[]
+  payments                 Payment[]
+  greySodas                GreySoda[]
+  auditLogs                AuditLog[]
+
+  @@index([isActive])
+  @@map("factories")
+}
+
+// ─── 2. User Management ───────────────────────────────────────────────────────
+
+model User {
+  id                String    @id @default(cuid())
+  name              String
+  email             String    @unique
+  phone             String    @default("")
+  passwordHash      String
+  role              UserRole
+  factoryId         String?
+  factory           Factory?  @relation(fields: [factoryId], references: [id], onDelete: SetNull)
+  modulePermissions Json?
+  preferences       Json?
+  isActive          Boolean   @default(true)
+  lastLoginAt       DateTime?
+  passwordChangedAt DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  auditLogs AuditLog[]
+
+  @@index([factoryId])
+  @@index([role, isActive])
+  @@map("users")
+}
+
+// ─── 3. Audit Logs ────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id           String       @id @default(cuid())
+  timestamp    DateTime     @default(now())
+  actorId      String
+  actor        User         @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  actorName    String
+  actorEmail   String
+  actorRole    UserRole
+  factoryId    String?
+  factory      Factory?     @relation(fields: [factoryId], references: [id], onDelete: SetNull)
+  factoryName  String?
+  action       String
+  resourceType String
+  resourceId   String?
+  outcome      AuditOutcome @default(SUCCESS)
+  details      Json?
+  ipAddress    String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([timestamp])
+  @@index([factoryId, createdAt(sort: Desc)])
+  @@index([action, createdAt(sort: Desc)])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
+
+// ─── 4. Yarn Master ───────────────────────────────────────────────────────────
+
+model Yarn {
+  id             String   @id @default(cuid())
+  name           String
+  normalizedName String
+  denier         Decimal  @db.Decimal(12, 4)
+  yarnType       YarnType
+  rate           Decimal  @db.Decimal(14, 4)
+  rateUnit       RateUnit @default(KG)
+  description    String?
+  factoryId      String
+  factory        Factory  @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  isActive       Boolean  @default(true)
+  createdBy      String
+  updatedBy      String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  warpFabrics Fabric[] @relation("WarpYarn")
+  weftFabrics Fabric[] @relation("WeftYarn")
+  beams       Beam[]
+
+  @@unique([factoryId, normalizedName, denier, yarnType], map: "uniq_factory_yarn_spec")
+  @@index([factoryId, isActive])
+  @@index([factoryId, yarnType])
+  @@index([factoryId, createdAt(sort: Desc)])
+  @@map("yarns")
+}
+
+// ─── 5. Fabric / Quality Management ───────────────────────────────────────────
+
+model Fabric {
+  id             String   @id @default(cuid())
+  name           String
+  normalizedName String
+  code           String
+  normalizedCode String
+  warpYarnId     String
+  warpYarn       Yarn     @relation("WarpYarn", fields: [warpYarnId], references: [id])
+  weftYarnId     String
+  weftYarn       Yarn     @relation("WeftYarn", fields: [weftYarnId], references: [id])
+  ppi            Decimal  @db.Decimal(10, 4)
+  panno          Decimal  @db.Decimal(10, 4)
+  wastagePercent Decimal  @db.Decimal(6, 2)
+  recommendedRpm Int?
+  description    String?
+  factoryId      String
+  factory        Factory  @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  isActive       Boolean  @default(true)
+  createdBy      String
+  updatedBy      String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  beams             Beam[]
+  machines          Machine[]
+  productionEntries ProductionEntry[]
+
+  @@unique([factoryId, normalizedCode], map: "uniq_factory_fabric_code")
+  @@unique([factoryId, normalizedName], map: "uniq_factory_fabric_name")
+  @@index([factoryId, isActive])
+  @@map("fabrics")
+}
+
+// ─── 6. Beam Master & Loading History ─────────────────────────────────────────
+
+model Beam {
+  id                    String     @id @default(cuid())
+  beamNumber            String
+  normalizedBeamNumber  String
+  pipeNumber            String?
+  factoryId             String
+  factory               Factory    @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  fabricId              String
+  fabric                Fabric     @relation(fields: [fabricId], references: [id])
+  warpYarnId            String
+  warpYarn              Yarn       @relation(fields: [warpYarnId], references: [id])
+  originalLengthMeters  Decimal    @db.Decimal(14, 4)
+  remainingLengthMeters Decimal    @db.Decimal(14, 4)
+  ends                  Int
+  widthInches           Decimal?   @db.Decimal(10, 4)
+  status                BeamStatus @default(IN_GODOWN)
+  loadedMachineId       String?
+  loadedMachineNumber   String?
+  loadedAt              DateTime?
+  unloadedAt            DateTime?
+  alertAtMeters         Decimal    @default(500) @db.Decimal(14, 4)
+  notes                 String?
+  isActive              Boolean    @default(true)
+  createdBy             String
+  updatedBy             String
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  machines  Machine[]
+  histories BeamLoadingHistory[]
+
+  @@unique([factoryId, normalizedBeamNumber], map: "uniq_factory_beam_number")
+  @@index([factoryId, isActive])
+  @@index([factoryId, status])
+  @@index([factoryId, fabricId])
+  @@index([factoryId, warpYarnId])
+  @@index([factoryId, remainingLengthMeters])
+  @@index([factoryId, createdAt(sort: Desc)])
+  @@map("beams")
+}
+
+model BeamLoadingHistory {
+  id             String     @id @default(cuid())
+  factoryId      String
+  factory        Factory    @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  beamId         String
+  beam           Beam       @relation(fields: [beamId], references: [id], onDelete: Cascade)
+  machineId      String?
+  machine        Machine?   @relation(fields: [machineId], references: [id], onDelete: SetNull)
+  machineNumber  String?
+  loadedAt       DateTime   @default(now())
+  unloadedAt     DateTime?
+  startingMeters Decimal    @db.Decimal(14, 4)
+  endingMeters   Decimal?   @db.Decimal(14, 4)
+  usedMeters     Decimal?   @db.Decimal(14, 4)
+  status         BeamStatus
+  notes          String?
+  createdBy      String
+  updatedBy      String
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@index([factoryId, beamId, createdAt(sort: Desc)])
+  @@index([factoryId, machineNumber])
+  @@map("beam_loading_histories")
+}
+
+// ─── 7. Machine Management ────────────────────────────────────────────────────
+
+model Machine {
+  id                      String        @id @default(cuid())
+  machineNumber           String
+  normalizedMachineNumber String
+  name                    String
+  factoryId               String
+  factory                 Factory       @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  fabricId                String
+  fabric                  Fabric        @relation(fields: [fabricId], references: [id])
+  loadedBeamId            String?
+  loadedBeam              Beam?         @relation(fields: [loadedBeamId], references: [id], onDelete: SetNull)
+  loomType                LoomType      @default(WATERJET)
+  rpm                     Int
+  ppi                     Decimal       @db.Decimal(10, 4)
+  status                  MachineStatus @default(STOPPED)
+  notes                   String?
+  isActive                Boolean       @default(true)
+  createdBy               String
+  updatedBy               String
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+
+  beamHistories     BeamLoadingHistory[]
+  productionEntries ProductionEntry[]
+
+  @@unique([factoryId, normalizedMachineNumber])
+  @@index([factoryId, status])
+  @@index([factoryId, fabricId])
+  @@index([factoryId, isActive])
+  @@index([factoryId, loadedBeamId])
+  @@map("machines")
+}
+
+// ─── 8. Production Sheets & Entries ───────────────────────────────────────────
+
+model ProductionSheet {
+  id                      String                @id @default(cuid())
+  factoryId               String
+  factory                 Factory               @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  productionDate          DateTime
+  shift                   ShiftType
+  shiftStart              DateTime
+  shiftEnd                DateTime
+  shiftDurationHours      Decimal               @db.Decimal(6, 2)
+  totalProductionMeters   Decimal               @default(0) @db.Decimal(14, 4)
+  runningMachineCount     Int                   @default(0)
+  stoppedMachineCount     Int                   @default(0)
+  maintenanceMachineCount Int                   @default(0)
+  averageEfficiency       Decimal?              @db.Decimal(8, 2)
+  notes                   String?
+  status                  ProductionSheetStatus @default(DRAFT)
+  createdBy               String
+  updatedBy               String
+  completedAt             DateTime?
+  completedBy             String?
+  createdAt               DateTime              @default(now())
+  updatedAt               DateTime              @updatedAt
+
+  entries ProductionEntry[]
+
+  @@unique([factoryId, productionDate, shift], map: "uniq_factory_date_shift")
+  @@index([factoryId, productionDate])
+  @@index([factoryId, status])
+  @@map("production_sheets")
+}
+
+model ProductionEntry {
+  id                          String                  @id @default(cuid())
+  sheetId                     String
+  sheet                       ProductionSheet         @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  factoryId                   String
+  machineId                   String
+  machine                     Machine                 @relation(fields: [machineId], references: [id])
+  machineNumberSnapshot       String
+  machineNameSnapshot         String?
+  fabricId                    String?
+  fabric                      Fabric?                 @relation(fields: [fabricId], references: [id], onDelete: SetNull)
+  fabricNameSnapshot          String
+  fabricCodeSnapshot          String?
+  isQualityUnlocked           Boolean                 @default(false)
+  shift                       ShiftType
+  productionDate              DateTime
+  actualProductionMeters      Decimal                 @db.Decimal(14, 4)
+  efficiencyMode              EfficiencyMode          @default(AUTO)
+  efficiencyPercent           Decimal?                @db.Decimal(8, 2)
+  rpmSnapshot                 Int
+  ppiSnapshot                 Decimal                 @db.Decimal(10, 4)
+  shiftDurationHours          Decimal                 @db.Decimal(6, 2)
+  theoreticalProductionMeters Decimal?                @db.Decimal(14, 4)
+  machineStatusSnapshot       ProductionMachineStatus @default(RUNNING)
+  notes                       String?
+  createdAt                   DateTime                @default(now())
+  updatedAt                   DateTime                @updatedAt
+
+  @@index([sheetId])
+  @@index([factoryId, machineId, productionDate])
+  @@index([factoryId, fabricId, productionDate])
+  @@index([factoryId, productionDate])
+  @@map("production_entries")
+}
+
+// ─── 9. Payroll, Employees & Attendance ───────────────────────────────────────
+
+model Employee {
+  id                   String           @id @default(cuid())
+  factoryId            String
+  factory              Factory          @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  employeeId           String
+  name                 String
+  mobileNumber         String
+  joiningDate          DateTime
+  address              String?
+  photo                String?
+  photoUrl             String?
+  photoPublicId        String?
+  role                 EmployeeRole     @default(KARIGAR)
+  otherRoleDescription String?
+  employmentStatus     EmploymentStatus @default(ACTIVE)
+  inactiveDate         DateTime?
+  salaryType           SalaryType       @default(DAILY_FIXED)
+  dailyRate            Decimal?         @db.Decimal(12, 2)
+  perMachineRate       Decimal?         @db.Decimal(12, 2)
+  isActive             Boolean          @default(true)
+  createdBy            String
+  updatedBy            String
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  attendanceEntries AttendanceEntry[]
+  advanceLedgers    AdvanceLedger[]
+  salaryOverrides   SalaryOverride[]
+  salaryPayments    SalaryPayment[]
+
+  @@unique([factoryId, employeeId])
+  @@index([factoryId, employmentStatus])
+  @@index([factoryId, role])
+  @@index([factoryId, isActive])
+  @@map("employees")
+}
+
+model AttendanceSheet {
+  id             String       @id @default(cuid())
+  factoryId      String
+  factory        Factory      @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  attendanceDate DateTime
+  shift          PayrollShift @default(DAY)
+  totalEligible  Int          @default(0)
+  presentCount   Int          @default(0)
+  absentCount    Int          @default(0)
+  halfDayCount   Int          @default(0)
+  totalUpad      Decimal      @default(0) @db.Decimal(14, 2)
+  notes          String?
+  createdBy      String
+  updatedBy      String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  entries        AttendanceEntry[]
+  advanceLedgers AdvanceLedger[]
+
+  @@unique([factoryId, attendanceDate, shift])
+  @@index([factoryId, attendanceDate])
+  @@map("attendance_sheets")
+}
+
+model AttendanceEntry {
+  id                    String           @id @default(cuid())
+  sheetId               String
+  sheet                 AttendanceSheet  @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  employeeId            String
+  employee              Employee         @relation(fields: [employeeId], references: [id])
+  employeeIdSnapshot    String
+  employeeNameSnapshot  String           @default("")
+  roleSnapshot          EmployeeRole
+  status                AttendanceStatus
+  machineCount          Int?
+  upadAmount            Decimal          @default(0) @db.Decimal(14, 2)
+  salaryRateType        SalaryType?
+  salaryRateValue       Decimal?         @db.Decimal(12, 2)
+  calculatedGrossSalary Decimal          @default(0) @db.Decimal(14, 2)
+  isGrossOverridden     Boolean          @default(false)
+  notes                 String?
+
+  @@index([sheetId])
+  @@index([employeeId])
+  @@map("attendance_entries")
+}
+
+model AdvanceLedger {
+  id                    String           @id @default(cuid())
+  factoryId             String
+  factory               Factory          @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  employeeId            String
+  employee              Employee         @relation(fields: [employeeId], references: [id])
+  amount                Decimal          @db.Decimal(14, 2)
+  advanceDate           DateTime
+  attendanceDate        DateTime?
+  shift                 PayrollShift?
+  attendanceSheetId     String?
+  attendanceSheet       AttendanceSheet? @relation(fields: [attendanceSheetId], references: [id], onDelete: SetNull)
+  attendanceEntryId     String?
+  source                AdvanceSource    @default(STANDALONE)
+  status                AdvanceStatus    @default(ACTIVE)
+  cancelledAt           DateTime?
+  cancelledReason       String?
+  notes                 String?
+  allocatedSalaryPeriod String?
+  isAllocated           Boolean          @default(false)
+  createdBy             String
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  @@index([factoryId, employeeId, advanceDate])
+  @@index([factoryId, allocatedSalaryPeriod, isAllocated])
+  @@index([factoryId, employeeId, status])
+  @@index([attendanceSheetId])
+  @@index([attendanceEntryId])
+  @@map("advance_ledgers")
+}
+
+model PayrollSettings {
+  id                         String   @id @default(cuid())
+  factoryId                  String   @unique
+  factory                    Factory  @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  defaultKarigarRatePerMachine Decimal @default(100) @db.Decimal(12, 2)
+  defaultMasterDailyRate     Decimal  @default(500) @db.Decimal(12, 2)
+  currencySymbol             String   @default("₹")
+  currencyCode               String   @default("INR")
+  updatedBy                  String?
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+
+  @@map("payroll_settings")
+}
+
+model SalaryOverride {
+  id                         String    @id @default(cuid())
+  factoryId                  String
+  factory                    Factory   @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  employeeId                 String
+  employee                   Employee  @relation(fields: [employeeId], references: [id])
+  period                     String
+  calculatedGrossSalary      Decimal   @default(0) @db.Decimal(14, 2)
+  grossEarnedOverride        Decimal   @db.Decimal(14, 2)
+  grossEarnedOverrideEnabled Boolean   @default(true)
+  grossEarnedOverrideBy      String?
+  grossEarnedOverrideAt      DateTime? @default(now())
+  notes                      String?
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
+
+  @@unique([factoryId, employeeId, period])
+  @@index([factoryId, period])
+  @@map("salary_overrides")
+}
+
+model SalaryPayment {
+  id                   String              @id @default(cuid())
+  factoryId            String
+  factory              Factory             @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  employeeId           String
+  employee             Employee            @relation(fields: [employeeId], references: [id])
+  period               String
+  paymentDate          String
+  paymentMethod        SalaryPaymentMethod @default(CASH)
+  amount               Decimal             @db.Decimal(14, 2)
+  transactionReference String?
+  chequeNumber         String?
+  notes                String?
+  recordedBy           String
+  recordedByName       String?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  @@index([factoryId, employeeId, period])
+  @@index([factoryId, period])
+  @@index([paymentDate])
+  @@map("salary_payments")
+}
+
+// ─── 10. Sizing Management ────────────────────────────────────────────────────
+
+model SizingParty {
+  id            String   @id @default(cuid())
+  factoryId     String
+  factory       Factory  @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  name          String
+  gstNumber     String?
+  contactPerson String?
+  mobileNumber  String?
+  address       String?
+  notes         String?
+  isActive      Boolean  @default(true)
+  createdBy     String
+  updatedBy     String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  orders        SizingOrder[]
+  pipePickups   SizingPipePickup[]
+  deliveries    SizingDelivery[]
+  pipeMovements PipeMovementLedger[]
+
+  @@unique([factoryId, name])
+  @@index([factoryId, isActive])
+  @@map("sizing_parties")
+}
+
+model SizingOrder {
+  id                    String            @id @default(cuid())
+  factoryId             String
+  factory               Factory           @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  orderNumber           String
+  orderDate             DateTime          @default(now())
+  partyId               String
+  party                 SizingParty       @relation(fields: [partyId], references: [id])
+  partyNameSnapshot     String
+  gstNumber             String?
+  itemName              String
+  pipeSize              String
+  ends                  Int
+  width                 String
+  numberOfBeams         Int
+  lengthMeters          Decimal           @db.Decimal(14, 4)
+  rate                  Decimal           @db.Decimal(14, 4)
+  remarks               String?
+  originalMessage       String?
+  status                SizingOrderStatus @default(PENDING_PICKUP)
+  totalPipesOrdered     Int
+  totalPipesIssued      Int               @default(0)
+  totalPipesReturned    Int               @default(0)
+  totalBeamsDelivered   Int               @default(0)
+  totalLengthDelivered  Decimal           @default(0) @db.Decimal(14, 4)
+  createdBy             String
+  updatedBy             String
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  pipePickups   SizingPipePickup[]
+  deliveries    SizingDelivery[]
+  pipeMovements PipeMovementLedger[]
+
+  @@unique([factoryId, orderNumber])
+  @@index([factoryId, partyId, status])
+  @@index([factoryId, orderDate(sort: Desc)])
+  @@map("sizing_orders")
+}
+
+model SizingPipePickup {
+  id            String      @id @default(cuid())
+  factoryId     String
+  factory       Factory     @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  orderId       String
+  order         SizingOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderNumber   String
+  partyId       String
+  party         SizingParty @relation(fields: [partyId], references: [id])
+  partyName     String
+  pickupDate    DateTime    @default(now())
+  challanNumber String
+  tempoNumber   String
+  pipeNumbers   String[]
+  numberOfPipes Int
+  remarks       String?
+  createdBy     String
+  updatedBy     String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([factoryId, orderId])
+  @@index([factoryId, pickupDate(sort: Desc)])
+  @@index([factoryId, challanNumber])
+  @@map("sizing_pipe_pickups")
+}
+
+model SizingDelivery {
+  id                    String      @id @default(cuid())
+  factoryId             String
+  factory               Factory     @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  orderId               String
+  order                 SizingOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderNumber           String
+  partyId               String
+  party                 SizingParty @relation(fields: [partyId], references: [id])
+  partyName             String
+  deliveryDate          DateTime    @default(now())
+  deliveryChallanNumber String
+  tempoNumber           String
+  numberOfBeamsDelivered Int
+  pipeNumbersReturned   String[]    @default([])
+  lengthReceivedMeters  Decimal     @default(0) @db.Decimal(14, 4)
+  remarks               String?
+  attachmentUrl         String?
+  attachmentPublicId    String?
+  createdBy             String
+  updatedBy             String
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  @@index([factoryId, orderId])
+  @@index([factoryId, deliveryDate(sort: Desc)])
+  @@index([factoryId, deliveryChallanNumber])
+  @@map("sizing_deliveries")
+}
+
+model PipeMovementLedger {
+  id            String                    @id @default(cuid())
+  factoryId     String
+  factory       Factory                   @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  pipeNumber    String
+  orderId       String
+  order         SizingOrder               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderNumber   String
+  partyId       String
+  party         SizingParty               @relation(fields: [partyId], references: [id])
+  partyName     String
+  movementType  PipeMovementType
+  movementDate  DateTime                  @default(now())
+  challanNumber String
+  tempoNumber   String?
+  referenceType PipeMovementReferenceType
+  referenceId   String
+  notes         String?
+  createdBy     String
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+
+  @@index([factoryId, pipeNumber, movementDate(sort: Desc)])
+  @@index([factoryId, orderId, movementType])
+  @@index([factoryId, partyId, movementType])
+  @@map("pipe_movement_ledgers")
+}
+
+// ─── 11. TFO Job Work Management ──────────────────────────────────────────────
+
+model TFOParty {
+  id                 String   @id @default(cuid())
+  factoryId          String
+  factory            Factory  @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  name               String
+  contactPerson      String   @default("")
+  phone              String   @default("")
+  address            String   @default("")
+  gstNumber          String   @default("")
+  notes              String   @default("")
+  shortagePercentage Decimal  @default(0) @db.Decimal(6, 2)
+  isActive           Boolean  @default(true)
+  createdBy          String?
+  updatedBy          String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  deliveries           TFODelivery[]
+  receipts             TFOReceipt[]
+  emptyRollTransactions TFOEmptyRollTransaction[]
+
+  @@unique([factoryId, name])
+  @@index([factoryId, isActive])
+  @@map("tfo_parties")
+}
+
+model TFODelivery {
+  id                 String            @id @default(cuid())
+  factoryId          String
+  factory            Factory           @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  deliveryNumber     String
+  partyId            String
+  party              TFOParty          @relation(fields: [partyId], references: [id])
+  deliveryDate       DateTime
+  totalWeightKg      Decimal           @db.Decimal(14, 4)
+  emptyRollsGiven    Int               @default(0)
+  shortagePercentage Decimal           @default(0) @db.Decimal(6, 2)
+  vehicleNumber      String            @default("")
+  challanNumber      String            @default("")
+  attachmentUrl      String            @default("")
+  remarks            String            @default("")
+  status             TFODeliveryStatus @default(OPEN)
+  receivedWeightKg   Decimal           @default(0) @db.Decimal(14, 4)
+  receivedRolls      Int               @default(0)
+  createdBy          String?
+  updatedBy          String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  items                 TFODeliveryItem[]
+  receipts              TFOReceipt[]
+  emptyRollTransactions TFOEmptyRollTransaction[]
+
+  @@unique([factoryId, deliveryNumber])
+  @@index([factoryId, partyId, deliveryDate(sort: Desc)])
+  @@index([factoryId, status])
+  @@map("tfo_deliveries")
+}
+
+model TFODeliveryItem {
+  id          String      @id @default(cuid())
+  deliveryId  String
+  delivery    TFODelivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  yarnQuality String
+  denier      Decimal     @db.Decimal(12, 4)
+  requiredTpm Decimal     @db.Decimal(10, 2)
+  weightKg    Decimal     @db.Decimal(14, 4)
+
+  @@index([deliveryId])
+  @@map("tfo_delivery_items")
+}
+
+model TFOReceipt {
+  id                   String      @id @default(cuid())
+  factoryId            String
+  factory              Factory     @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  receiptNumber        String
+  deliveryId           String
+  delivery             TFODelivery @relation(fields: [deliveryId], references: [id])
+  partyId              String
+  party                TFOParty    @relation(fields: [partyId], references: [id])
+  receiptDate          DateTime
+  totalWeightKg        Decimal     @db.Decimal(14, 4)
+  finishedRolls        Int         @default(0)
+  emptyRollsReturned   Int         @default(0)
+  attachmentUrl        String      @default("")
+  remarks              String      @default("")
+  idempotencyKey       String?
+  overrideOverDelivery Boolean     @default(false)
+  createdBy            String?
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+
+  items                 TFOReceiptItem[]
+  emptyRollTransactions TFOEmptyRollTransaction[]
+
+  @@unique([factoryId, receiptNumber])
+  @@index([factoryId, deliveryId])
+  @@index([factoryId, partyId, receiptDate(sort: Desc)])
+  @@index([factoryId, idempotencyKey])
+  @@map("tfo_receipts")
+}
+
+model TFOReceiptItem {
+  id            String     @id @default(cuid())
+  receiptId     String
+  receipt       TFOReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  yarnQuality   String
+  denier        Decimal    @db.Decimal(12, 4)
+  requiredTpm   Decimal    @db.Decimal(10, 2)
+  actualTpm     Decimal?   @db.Decimal(10, 2)
+  finishedRolls Int
+  weightKg      Decimal    @db.Decimal(14, 4)
+
+  @@index([receiptId])
+  @@map("tfo_receipt_items")
+}
+
+model TFOEmptyRollTransaction {
+  id                String           @id @default(cuid())
+  factoryId         String
+  factory           Factory          @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  transactionNumber String
+  partyId           String
+  party             TFOParty         @relation(fields: [partyId], references: [id])
+  deliveryId        String?
+  delivery          TFODelivery?     @relation(fields: [deliveryId], references: [id], onDelete: SetNull)
+  receiptId         String?
+  receipt           TFOReceipt?      @relation(fields: [receiptId], references: [id], onDelete: SetNull)
+  date              DateTime
+  transactionType   TFOEmptyRollType
+  subType           TFORollSubType?
+  quantity          Int
+  machineNumber     String           @default("")
+  reason            String           @default("")
+  remarks           String           @default("")
+  createdBy         String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@unique([factoryId, transactionNumber])
+  @@index([factoryId, partyId, date(sort: Desc)])
+  @@map("tfo_empty_roll_transactions")
+}
+
+model TFOAuditLog {
+  id              String             @id @default(cuid())
+  factoryId       String
+  factory         Factory            @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  entityType      TFOAuditEntityType
+  entityId        String
+  referenceNumber String             @default("")
+  action          TFOAuditAction
+  previousState   Json?
+  newState        Json?
+  reason          String
+  performedBy     String?
+  performedByName String             @default("")
+  timestamp       DateTime           @default(now())
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([factoryId, entityType, entityId])
+  @@index([factoryId, timestamp(sort: Desc)])
+  @@map("tfo_audit_logs")
+}
+
+// ─── 12. Sales & Purchase Management ──────────────────────────────────────────
+
+model TradeParty {
+  id                     String         @id @default(cuid())
+  factoryId              String
+  factory                Factory        @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  name                   String
+  partyType              PartyTradeType @default(BOTH)
+  gstin                  String         @default("")
+  panNumber              String         @default("")
+  contactPerson          String         @default("")
+  phone                  String         @default("")
+  email                  String         @default("")
+  address                String         @default("")
+  city                   String         @default("")
+  state                  String         @default("Gujarat")
+  placeOfSupply          String         @default("24-Gujarat")
+  pincode                String         @default("")
+  defaultPurchaseDueDays Int            @default(19)
+  defaultSalesDueDays    Int            @default(45)
+  interestRate           Decimal        @default(0) @db.Decimal(6, 2)
+  openingBalance         Decimal        @default(0) @db.Decimal(14, 2)
+  openingBalanceType     BalanceType    @default(CREDIT)
+  notes                  String         @default("")
+  isActive               Boolean        @default(true)
+  createdBy              String?
+  updatedBy              String?
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  invoices         Invoice[]
+  payments         Payment[]
+  billGreySodas    GreySoda[] @relation("BillParty")
+  deliverGreySodas GreySoda[] @relation("DeliveryToParty")
+
+  @@unique([factoryId, name])
+  @@index([factoryId, partyType, isActive])
+  @@map("trade_parties")
+}
+
+model Invoice {
+  id                String               @id @default(cuid())
+  factoryId         String
+  factory           Factory              @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  invoiceType       InvoiceType
+  invoiceNumber     String
+  invoiceDate       DateTime
+  partyId           String?
+  party             TradeParty?          @relation(fields: [partyId], references: [id], onDelete: SetNull)
+  partyName         String
+  partyGstin        String               @default("")
+  partyAddress      String               @default("")
+  placeOfSupply     String               @default("24-Gujarat")
+  dueDays           Int                  @default(19)
+  dueDate           DateTime
+  paymentTerms      String               @default("")
+  challanNo         String               @default("")
+  challanDate       DateTime?
+  orderNo           String               @default("")
+  orderDate         DateTime?
+  freight           Decimal              @default(0) @db.Decimal(14, 2)
+  buyerName         String               @default("")
+  buyerGstin        String               @default("")
+  buyerAddress      String               @default("")
+  consigneeName     String               @default("")
+  consigneeGstin    String               @default("")
+  consigneeAddress  String               @default("")
+  issuerName        String               @default("")
+  issuerGstin       String               @default("")
+  issuerAddress     String               @default("")
+  subtotal          Decimal              @default(0) @db.Decimal(14, 2)
+  totalDiscount     Decimal              @default(0) @db.Decimal(14, 2)
+  taxableAmount     Decimal              @default(0) @db.Decimal(14, 2)
+  cgstTotal         Decimal              @default(0) @db.Decimal(14, 2)
+  sgstTotal         Decimal              @default(0) @db.Decimal(14, 2)
+  igstTotal         Decimal              @default(0) @db.Decimal(14, 2)
+  otherCharges      Decimal              @default(0) @db.Decimal(14, 2)
+  roundOff          Decimal              @default(0) @db.Decimal(10, 2)
+  grandTotal        Decimal              @default(0) @db.Decimal(14, 2)
+  paidAmount        Decimal              @default(0) @db.Decimal(14, 2)
+  outstandingAmount Decimal              @default(0) @db.Decimal(14, 2)
+  status            InvoicePaymentStatus @default(UNPAID)
+  overdueDays       Int                  @default(0)
+  interestEnabled   Boolean              @default(false)
+  interestRate      Decimal              @default(0) @db.Decimal(6, 2)
+  interestGraceDays Int                  @default(0)
+  interestAmount    Decimal              @default(0) @db.Decimal(14, 2)
+  interestHistory   Json                 @default("[]")
+  ocrExtracted      Boolean              @default(false)
+  ocrConfidence     OcrConfidence?
+  ocrWarnings       String[]             @default([])
+  internalRemarks   String               @default("")
+  isActive          Boolean              @default(true)
+  createdBy         String?
+  updatedBy         String?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  items       InvoiceLineItem[]
+  attachments InvoiceAttachment[]
+  payments    Payment[]
+
+  @@index([factoryId, invoiceType, status])
+  @@index([factoryId, invoiceType, dueDate])
+  @@index([factoryId, invoiceType, invoiceDate])
+  @@index([factoryId, invoiceType, partyName, invoiceNumber])
+  @@map("invoices")
+}
+
+model InvoiceLineItem {
+  id            String   @id @default(cuid())
+  invoiceId     String
+  invoice       Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  itemName      String
+  hsnSac        String   @default("")
+  description   String   @default("")
+  quantity      Decimal  @default(1) @db.Decimal(14, 4)
+  unit          String   @default("MTR")
+  rate          Decimal  @default(0) @db.Decimal(14, 4)
+  discount      Decimal  @default(0) @db.Decimal(14, 2)
+  taxableAmount Decimal  @default(0) @db.Decimal(14, 2)
+  gstPercentage Decimal  @default(5) @db.Decimal(6, 2)
+  cgst          Decimal  @default(0) @db.Decimal(14, 2)
+  sgst          Decimal  @default(0) @db.Decimal(14, 2)
+  igst          Decimal  @default(0) @db.Decimal(14, 2)
+  totalAmount   Decimal  @default(0) @db.Decimal(14, 2)
+  yarnId        String?
+  yarnName      String   @default("")
+  isYarn        Boolean  @default(false)
+  lotNo         String   @default("")
+  grade         String   @default("")
+  carton        String   @default("")
+  weight        Decimal  @default(0) @db.Decimal(14, 4)
+
+  @@index([invoiceId])
+  @@map("invoice_line_items")
+}
+
+model InvoiceAttachment {
+  id             String             @id @default(cuid())
+  invoiceId      String
+  invoice        Invoice            @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  driveFileId    String             @default("")
+  driveViewLink  String             @default("")
+  originalName   String
+  mimeType       String
+  size           Int
+  uploadDate     DateTime           @default(now())
+  category       AttachmentCategory @default(OTHER)
+  isDriveStorage Boolean            @default(false)
+  localPath      String             @default("")
+  uploadedBy     String?
+
+  @@index([invoiceId])
+  @@map("invoice_attachments")
+}
+
+model Payment {
+  id             String      @id @default(cuid())
+  factoryId      String
+  factory        Factory     @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  invoiceId      String
+  invoice        Invoice     @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  partyId        String?
+  party          TradeParty? @relation(fields: [partyId], references: [id], onDelete: SetNull)
+  paymentType    PaymentType
+  paymentDate    DateTime
+  amount         Decimal     @db.Decimal(14, 2)
+  paymentMode    PaymentMode @default(RTGS)
+  bankName       String      @default("")
+  transactionRef String      @default("")
+  chequeNumber   String      @default("")
+  remarks        String      @default("")
+  createdBy      String?
+  updatedBy      String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  proofAttachments PaymentAttachment[]
+
+  @@index([factoryId, invoiceId, paymentDate(sort: Desc)])
+  @@index([factoryId, partyId, paymentDate(sort: Desc)])
+  @@map("payments")
+}
+
+model PaymentAttachment {
+  id             String             @id @default(cuid())
+  paymentId      String
+  payment        Payment            @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  driveFileId    String             @default("")
+  driveViewLink  String             @default("")
+  originalName   String
+  mimeType       String
+  size           Int
+  uploadDate     DateTime           @default(now())
+  category       AttachmentCategory @default(PAYMENT_PROOF)
+  isDriveStorage Boolean            @default(false)
+  localPath      String             @default("")
+  uploadedBy     String?
+
+  @@index([paymentId])
+  @@map("payment_attachments")
+}
+
+// ─── 13. Grey Delivery (Soda) ─────────────────────────────────────────────────
+
+model GreySoda {
+  id                  String              @id @default(cuid())
+  factoryId           String
+  factory             Factory             @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  sodaNumber          String
+  sodaDate            DateTime
+  billPartyId         String
+  billParty           TradeParty          @relation("BillParty", fields: [billPartyId], references: [id])
+  billPartyName       String
+  billPartyGST        String              @default("")
+  billPartyAddress    String              @default("")
+  deliveryToPartyId   String
+  deliveryToParty     TradeParty          @relation("DeliveryToParty", fields: [deliveryToPartyId], references: [id])
+  deliveryToPartyName String
+  deliveryToGST       String              @default("")
+  deliveryAddressType DeliveryAddressType @default(SAME_AS_BILL_PARTY)
+  deliveryAddress     String              @default("")
+  rate                Decimal             @db.Decimal(14, 4)
+  gstPercentage       Decimal             @db.Decimal(6, 2)
+  challanAmount       Decimal             @db.Decimal(14, 2)
+  numberOfChallans    Int
+  totalChallanAmount  Decimal             @db.Decimal(14, 2)
+  paymentTerms        SodaPaymentTerms    @default(NET)
+  deliveryStatus      SodaDeliveryStatus  @default(PENDING)
+  brokerName          String              @default("")
+  originalSodaMessage String              @default("")
+  createdBy           String?
+  createdByName       String              @default("")
+  updatedBy           String?
+  updatedByName       String              @default("")
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  @@unique([factoryId, sodaNumber])
+  @@index([factoryId, sodaDate(sort: Desc)])
+  @@index([factoryId, totalChallanAmount(sort: Desc)])
+  @@index([factoryId, createdAt(sort: Desc)])
+  @@index([factoryId, billPartyName, deliveryToPartyName, brokerName])
+  @@map("grey_sodas")
+}

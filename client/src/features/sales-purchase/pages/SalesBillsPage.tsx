@@ -1,0 +1,498 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Plus,
+  Search,
+  Download,
+  FileText,
+  Trash2,
+  Loader2,
+  RefreshCw,
+  Edit2,
+  Eye,
+  Cloud,
+  HardDrive,
+  FilterX,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { useTheme } from '@/context/ThemeContext';
+import { SalesPurchaseService } from '../services/sales-purchase.service';
+import { BillRecordModal } from '../components/BillRecordModal';
+import { BillPdfViewerModal } from '../components/BillPdfViewerModal';
+import { exportBillRecordsExcel } from '../utils/sales-purchase-export';
+import type { Invoice, TradeParty } from '../types/sales-purchase.types';
+import { formatDateDDMMYY } from '@/utils/dateFormat';
+
+export const SalesBillsPage: React.FC = () => {
+  const { actualTheme } = useTheme();
+  const isLight = actualTheme === 'light';
+
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [parties, setParties] = useState<TradeParty[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Filters
+  const [search, setSearch] = useState('');
+  const [selectedPartyId, setSelectedPartyId] = useState<string>('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+
+  // Modals
+  const [isFormModalOpen, setIsFormModalOpen] = useState(false);
+  const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
+  const [isPdfViewerOpen, setIsPdfViewerOpen] = useState(false);
+  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
+
+  // Delete Confirmation state
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const fetchSalesBills = async () => {
+    setLoading(true);
+    try {
+      const [invRes, partyRes] = await Promise.all([
+        SalesPurchaseService.getInvoices({
+          invoiceType: 'SALES',
+          partyId: selectedPartyId,
+          startDate,
+          endDate,
+          search,
+        }),
+        SalesPurchaseService.getParties({ partyType: 'CUSTOMER' }),
+      ]);
+      setInvoices(invRes);
+      setParties(partyRes);
+    } catch {
+      toast.error('Failed to load sales bills.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchSalesBills();
+  }, [selectedPartyId, startDate, endDate]);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    fetchSalesBills();
+  };
+
+  const handleResetFilters = () => {
+    setSearch('');
+    setSelectedPartyId('');
+    setStartDate('');
+    setEndDate('');
+    fetchSalesBills();
+  };
+
+  const handleOpenNewBill = () => {
+    setEditingInvoice(null);
+    setIsFormModalOpen(true);
+  };
+
+  const handleOpenEditBill = (inv: Invoice) => {
+    setEditingInvoice(inv);
+    setIsFormModalOpen(true);
+  };
+
+  const handleViewPdf = (inv: Invoice) => {
+    setSelectedInvoice(inv);
+    setIsPdfViewerOpen(true);
+  };
+
+  const handleDeleteInvoice = async (inv: Invoice) => {
+    if (!window.confirm(`Are you sure you want to delete sales bill #${inv.invoiceNumber} for ${inv.partyName}?`)) {
+      return;
+    }
+
+    setDeletingId(inv._id);
+    try {
+      await SalesPurchaseService.deleteInvoice(inv._id);
+      toast.success(`Sales bill #${inv.invoiceNumber} deleted.`);
+      fetchSalesBills();
+      if (selectedInvoice?._id === inv._id) {
+        setIsPdfViewerOpen(false);
+        setSelectedInvoice(null);
+      }
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || 'Failed to delete sales bill.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h1 className={`text-2xl font-bold tracking-tight ${isLight ? 'text-[#30251F]' : 'text-slate-100'}`}>
+            Sales Bills
+          </h1>
+          <p className={`text-xs mt-1 ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>
+            Customer sales invoice records, dispatch challans & bill PDFs stored in Google Drive
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => exportBillRecordsExcel('Sales_Bills_Records', invoices)}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border transition-colors ${
+              isLight
+                ? 'border-[#D8CEC3] bg-white text-[#49372B] hover:bg-[#F2EFEB]'
+                : 'border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800'
+            }`}
+          >
+            <Download size={14} />
+            <span>Excel Export</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleOpenNewBill}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] ${
+              isLight
+                ? 'bg-[#49372B] hover:bg-[#30251F] text-white'
+                : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+            }`}
+          >
+            <Plus size={16} />
+            <span>Add Sales Bill</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Filter Bar */}
+      <div
+        className={`p-4 rounded-xl border flex flex-col md:flex-row items-center gap-3 text-xs ${
+          isLight ? 'bg-white border-[#E6E0D8]' : 'bg-slate-900 border-slate-800'
+        }`}
+      >
+        <form onSubmit={handleSearchSubmit} className="flex-1 w-full flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by bill #, customer name, challan #..."
+              className={`w-full pl-9 pr-3 py-2 rounded-lg border transition-colors outline-hidden ${
+                isLight
+                  ? 'border-[#D8CEC3] bg-[#FAF8F5] focus:border-[#49372B] text-slate-900'
+                  : 'border-slate-800 bg-slate-950 focus:border-emerald-500 text-slate-200'
+              }`}
+            />
+          </div>
+          <button
+            type="submit"
+            className={`px-3 py-2 rounded-lg font-semibold border transition-colors ${
+              isLight
+                ? 'bg-[#49372B] text-white hover:bg-[#30251F]'
+                : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/30'
+            }`}
+          >
+            Search
+          </button>
+        </form>
+
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          {/* Customer Party Filter */}
+          <select
+            value={selectedPartyId}
+            onChange={(e) => setSelectedPartyId(e.target.value)}
+            className={`px-3 py-2 rounded-lg border text-xs outline-hidden ${
+              isLight
+                ? 'border-[#D8CEC3] bg-[#FAF8F5] text-slate-800'
+                : 'border-slate-800 bg-slate-950 text-slate-200'
+            }`}
+          >
+            <option value="">All Customers</option>
+            {parties.map((p) => (
+              <option key={p._id} value={p._id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+
+          {/* Date Range */}
+          <input
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            className={`px-2.5 py-2 rounded-lg border text-xs outline-hidden ${
+              isLight
+                ? 'border-[#D8CEC3] bg-[#FAF8F5] text-slate-800'
+                : 'border-slate-800 bg-slate-950 text-slate-200'
+            }`}
+            title="Start Date"
+          />
+          <span className="text-slate-400 text-xs">to</span>
+          <input
+            type="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            className={`px-2.5 py-2 rounded-lg border text-xs outline-hidden ${
+              isLight
+                ? 'border-[#D8CEC3] bg-[#FAF8F5] text-slate-800'
+                : 'border-slate-800 bg-slate-950 text-slate-200'
+            }`}
+            title="End Date"
+          />
+
+          {(search || selectedPartyId || startDate || endDate) && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className={`p-2 rounded-lg border transition-colors ${
+                isLight ? 'border-[#D8CEC3] text-slate-600 hover:bg-slate-100' : 'border-slate-800 text-slate-400 hover:bg-slate-800'
+              }`}
+              title="Reset Filters"
+            >
+              <FilterX size={15} />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={fetchSalesBills}
+            className={`p-2 rounded-lg border transition-colors ${
+              isLight ? 'border-[#D8CEC3] text-slate-600 hover:bg-slate-100' : 'border-slate-800 text-slate-400 hover:bg-slate-800'
+            }`}
+            title="Refresh List"
+          >
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+          </button>
+        </div>
+      </div>
+
+      {/* Bill Records Table */}
+      <div
+        className={`rounded-xl border shadow-xs overflow-hidden ${
+          isLight ? 'bg-white border-[#E6E0D8]' : 'bg-slate-900 border-slate-800'
+        }`}
+      >
+        {loading ? (
+          <div className="flex flex-col items-center justify-center p-12 space-y-3">
+            <Loader2 size={32} className="animate-spin text-[#92714F]" />
+            <p className="text-xs text-slate-400">Loading sales bills...</p>
+          </div>
+        ) : invoices.length === 0 ? (
+          <div className="text-center py-16 px-4 space-y-3">
+            <FileText size={42} className="mx-auto text-slate-400" />
+            <h3 className={`text-sm font-bold ${isLight ? 'text-[#30251F]' : 'text-slate-200'}`}>
+              No sales bills recorded yet
+            </h3>
+            <p className={`text-xs max-w-sm mx-auto ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>
+              Record customer tax bills with invoice number, date, party name and upload the invoice PDF.
+            </p>
+            <button
+              type="button"
+              onClick={handleOpenNewBill}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-transform hover:scale-[1.02] ${
+                isLight
+                  ? 'bg-[#49372B] text-white hover:bg-[#30251F]'
+                  : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+              }`}
+            >
+              <Plus size={14} />
+              <span>Add First Sales Bill</span>
+            </button>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead
+                className={`border-b font-semibold uppercase tracking-wider text-[11px] ${
+                  isLight
+                    ? 'bg-[#FAF8F5] border-[#E6E0D8] text-[#49372B]'
+                    : 'bg-slate-950/80 border-slate-800 text-slate-400'
+                }`}
+              >
+                <tr>
+                  <th className="p-3">Invoice Number</th>
+                  <th className="p-3">Bill Date</th>
+                  <th className="p-3">Customer Name</th>
+                  <th className="p-3">GSTIN</th>
+                  <th className="p-3">Challan No</th>
+                  <th className="p-3">Challan Date</th>
+                  <th className="p-3 text-center">Bill PDF</th>
+                  <th className="p-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-inherit">
+                {invoices.map((inv) => {
+                  const att = inv.attachments && inv.attachments.length > 0 ? inv.attachments[0] : null;
+                  const hasDrive = att?.isDriveStorage ?? Boolean(att?.driveFileId && !att?.driveFileId.startsWith('local_'));
+
+                  return (
+                    <tr
+                      key={inv._id}
+                      className={`transition-colors ${
+                        isLight ? 'hover:bg-[#FAF8F5]' : 'hover:bg-slate-800/40'
+                      }`}
+                    >
+                      {/* Invoice Number */}
+                      <td className="p-3 font-mono font-bold text-slate-900 dark:text-slate-100">
+                        <button
+                          type="button"
+                          onClick={() => handleViewPdf(inv)}
+                          className="hover:underline text-left inline-flex items-center gap-1.5 group"
+                          title="Click to preview bill PDF"
+                        >
+                          <FileText
+                            size={14}
+                            className={`shrink-0 ${
+                              isLight ? 'text-[#92714F] group-hover:text-[#49372B]' : 'text-emerald-400'
+                            }`}
+                          />
+                          <span>{inv.invoiceNumber}</span>
+                        </button>
+                      </td>
+
+                      {/* Bill Date */}
+                      <td className="p-3 text-slate-600 dark:text-slate-300 font-mono">
+                        {formatDateDDMMYY(inv.invoiceDate)}
+                      </td>
+
+                      {/* Customer Name */}
+                      <td className="p-3 font-semibold text-slate-800 dark:text-slate-200 max-w-[200px] truncate">
+                        <span title={inv.partyName}>{inv.partyName}</span>
+                      </td>
+
+                      {/* GSTIN */}
+                      <td className="p-3 font-mono text-slate-500">
+                        {inv.partyGstin || <span className="text-slate-400">—</span>}
+                      </td>
+
+                      {/* Challan No */}
+                      <td className="p-3 font-mono text-slate-600 dark:text-slate-300">
+                        {inv.challanNo ? (
+                          <span>{inv.challanNo}</span>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+
+                      {/* Challan Date */}
+                      <td className="p-3 font-mono text-slate-500">
+                        {inv.challanDate ? (
+                          formatDateDDMMYY(inv.challanDate)
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+
+                      {/* Bill PDF Badge */}
+                      <td className="p-3 text-center">
+                        {att?.driveFileId ? (
+                          <button
+                            type="button"
+                            onClick={() => handleViewPdf(inv)}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-all hover:scale-105 ${
+                              isLight
+                                ? 'border-[#92714F]/30 bg-[#FAF8F5] text-[#49372B] hover:bg-[#F2EFEB]'
+                                : 'border-stone-700 bg-stone-800/80 text-emerald-400 hover:bg-stone-800'
+                            }`}
+                            title={`Preview ${att.originalName} (${hasDrive ? 'Google Drive' : 'Local Backup'})`}
+                          >
+                            {hasDrive ? (
+                              <Cloud size={13} className="text-emerald-600 dark:text-emerald-400" />
+                            ) : (
+                              <HardDrive size={13} className="text-slate-400" />
+                            )}
+                            <span className="truncate max-w-[100px]">{att.originalName}</span>
+                          </button>
+                        ) : (
+                          <span className="text-slate-400 text-[11px]">—</span>
+                        )}
+                      </td>
+
+                      {/* Actions */}
+                      <td className="p-3 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleViewPdf(inv)}
+                            className={`p-1.5 rounded-md transition-colors ${
+                              isLight ? 'hover:bg-[#F2EFEB] text-[#49372B]' : 'hover:bg-slate-800 text-slate-300'
+                            }`}
+                            title="View PDF"
+                          >
+                            <Eye size={14} />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditBill(inv)}
+                            className={`p-1.5 rounded-md transition-colors ${
+                              isLight ? 'hover:bg-[#F2EFEB] text-[#92714F]' : 'hover:bg-slate-800 text-stone-300'
+                            }`}
+                            title="Edit Bill Details / Replace PDF"
+                          >
+                            <Edit2 size={14} />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteInvoice(inv)}
+                            disabled={deletingId === inv._id}
+                            className={`p-1.5 rounded-md text-rose-500 hover:bg-rose-500/10 transition-colors ${
+                              deletingId === inv._id ? 'opacity-50 pointer-events-none' : ''
+                            }`}
+                            title="Delete Bill"
+                          >
+                            {deletingId === inv._id ? (
+                              <Loader2 size={14} className="animate-spin" />
+                            ) : (
+                              <Trash2 size={14} />
+                            )}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Footer Summary */}
+        <div
+          className={`p-3 border-t text-[11px] flex flex-wrap items-center justify-between gap-2 ${
+            isLight ? 'bg-[#FAF8F5] border-[#E6E0D8] text-[#6B5B52]' : 'bg-slate-950/60 border-slate-800 text-slate-400'
+          }`}
+        >
+          <span>
+            Total Sales Bills: <strong className="text-slate-800 dark:text-slate-200">{invoices.length}</strong>
+          </span>
+          <span className="text-slate-400">
+            PDFs are stored securely in Google Drive: VASTRON / SBKT / Sales_Purchase / Sales_Bills
+          </span>
+        </div>
+      </div>
+
+      {/* Bill Add / Edit Modal */}
+      <BillRecordModal
+        isOpen={isFormModalOpen}
+        onClose={() => setIsFormModalOpen(false)}
+        invoiceType="SALES"
+        editingInvoice={editingInvoice}
+        onSaved={() => {
+          fetchSalesBills();
+        }}
+      />
+
+      {/* Bill PDF Viewer Modal */}
+      <BillPdfViewerModal
+        isOpen={isPdfViewerOpen}
+        onClose={() => {
+          setIsPdfViewerOpen(false);
+          setSelectedInvoice(null);
+        }}
+        invoice={selectedInvoice}
+        onEdit={(inv) => handleOpenEditBill(inv)}
+      />
+    </div>
+  );
+};

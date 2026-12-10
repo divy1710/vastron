@@ -1,0 +1,490 @@
+import { Prisma, MachineStatus } from '@prisma/client';
+import { prisma } from '../../config/prisma';
+import { ApiError } from '../../utils/ApiError';
+import { IUser, UserRole } from '../user/user.model';
+import {
+  SafeProductionSheet,
+  toSafeProductionSheet,
+  ShiftType,
+  ProductionSheetStatus,
+  EfficiencyMode,
+  ProductionMachineStatus,
+} from './production.model';
+import {
+  SaveProductionSheetInput,
+  QueryProductionSheetInput,
+} from './production.validation';
+import {
+  normalizeProductionDate,
+  getShiftTimings,
+  calculateTheoreticalProduction,
+  calculateEfficiency,
+  computeSheetTotals,
+} from './production.utils';
+import { isValidId, toNum } from '../../utils/decimal';
+
+export interface ProductionSheetPaginationResult {
+  sheets: SafeProductionSheet[];
+  pagination: {
+    page: number;
+    limit: number;
+    totalItems: number;
+    totalPages: number;
+  };
+}
+
+export class ProductionService {
+  public static resolveFactoryId(actor: IUser, explicitFactoryId?: string): string {
+    if (actor.role === UserRole.SUPER_ADMIN) {
+      if (explicitFactoryId) {
+        if (!isValidId(explicitFactoryId)) {
+          throw new ApiError(400, 'Invalid factoryId format');
+        }
+        return explicitFactoryId;
+      }
+      if (actor.factoryId) return actor.factoryId;
+      throw new ApiError(400, 'Super admin must specify factoryId context for production sheet operations');
+    }
+
+    if (!actor.factoryId) {
+      throw new ApiError(403, 'User is not assigned to a factory');
+    }
+    return actor.factoryId;
+  }
+
+  static async getByDateAndShift(
+    actor: IUser,
+    dateStr: string,
+    shift: ShiftType,
+    explicitFactoryId?: string,
+  ): Promise<SafeProductionSheet | null> {
+    const factoryId = this.resolveFactoryId(actor, explicitFactoryId);
+    const prodDate = normalizeProductionDate(dateStr);
+
+    const sheet = await prisma.productionSheet.findUnique({
+      where: {
+        factoryId_productionDate_shift: {
+          factoryId,
+          productionDate: prodDate,
+          shift,
+        },
+      },
+      include: { entries: true },
+    });
+
+    if (!sheet) return null;
+    return toSafeProductionSheet(sheet);
+  }
+
+  static async getSheetById(
+    id: string,
+    actor: IUser,
+    explicitFactoryId?: string,
+  ): Promise<SafeProductionSheet> {
+    const factoryId = this.resolveFactoryId(actor, explicitFactoryId);
+
+    if (!isValidId(id)) {
+      throw new ApiError(400, 'Invalid production sheet ID format');
+    }
+
+    const sheet = await prisma.productionSheet.findFirst({
+      where: { id, factoryId },
+      include: { entries: true },
+    });
+
+    if (!sheet) {
+      throw new ApiError(404, 'Production sheet not found');
+    }
+
+    return toSafeProductionSheet(sheet);
+  }
+
+  static async saveSheet(
+    input: SaveProductionSheetInput,
+    actor: IUser,
+    explicitFactoryId?: string,
+  ): Promise<SafeProductionSheet> {
+    const factoryId = this.resolveFactoryId(actor, explicitFactoryId);
+    const prodDate = normalizeProductionDate(input.productionDate);
+
+    const maxFutureDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    if (prodDate > maxFutureDate) {
+      throw new ApiError(400, 'Cannot record production for future dates');
+    }
+
+    const timings = getShiftTimings(input.productionDate, input.shift);
+
+    const machineIdSet = new Set(input.entries.map((e) => e.machineId));
+    if (machineIdSet.size !== input.entries.length) {
+      throw new ApiError(400, 'Duplicate machine entries for the same machine in the same shift are not permitted');
+    }
+
+    const machineIds = Array.from(machineIdSet);
+    const machines = await prisma.machine.findMany({
+      where: { id: { in: machineIds }, factoryId },
+      include: { fabric: true },
+    });
+
+    if (machines.length !== machineIds.length) {
+      throw new ApiError(404, 'One or more referenced machines do not exist or belong to another factory');
+    }
+
+    const machineMap = new Map(machines.map((m) => [m.id, m]));
+
+    const requestedFabricIds = Array.from(
+      new Set(
+        input.entries
+          .map((e) => e.fabricId)
+          .filter((id): id is string => Boolean(id && typeof id === 'string')),
+      ),
+    );
+
+    const fabricMap = new Map<string, Awaited<ReturnType<typeof prisma.fabric.findMany>>[number]>();
+    if (requestedFabricIds.length > 0) {
+      const fabrics = await prisma.fabric.findMany({
+        where: { id: { in: requestedFabricIds }, factoryId },
+      });
+      for (const f of fabrics) {
+        fabricMap.set(f.id, f);
+      }
+      for (const fId of requestedFabricIds) {
+        const f = fabricMap.get(fId);
+        if (!f) {
+          throw new ApiError(404, `Referenced Fabric ID ${fId} does not exist or belongs to another factory`);
+        }
+        if (!f.isActive) {
+          throw new ApiError(400, `Selected fabric quality "${f.name}" is deactivated or unavailable`);
+        }
+      }
+    }
+
+    const machineStatusUpdates: Array<{ id: string; status: MachineStatus }> = [];
+    const processedEntries: Array<{
+      factoryId: string;
+      machineId: string;
+      machineNumberSnapshot: string;
+      machineNameSnapshot: string | null;
+      fabricId: string | null;
+      fabricNameSnapshot: string;
+      fabricCodeSnapshot: string | null;
+      isQualityUnlocked: boolean;
+      shift: ShiftType;
+      productionDate: Date;
+      actualProductionMeters: number;
+      efficiencyMode: EfficiencyMode;
+      efficiencyPercent: number | null;
+      rpmSnapshot: number;
+      ppiSnapshot: number;
+      shiftDurationHours: number;
+      theoreticalProductionMeters: number | null;
+      machineStatusSnapshot: ProductionMachineStatus;
+      notes: string | null;
+    }> = [];
+
+    for (const entryInput of input.entries) {
+      const machine = machineMap.get(entryInput.machineId);
+      if (!machine) {
+        throw new ApiError(404, `Machine ID ${entryInput.machineId} not found`);
+      }
+
+      let machineStatusSnapshot: ProductionMachineStatus = ProductionMachineStatus.RUNNING;
+      if (entryInput.machineStatus) {
+        machineStatusSnapshot = entryInput.machineStatus;
+        if (machine.status !== (entryInput.machineStatus as unknown as MachineStatus)) {
+          machineStatusUpdates.push({
+            id: machine.id,
+            status: entryInput.machineStatus as unknown as MachineStatus,
+          });
+        }
+      } else {
+        if (machine.status === 'STOPPED') {
+          machineStatusSnapshot = ProductionMachineStatus.STOPPED;
+        } else if (machine.status === 'MAINTENANCE') {
+          machineStatusSnapshot = ProductionMachineStatus.MAINTENANCE;
+        }
+      }
+
+      let fabricId: string | null = null;
+      let fabricNameSnapshot = 'NOT_ASSIGNED';
+      let fabricCodeSnapshot: string | null = null;
+      let isQualityUnlocked = Boolean(entryInput.isQualityUnlocked);
+      let ppiSnapshot = toNum(machine.ppi);
+
+      if (entryInput.fabricId) {
+        const customFabric = fabricMap.get(entryInput.fabricId);
+        if (customFabric) {
+          fabricId = customFabric.id;
+          fabricNameSnapshot = customFabric.name;
+          fabricCodeSnapshot = customFabric.code;
+          const customPpi = toNum(customFabric.ppi);
+          if (customPpi > 0) ppiSnapshot = customPpi;
+        }
+      } else if (machine.fabric) {
+        fabricId = machine.fabric.id;
+        fabricNameSnapshot = machine.fabric.name;
+        fabricCodeSnapshot = machine.fabric.code;
+        const fabPpi = toNum(machine.fabric.ppi);
+        if (fabPpi > 0) ppiSnapshot = fabPpi;
+        isQualityUnlocked = false;
+      }
+
+      const rpmSnapshot = machine.rpm;
+      const shiftDurationHours = timings.durationHours;
+      const theoreticalProductionMeters = calculateTheoreticalProduction(
+        rpmSnapshot,
+        ppiSnapshot,
+        shiftDurationHours,
+      );
+
+      let efficiencyPercent: number | null = null;
+      if (entryInput.efficiencyMode === EfficiencyMode.MANUAL) {
+        if (
+          entryInput.efficiencyPercent === undefined ||
+          entryInput.efficiencyPercent === null ||
+          typeof entryInput.efficiencyPercent !== 'number'
+        ) {
+          throw new ApiError(
+            400,
+            `Manual efficiency percentage is required for machine ${machine.machineNumber} in MANUAL mode`,
+          );
+        }
+        efficiencyPercent = Number(entryInput.efficiencyPercent.toFixed(2));
+      } else {
+        if (theoreticalProductionMeters === null || theoreticalProductionMeters <= 0) {
+          throw new ApiError(
+            400,
+            `Machine ${machine.machineNumber} has invalid RPM (${rpmSnapshot}) or PPI (${ppiSnapshot}) for automatic calculation. Correct machine configuration or switch to MANUAL mode.`,
+          );
+        }
+        efficiencyPercent = calculateEfficiency(
+          entryInput.actualProductionMeters,
+          theoreticalProductionMeters,
+        );
+      }
+
+      processedEntries.push({
+        factoryId,
+        machineId: machine.id,
+        machineNumberSnapshot: machine.machineNumber,
+        machineNameSnapshot: machine.name,
+        fabricId,
+        fabricNameSnapshot,
+        fabricCodeSnapshot,
+        isQualityUnlocked,
+        shift: input.shift,
+        productionDate: prodDate,
+        actualProductionMeters: Number(entryInput.actualProductionMeters.toFixed(2)),
+        efficiencyMode: entryInput.efficiencyMode,
+        efficiencyPercent,
+        rpmSnapshot,
+        ppiSnapshot,
+        shiftDurationHours,
+        theoreticalProductionMeters,
+        machineStatusSnapshot,
+        notes: entryInput.notes?.trim() || null,
+      });
+    }
+
+    const totals = computeSheetTotals(processedEntries as unknown as Parameters<typeof computeSheetTotals>[0]);
+
+    const existing = await prisma.productionSheet.findUnique({
+      where: {
+        factoryId_productionDate_shift: {
+          factoryId,
+          productionDate: prodDate,
+          shift: input.shift,
+        },
+      },
+    });
+
+    if (existing) {
+      if (existing.status === ProductionSheetStatus.COMPLETED) {
+        if (actor.role === UserRole.VIEWER || actor.role === UserRole.OPERATOR) {
+          throw new ApiError(
+            403,
+            'This production sheet has been completed and locked. An administrator or manager must reopen it for edits.',
+          );
+        }
+      }
+
+      const updatedSheet = await prisma.$transaction(async (tx) => {
+        for (const upd of machineStatusUpdates) {
+          await tx.machine.update({
+            where: { id: upd.id },
+            data: { status: upd.status },
+          });
+        }
+
+        await tx.productionEntry.deleteMany({ where: { sheetId: existing.id } });
+
+        return tx.productionSheet.update({
+          where: { id: existing.id },
+          data: {
+            totalProductionMeters: totals.totalProductionMeters,
+            runningMachineCount: totals.runningMachineCount,
+            stoppedMachineCount: totals.stoppedMachineCount,
+            maintenanceMachineCount: totals.maintenanceMachineCount,
+            averageEfficiency: totals.averageEfficiency,
+            ...(input.notes !== undefined && { notes: input.notes.trim() || null }),
+            updatedBy: actor.id,
+            ...(input.status === ProductionSheetStatus.COMPLETED && {
+              status: ProductionSheetStatus.COMPLETED,
+              completedAt: new Date(),
+              completedBy: actor.id,
+            }),
+            ...(input.status === ProductionSheetStatus.DRAFT && {
+              status: ProductionSheetStatus.DRAFT,
+            }),
+            entries: { create: processedEntries },
+          },
+          include: { entries: true },
+        });
+      });
+
+      return toSafeProductionSheet(updatedSheet);
+    }
+
+    const newSheet = await prisma.$transaction(async (tx) => {
+      for (const upd of machineStatusUpdates) {
+        await tx.machine.update({
+          where: { id: upd.id },
+          data: { status: upd.status },
+        });
+      }
+
+      return tx.productionSheet.create({
+        data: {
+          factoryId,
+          productionDate: prodDate,
+          shift: input.shift,
+          shiftStart: timings.shiftStart,
+          shiftEnd: timings.shiftEnd,
+          shiftDurationHours: timings.durationHours,
+          totalProductionMeters: totals.totalProductionMeters,
+          runningMachineCount: totals.runningMachineCount,
+          stoppedMachineCount: totals.stoppedMachineCount,
+          maintenanceMachineCount: totals.maintenanceMachineCount,
+          averageEfficiency: totals.averageEfficiency,
+          notes: input.notes?.trim() || null,
+          status: input.status || ProductionSheetStatus.DRAFT,
+          createdBy: actor.id,
+          updatedBy: actor.id,
+          completedAt: input.status === ProductionSheetStatus.COMPLETED ? new Date() : null,
+          completedBy: input.status === ProductionSheetStatus.COMPLETED ? actor.id : null,
+          entries: { create: processedEntries },
+        },
+        include: { entries: true },
+      });
+    });
+
+    return toSafeProductionSheet(newSheet);
+  }
+
+  static async completeSheet(
+    id: string,
+    actor: IUser,
+    explicitFactoryId?: string,
+  ): Promise<SafeProductionSheet> {
+    const factoryId = this.resolveFactoryId(actor, explicitFactoryId);
+    if (!isValidId(id)) {
+      throw new ApiError(400, 'Invalid production sheet ID format');
+    }
+
+    const existing = await prisma.productionSheet.findFirst({ where: { id, factoryId } });
+    if (!existing) throw new ApiError(404, 'Production sheet not found');
+
+    const sheet = await prisma.productionSheet.update({
+      where: { id: existing.id },
+      data: {
+        status: ProductionSheetStatus.COMPLETED,
+        completedAt: new Date(),
+        completedBy: actor.id,
+        updatedBy: actor.id,
+      },
+      include: { entries: true },
+    });
+
+    return toSafeProductionSheet(sheet);
+  }
+
+  static async reopenSheet(
+    id: string,
+    actor: IUser,
+    explicitFactoryId?: string,
+  ): Promise<SafeProductionSheet> {
+    const factoryId = this.resolveFactoryId(actor, explicitFactoryId);
+    if (!isValidId(id)) {
+      throw new ApiError(400, 'Invalid production sheet ID format');
+    }
+
+    if (
+      actor.role !== UserRole.SUPER_ADMIN &&
+      actor.role !== UserRole.FACTORY_ADMIN &&
+      actor.role !== UserRole.MANAGER
+    ) {
+      throw new ApiError(403, 'Only administrators and managers are authorized to reopen a completed production sheet');
+    }
+
+    const existing = await prisma.productionSheet.findFirst({ where: { id, factoryId } });
+    if (!existing) throw new ApiError(404, 'Production sheet not found');
+
+    const sheet = await prisma.productionSheet.update({
+      where: { id: existing.id },
+      data: {
+        status: ProductionSheetStatus.DRAFT,
+        completedAt: null,
+        completedBy: null,
+        updatedBy: actor.id,
+      },
+      include: { entries: true },
+    });
+
+    return toSafeProductionSheet(sheet);
+  }
+
+  static async listSheets(
+    query: QueryProductionSheetInput,
+    actor: IUser,
+    explicitFactoryId?: string,
+  ): Promise<ProductionSheetPaginationResult> {
+    const factoryId = this.resolveFactoryId(actor, explicitFactoryId || query.factoryId);
+    const where: Prisma.ProductionSheetWhereInput = { factoryId };
+
+    if (query.date) {
+      where.productionDate = normalizeProductionDate(query.date);
+    } else if (query.startDate || query.endDate) {
+      const dateFilter: Prisma.DateTimeFilter = {};
+      if (query.startDate) dateFilter.gte = normalizeProductionDate(query.startDate);
+      if (query.endDate) dateFilter.lte = normalizeProductionDate(query.endDate);
+      where.productionDate = dateFilter;
+    }
+
+    if (query.shift) where.shift = query.shift;
+    if (query.status) where.status = query.status;
+
+    const page = query.page;
+    const limit = query.limit;
+    const skip = (page - 1) * limit;
+
+    const sortDirection: Prisma.SortOrder = query.sortOrder === 'asc' ? 'asc' : 'desc';
+    const sortBy = query.sortBy || 'productionDate';
+
+    const [sheets, totalItems] = await Promise.all([
+      prisma.productionSheet.findMany({
+        where,
+        orderBy: [{ [sortBy]: sortDirection }, { id: 'desc' }],
+        skip,
+        take: limit,
+        include: { entries: true },
+      }),
+      prisma.productionSheet.count({ where }),
+    ]);
+
+    const totalPages = Math.ceil(totalItems / limit) || 1;
+
+    return {
+      sheets: sheets.map((s) => toSafeProductionSheet(s)),
+      pagination: { page, limit, totalItems, totalPages },
+    };
+  }
+}
