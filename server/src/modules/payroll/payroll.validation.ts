@@ -82,7 +82,7 @@ export const saveAttendanceSheetSchema = z.object({
   notes: z.string().trim().max(500).optional(),
   entries: z.array(
     z.object({
-      employeeId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid employee ID'),
+      employeeId: z.string().regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid employee ID'),
       status: z.nativeEnum(AttendanceStatus),
       machineCount: z
         .number()
@@ -98,7 +98,7 @@ export const saveAttendanceSheetSchema = z.object({
 });
 
 export const createAdvanceSchema = z.object({
-  employeeId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid employee ID'),
+  employeeId: z.string().regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid employee ID'),
   amount: z.number().min(1, 'Advance amount must be greater than zero'),
   advanceDate: z.string().refine((val) => !isNaN(Date.parse(val)), {
     message: 'Invalid advance date format',
@@ -107,7 +107,7 @@ export const createAdvanceSchema = z.object({
 });
 
 export const allocateAdvanceSchema = z.object({
-  advanceIds: z.array(z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid advance ID')),
+  advanceIds: z.array(z.string().regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid advance ID')),
   period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Period format must be YYYY-MM'),
 });
 
@@ -119,7 +119,7 @@ export const updatePayrollSettingsSchema = z.object({
 });
 
 export const salaryGrossOverrideSchema = z.object({
-  employeeId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid employee ID'),
+  employeeId: z.string().regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid employee ID'),
   period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Period format must be YYYY-MM'),
   grossEarned: z.number().refine((n) => Number.isFinite(n) && n >= 0, {
     message: 'Gross earned must be a finite, non-negative number',
@@ -128,12 +128,12 @@ export const salaryGrossOverrideSchema = z.object({
 });
 
 export const resetSalaryGrossOverrideSchema = z.object({
-  employeeId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid employee ID'),
+  employeeId: z.string().regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid employee ID'),
   period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Period format must be YYYY-MM'),
 });
 
 export const recordSalaryPaymentSchema = z.object({
-  employeeId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid employee ID'),
+  employeeId: z.string().regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid employee ID'),
   period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Period format must be YYYY-MM'),
   paymentDate: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, 'Payment date format must be YYYY-MM-DD'),
   paymentMethod: z.enum(['CASH', 'BANK_TRANSFER', 'UPI', 'CHEQUE', 'OTHER']),

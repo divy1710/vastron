@@ -14,7 +14,7 @@ export const updateSizingPartySchema = createSizingPartySchema.partial().extend(
 });
 
 export const createSizingOrderSchema = z.object({
-  partyId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid Sizing Party ID'),
+  partyId: z.string().regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid Sizing Party ID'),
   orderDate: z.string().refine((val) => !isNaN(Date.parse(val)), {
     message: 'Invalid order date format',
   }).optional(),
@@ -33,7 +33,7 @@ export const createSizingOrderSchema = z.object({
 export const updateSizingOrderSchema = createSizingOrderSchema.partial();
 
 export const createSizingPipePickupSchema = z.object({
-  orderId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid Sizing Order ID'),
+  orderId: z.string().regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid Sizing Order ID'),
   pickupDate: z.string().refine((val) => !isNaN(Date.parse(val)), {
     message: 'Invalid pickup date format',
   }),
@@ -47,7 +47,7 @@ export const createSizingPipePickupSchema = z.object({
 });
 
 export const createSizingDeliverySchema = z.object({
-  orderId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid Sizing Order ID'),
+  orderId: z.string().regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid Sizing Order ID'),
   deliveryDate: z.string().refine((val) => !isNaN(Date.parse(val)), {
     message: 'Invalid delivery date format',
   }),
@@ -62,7 +62,7 @@ export const createSizingDeliverySchema = z.object({
 
 export const adjustPipeMovementSchema = z.object({
   pipeNumber: z.string().trim().min(1, 'Pipe number is required'),
-  orderId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid Sizing Order ID'),
+  orderId: z.string().regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid Sizing Order ID'),
   action: z.enum(['MARK_RETURNED', 'MANUAL_RELEASE']),
   notes: z.string().trim().min(2, 'Notes explaining the adjustment are required').max(500),
 });

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ShiftType, ProductionSheetStatus, EfficiencyMode, ProductionMachineStatus } from './production.model';
 
-const MONGO_ID_REGEX = /^[0-9a-fA-F]{24}$/;
+const MONGO_ID_REGEX = /^[a-zA-Z0-9_-]{20,36}$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 // ─── Production Entry Input ───────────────────────────────────────────────────

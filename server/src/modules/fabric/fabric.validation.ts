@@ -3,7 +3,7 @@ import { z } from 'zod';
 // ─── Reusable ObjectId helper ─────────────────────────────────────────────────
 const objectIdSchema = z
   .string()
-  .regex(/^[0-9a-fA-F]{24}$/, 'Invalid MongoDB ObjectId');
+  .regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid MongoDB ObjectId');
 
 // ─── Create Fabric ─────────────────────────────────────────────────────────────
 export const createFabricSchema = z.object({

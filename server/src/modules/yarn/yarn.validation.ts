@@ -30,7 +30,7 @@ export const createYarnSchema = z.object({
     .optional(),
   factoryId: z
     .string()
-    .regex(/^[0-9a-fA-F]{24}$/, 'Invalid factory ID')
+    .regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid factory ID')
     .optional(),
 });
 
@@ -90,7 +90,7 @@ export const queryYarnSchema = z.object({
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
   factoryId: z
     .string()
-    .regex(/^[0-9a-fA-F]{24}$/, 'Invalid factory ID')
+    .regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid factory ID')
     .optional(),
 });
 

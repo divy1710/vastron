@@ -25,4 +25,4 @@ export const validate =
 /**
  * Validate that a string is a valid MongoDB ObjectId.
  */
-export const mongoIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid ID');
+export const mongoIdSchema = z.string().regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid ID');

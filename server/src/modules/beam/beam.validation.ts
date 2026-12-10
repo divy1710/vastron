@@ -3,7 +3,7 @@ import { BeamStatus } from './beam.model';
 
 const objectIdSchema = z
   .string()
-  .regex(/^[0-9a-fA-F]{24}$/, 'Invalid MongoDB ObjectId');
+  .regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid MongoDB ObjectId');
 
 // ─── Create Beam ─────────────────────────────────────────────────────────────
 export const createBeamSchema = z
