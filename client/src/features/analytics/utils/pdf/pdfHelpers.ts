@@ -210,7 +210,7 @@ export function createBasePdfReport(options: BaseReportOptions): {
   doc.setFontSize(7.5);
   doc.setTextColor(100, 116, 139);
   doc.setFont('helvetica', 'normal');
-  doc.text('Textile Manufacturing Management  |  Software by Shree Brahmanikrupa Textile', textX, 18);
+  doc.text('Textile Manufacturing Management  |  Software by DevoTech Solutions', textX, 18);
 
   // 2. Report Subheading
   doc.setFontSize(10);
@@ -441,7 +441,7 @@ export function applyPdfPageNumbersAndFooters(doc: jsPDF): void {
     doc.line(14, pageHeight - 11, pageWidth - 14, pageHeight - 11);
 
     // Left note (Brand & Mandatory Credit)
-    doc.text('VASTRON  |  Software by Shree Brahmanikrupa Textile', 14, pageHeight - 6);
+    doc.text('VASTRON  |  Software by DevoTech Solutions', 14, pageHeight - 6);
 
     // Right page number
     doc.text(`Page ${i} of ${totalPages}`, pageWidth - 14, pageHeight - 6, { align: 'right' });

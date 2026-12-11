@@ -17,7 +17,7 @@ export function exportProductionSheetExcel({ sheet, factoryName, language = 'en'
 
   // Title & Metadata
   rows.push([`VASTRON — ${factoryName.toUpperCase()}`]);
-  rows.push(['Software by Shree Brahmanikrupa Textile']);
+  rows.push(['Software by DevoTech Solutions']);
   rows.push([isGu ? 'શિફ્ટ ઉત્પાદન અને કાર્યક્ષમતા અહેવાલ' : 'SHIFT PRODUCTION & EFFICIENCY REPORT']);
   rows.push([]);
   rows.push([
@@ -133,7 +133,7 @@ export function exportProductionSheetExcel({ sheet, factoryName, language = 'en'
     sheet.notes && sheet.notes.trim() ? sheet.notes.trim() : (isGu ? 'કોઈ નોંધ નથી' : 'No remarks recorded.'),
   ]);
   rows.push([]);
-  rows.push(['VASTRON — Textile Manufacturing Management | Software by Shree Brahmanikrupa Textile']);
+  rows.push(['VASTRON — Textile Manufacturing Management | Software by DevoTech Solutions']);
 
   // Create sheet
   const ws = XLSX.utils.aoa_to_sheet(rows);

@@ -61,7 +61,7 @@ export function exportSingleDeliveryPDF(
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(148, 163, 184);
-  doc.text('Software by Shree Brahmanikrupa Textile', 14, 14.5);
+  doc.text('Software by DevoTech Solutions', 14, 14.5);
 
   doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
@@ -342,7 +342,7 @@ export function exportSingleDeliveryPDF(
   doc.setFontSize(7.5);
   doc.setTextColor(148, 163, 184);
   doc.text(
-    `Printed on: ${new Date().toLocaleString()} | VASTRON | Software by Shree Brahmanikrupa Textile`,
+    `Printed on: ${new Date().toLocaleString()} | VASTRON | Software by DevoTech Solutions`,
     14,
     285,
   );
@@ -384,7 +384,7 @@ export function exportSingleReceiptPDF(
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(148, 163, 184);
-  doc.text('Software by Shree Brahmanikrupa Textile', 14, 14.5);
+  doc.text('Software by DevoTech Solutions', 14, 14.5);
 
   doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
@@ -590,7 +590,7 @@ export function exportSingleReceiptPDF(
   doc.setFontSize(7.5);
   doc.setTextColor(148, 163, 184);
   doc.text(
-    `Printed on: ${new Date().toLocaleString()} | VASTRON | Software by Shree Brahmanikrupa Textile`,
+    `Printed on: ${new Date().toLocaleString()} | VASTRON | Software by DevoTech Solutions`,
     14,
     285,
   );
@@ -638,7 +638,7 @@ export function exportTfoReceiptsPDF(
   doc.setFontSize(15);
   doc.text(`VASTRON — ${factoryName || 'Textile Management'}`, 14, 13);
   doc.setFontSize(8);
-  doc.text('Software by Shree Brahmanikrupa Textile', 14, 18);
+  doc.text('Software by DevoTech Solutions', 14, 18);
   doc.setFontSize(10.5);
   doc.text('TFO Job Work — Finished Material Receipts Register', 14, 25);
   doc.setFontSize(8.5);
@@ -719,7 +719,7 @@ export function exportTfoPartySummaryPDF(
   doc.setFontSize(15);
   doc.text(`VASTRON — ${factoryName || 'Textile Management'}`, 14, 13);
   doc.setFontSize(8);
-  doc.text('Software by Shree Brahmanikrupa Textile', 14, 18);
+  doc.text('Software by DevoTech Solutions', 14, 18);
   doc.setFontSize(10.5);
   doc.text('TFO Job Work — Party Outstanding Balances Summary', 14, 25);
   doc.setFontSize(8.5);
@@ -811,7 +811,7 @@ export function exportTfoDeliveriesPDF(
   doc.setFontSize(15);
   doc.text(`VASTRON — ${factoryName || 'Textile Management'}`, 14, 13);
   doc.setFontSize(8);
-  doc.text('Software by Shree Brahmanikrupa Textile', 14, 18);
+  doc.text('Software by DevoTech Solutions', 14, 18);
   doc.setFontSize(10.5);
   doc.text('TFO Job Work — Delivery Register', 14, 25);
   doc.setFontSize(8.5);
@@ -999,7 +999,7 @@ export function exportTfoStockBalancesPDF(
   doc.setFontSize(7);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(148, 163, 184);
-  doc.text('Software by Shree Brahmanikrupa Textile', 14, 13);
+  doc.text('Software by DevoTech Solutions', 14, 13);
 
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
@@ -1465,7 +1465,7 @@ export function exportTfoStockBalancesPDF(
     doc.setFontSize(7.5);
     doc.setTextColor(148, 163, 184);
     doc.text(
-      `Printed on: ${new Date().toLocaleString()} | VASTRON | Software by Shree Brahmanikrupa Textile`,
+      `Printed on: ${new Date().toLocaleString()} | VASTRON | Software by DevoTech Solutions`,
       14,
       204,
     );

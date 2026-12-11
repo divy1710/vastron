@@ -126,7 +126,7 @@ function applyPayrollPdfFooter(doc: jsPDF): void {
     doc.setDrawColor(226, 232, 240);
     doc.setLineWidth(0.3);
     doc.line(14, pageHeight - 8, pageWidth - 14, pageHeight - 8);
-    doc.text('VASTRON  |  Software by Shree Brahmanikrupa Textile', 14, pageHeight - 4.5);
+    doc.text('VASTRON  |  Software by DevoTech Solutions', 14, pageHeight - 4.5);
     doc.text(`Page ${i} of ${totalPages}`, pageWidth - 14, pageHeight - 4.5, { align: 'right' });
   }
 }
@@ -169,7 +169,7 @@ export async function exportIndividualAttendancePDF(
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(148, 163, 184);
-  doc.text('Software by Shree Brahmanikrupa Textile', textX, 16);
+  doc.text('Software by DevoTech Solutions', textX, 16);
 
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
@@ -399,7 +399,7 @@ export function exportIndividualAttendanceExcel(
 ): void {
   const wsData = [
     [`VASTRON — ${factoryName || 'Textile Management'}`],
-    ['Software by Shree Brahmanikrupa Textile'],
+    ['Software by DevoTech Solutions'],
     [`Individual Attendance & Upad Report: ${report.employee.name} (${report.employee.employeeId})`],
     [`Period: ${startDate} to ${endDate}`],
     [`Role: ${ROLE_DISPLAY_NAMES[report.employee.role] || report.employee.role}`, `Mobile: ${report.employee.mobileNumber || 'N/A'}`],
@@ -470,7 +470,7 @@ export async function exportIndividualSalarySlipPDF(
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(148, 163, 184);
-  doc.text('Software by Shree Brahmanikrupa Textile', textX, 16);
+  doc.text('Software by DevoTech Solutions', textX, 16);
 
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
@@ -856,7 +856,7 @@ export function exportIndividualSalarySlipExcel(
 ): void {
   const wsData = [
     [`VASTRON — ${factoryName || 'Textile Management'}`],
-    ['Software by Shree Brahmanikrupa Textile'],
+    ['Software by DevoTech Solutions'],
     [`Salary Slip / Payment Advice — Period: ${period}`],
     [],
     ['Employee Details'],
@@ -938,7 +938,7 @@ export async function exportSalaryReportPDF(
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(148, 163, 184);
-  doc.text('Software by Shree Brahmanikrupa Textile', textX, 15);
+  doc.text('Software by DevoTech Solutions', textX, 15);
 
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
@@ -1043,7 +1043,7 @@ export function exportSalaryReportExcel(
 ): void {
   const wsData = [
     [`VASTRON — ${factoryName || 'Textile Management'}`],
-    ['Software by Shree Brahmanikrupa Textile'],
+    ['Software by DevoTech Solutions'],
     [`Monthly Salary Statement — Period: ${report.period}`],
     [],
     ['SUMMARY'],

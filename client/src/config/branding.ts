@@ -1,6 +1,6 @@
 /**
  * Centralized Brand Configuration for VASTRON
- * Software by Shree Brahmanikrupa Textile
+ * Software by DevoTech Solutions
  *
  * Designed for both Airjet and Waterjet Loom Industries.
  */
@@ -11,23 +11,23 @@ export const BRAND = {
   fullName: 'VASTRON — Textile Manufacturing Management',
   description: 'Textile Manufacturing Management Software',
   category: 'Textile Manufacturing Management',
-  tagline: 'Software by Shree Brahmanikrupa Textile',
-  owner: 'Shree Brahmanikrupa Textile',
+  tagline: 'Software by DevoTech Solutions',
+  owner: 'DevoTech Solutions',
   supportedLoomTypes: ['Airjet', 'Waterjet', 'Other'] as const,
   metaDescription:
     'VASTRON is a comprehensive textile manufacturing management platform for Airjet and Waterjet weaving industries.',
   footer: {
     primary: 'VASTRON',
     secondary: 'Textile Manufacturing Management',
-    credit: 'Software by Shree Brahmanikrupa Textile',
+    credit: 'Software by DevoTech Solutions',
   },
-  copyrightNotice: 'Software by Shree Brahmanikrupa Textile',
+  copyrightNotice: 'Software by DevoTech Solutions',
   reports: {
     pdfHeader: 'VASTRON',
     pdfSubheader: 'Textile Manufacturing Management',
-    pdfFooter: 'Software by Shree Brahmanikrupa Textile',
+    pdfFooter: 'Software by DevoTech Solutions',
     excelHeader: 'VASTRON — Textile Manufacturing Management',
-    excelFooter: 'Software by Shree Brahmanikrupa Textile',
+    excelFooter: 'Software by DevoTech Solutions',
   },
 } as const;
 

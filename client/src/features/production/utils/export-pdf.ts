@@ -81,7 +81,7 @@ export async function exportProductionSheetPdf({
   doc.setFontSize(8);
   doc.setTextColor(100, 116, 139);
   doc.setFont('helvetica', 'normal');
-  doc.text('Textile Manufacturing Management  |  Software by Shree Brahmanikrupa Textile', textX, 18);
+  doc.text('Textile Manufacturing Management  |  Software by DevoTech Solutions', textX, 18);
 
   doc.setFontSize(10.5);
   doc.setTextColor(71, 85, 105);
@@ -256,7 +256,7 @@ export async function exportProductionSheetPdf({
     doc.setDrawColor(226, 232, 240);
     doc.setLineWidth(0.3);
     doc.line(14, pageHeight - 9, pageWidth - 14, pageHeight - 9);
-    doc.text('VASTRON  |  Software by Shree Brahmanikrupa Textile', 14, pageHeight - 5);
+    doc.text('VASTRON  |  Software by DevoTech Solutions', 14, pageHeight - 5);
     doc.text(`Page ${i} of ${totalPages}`, pageWidth - 14, pageHeight - 5, { align: 'right' });
   }
 
@@ -525,7 +525,7 @@ async function exportProductionSheetPdfGujarati({
 
     const footerHtml = `
       <div style="display: flex; justify-content: space-between; align-items: center; font-size: 9.5px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 5px; margin-top: 6px;">
-        <div>VASTRON — Software by Shree Brahmanikrupa Textile</div>
+        <div>VASTRON — Software by DevoTech Solutions</div>
         <div>પેજ ${plan.pageNumber} / ${plan.totalPages}</div>
       </div>
     `;
