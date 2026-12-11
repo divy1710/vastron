@@ -9,6 +9,7 @@ export const ROLE_HIERARCHY: Record<UserRole, number> = {
   [UserRole.MANAGER]: 3,
   [UserRole.OPERATOR]: 2,
   [UserRole.VIEWER]: 1,
+  [UserRole.FABRIC_INSPECTOR]: 1,
 };
 
 /** Returns true if the actor role outranks the target role. */

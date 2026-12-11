@@ -42,6 +42,7 @@ const MODULE_ICONS: Record<ModuleKey, React.ComponentType<{ className?: string }
   sizing: Combine,
   sales_purchase: Receipt,
   grey_delivery: FileText,
+  fabric_defect: FileText,
 };
 
 export const FactoryModuleAccessModal: React.FC<FactoryModuleAccessModalProps> = ({

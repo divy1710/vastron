@@ -10,7 +10,8 @@ export type ModuleKey =
   | 'tfo'
   | 'sizing'
   | 'sales_purchase'
-  | 'grey_delivery';
+  | 'grey_delivery'
+  | 'fabric_defect';
 
 export interface ModuleMetadata {
   key: ModuleKey;
@@ -104,6 +105,13 @@ export const APP_MODULE_DEFINITIONS: ModuleMetadata[] = [
     description: 'Save, view, search, and manage Grey Delivery Soda records, broker orders, and original WhatsApp messages.',
     category: 'Operations',
     defaultPath: '/grey-delivery',
+  },
+  {
+    key: 'fabric_defect',
+    label: 'Fabric Defect (Mending / Folding)',
+    description: 'Record daily pipe/roll fabric defects and generate consolidated daily PDF reports.',
+    category: 'Operations',
+    defaultPath: '/fabric-defect',
   },
 ];
 

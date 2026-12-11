@@ -38,6 +38,8 @@ const getRoleBadgeClasses = (role: UserRole, isLight: boolean) => {
         return 'bg-blue-100 text-blue-800 border-blue-300';
       case UserRole.OPERATOR:
         return 'bg-orange-100 text-orange-800 border-orange-300';
+      case UserRole.FABRIC_INSPECTOR:
+        return 'bg-emerald-100 text-emerald-800 border-emerald-300';
       case UserRole.VIEWER:
       default:
         return 'bg-stone-100 text-stone-800 border-stone-300';
@@ -52,6 +54,8 @@ const getRoleBadgeClasses = (role: UserRole, isLight: boolean) => {
       return 'bg-sky-500/10 text-sky-400 border-sky-500/20';
     case UserRole.OPERATOR:
       return 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+    case UserRole.FABRIC_INSPECTOR:
+      return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
     case UserRole.VIEWER:
     default:
       return 'bg-slate-500/10 text-slate-400 border-slate-500/20';
@@ -310,6 +314,7 @@ export const FactoryUserManagementSection: React.FC = () => {
             <option value={UserRole.FACTORY_ADMIN}>Factory Admin</option>
             <option value={UserRole.MANAGER}>Production Manager</option>
             <option value={UserRole.OPERATOR}>Loom Operator</option>
+            <option value={UserRole.FABRIC_INSPECTOR}>Mending / Folding Worker</option>
             <option value={UserRole.VIEWER}>Data Viewer</option>
           </select>
 
@@ -654,13 +659,20 @@ export const FactoryUserManagementSection: React.FC = () => {
                     <option value={UserRole.OPERATOR}>Loom Operator</option>
                     <option value={UserRole.MANAGER}>Production Manager</option>
                     <option value={UserRole.VIEWER}>Data Viewer</option>
+                    <option value={UserRole.FABRIC_INSPECTOR}>Mending / Folding Worker (Fabric Defect)</option>
                     <option value={UserRole.FACTORY_ADMIN}>Factory Admin</option>
                   </select>
                 </div>
               </div>
 
               {/* Module Permissions Checklist */}
-              {addForm.role !== UserRole.FACTORY_ADMIN && (
+              {addForm.role === UserRole.FABRIC_INSPECTOR ? (
+                <div className={`rounded-xl border p-3 text-xs ${
+                  isLight ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300'
+                }`}>
+                  Restricted worker account: only the <strong>Fabric Defect (Mending / Folding)</strong> module will be accessible.
+                </div>
+              ) : addForm.role !== UserRole.FACTORY_ADMIN && (
                 <div className="pt-2">
                   <label className={`text-xs font-semibold block mb-1.5 ${isLight ? 'text-[#30251F]' : 'text-slate-300'}`}>
                     Assigned Module Permissions
@@ -834,6 +846,7 @@ export const FactoryUserManagementSection: React.FC = () => {
                   <option value={UserRole.OPERATOR}>Loom Operator</option>
                   <option value={UserRole.MANAGER}>Production Manager</option>
                   <option value={UserRole.VIEWER}>Data Viewer</option>
+                  <option value={UserRole.FABRIC_INSPECTOR}>Mending / Folding Worker (Fabric Defect)</option>
                   <option value={UserRole.FACTORY_ADMIN}>Factory Admin</option>
                 </select>
               </div>

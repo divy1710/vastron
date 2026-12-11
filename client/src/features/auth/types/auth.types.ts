@@ -6,6 +6,7 @@ export enum UserRole {
   MANAGER = 'MANAGER',
   OPERATOR = 'OPERATOR',
   VIEWER = 'VIEWER',
+  FABRIC_INSPECTOR = 'FABRIC_INSPECTOR',
 }
 
 export const ROLE_LABELS: Record<UserRole, string> = {
@@ -14,6 +15,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   [UserRole.MANAGER]: 'Manager',
   [UserRole.OPERATOR]: 'Operator',
   [UserRole.VIEWER]: 'Viewer',
+  [UserRole.FABRIC_INSPECTOR]: 'Mending / Folding Worker',
 };
 
 export interface AuthUser {
@@ -29,6 +31,10 @@ export interface AuthUser {
   modulePermissions?: Record<string, boolean>;
   modules?: Record<string, boolean>;
   factoryModules?: Record<string, boolean>;
+  preferences?: {
+    theme?: 'light' | 'dark' | 'system';
+    language?: 'en' | 'gu' | 'hi';
+  };
   isActive: boolean;
   lastLoginAt?: string;
   createdAt: string;

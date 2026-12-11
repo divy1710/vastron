@@ -57,7 +57,7 @@ export default function ProtectedRoute({
               The <span className="font-semibold text-rose-300 capitalize">{requiredModule}</span> module is currently disabled for your factory or your account. Please contact your Super Administrator to enable module access.
             </p>
             <Link
-              to="/home"
+              to={user.role === ('FABRIC_INSPECTOR' as any) ? '/fabric-defect/new' : '/home'}
               className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition-colors shadow-lg shadow-indigo-600/30"
             >
               <ArrowLeft className="w-4 h-4" />

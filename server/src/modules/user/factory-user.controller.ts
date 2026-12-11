@@ -122,7 +122,16 @@ export class FactoryUserController {
 
       const factoryModules = getFactoryModuleAccess(factory);
       const sanitizedPermissions: IUserModulePermissions = {};
-      if (modulePermissions && typeof modulePermissions === 'object') {
+      if (role === UserRole.FABRIC_INSPECTOR) {
+        if (factoryModules.fabric_defect !== true) {
+          return next(
+            ApiError.badRequest(
+              "Cannot create a Mending / Folding worker because 'fabric_defect' is disabled for this factory.",
+            ),
+          );
+        }
+        sanitizedPermissions.fabric_defect = true;
+      } else if (modulePermissions && typeof modulePermissions === 'object') {
         for (const [modKey, isGranted] of Object.entries(modulePermissions)) {
           if (!isValidModuleKey(modKey)) {
             return next(ApiError.badRequest(`Invalid module key: ${modKey}`));
@@ -224,6 +233,9 @@ export class FactoryUserController {
           ...(normalizedEmail && { email: normalizedEmail }),
           ...(phone !== undefined && { phone }),
           ...(role && { role: role as UserRole }),
+          ...(role === UserRole.FABRIC_INSPECTOR && {
+            modulePermissions: { fabric_defect: true } as Prisma.InputJsonValue,
+          }),
         },
       });
 

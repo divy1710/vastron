@@ -21,6 +21,8 @@ import {
   ArrowUpRight,
   Receipt,
   FileText,
+  ClipboardCheck,
+  FilePlus2,
   type LucideIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -63,7 +65,32 @@ export const AppLayout = () => {
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const moduleGroups: NavGroup[] = [
+  const isFabricInspector = user?.role === UserRole.FABRIC_INSPECTOR;
+
+  const moduleGroups: NavGroup[] = isFabricInspector
+    ? [
+        {
+          id: 'fabric_defect_worker',
+          title: t('fabricDefect.title'),
+          items: [
+            {
+              key: 'fabric_defect',
+              path: '/fabric-defect/new',
+              label: t('fabricDefect.createReportBtn'),
+              desc: t('fabricDefect.createTitle'),
+              icon: FilePlus2,
+            },
+            {
+              key: 'fabric_defect',
+              path: '/fabric-defect',
+              label: t('fabricDefect.listTitle'),
+              desc: t('fabricDefect.listSubtitle'),
+              icon: ClipboardCheck,
+            },
+          ],
+        },
+      ]
+    : [
     {
       id: 'floor',
       title: t('nav.groups.floor'),
@@ -87,6 +114,20 @@ export const AppLayout = () => {
       items: [
         { key: 'production', path: '/production-sheets', label: t('nav.productionSheets'), desc: t('nav.productionSheetsDesc'), icon: ClipboardList },
         { key: 'analytics', path: '/analytics/production', label: t('nav.productionAnalytics'), desc: t('nav.productionAnalyticsDesc'), icon: BarChart3 },
+        {
+          key: 'fabric_defect',
+          path: '/fabric-defect',
+          label: t('fabricDefect.listTitle'),
+          desc: t('fabricDefect.title'),
+          icon: ClipboardCheck,
+        },
+        {
+          key: 'fabric_defect',
+          path: '/fabric-defect/new',
+          label: t('fabricDefect.createReportBtn'),
+          desc: t('fabricDefect.subtitle'),
+          icon: FilePlus2,
+        },
       ],
     },
     {
@@ -153,6 +194,12 @@ export const AppLayout = () => {
   const isItemActive = (itemPath: string) => {
     if (itemPath === '/home') {
       return location.pathname === '/home';
+    }
+    if (itemPath === '/fabric-defect/new') {
+      return location.pathname === '/fabric-defect/new';
+    }
+    if (itemPath === '/fabric-defect') {
+      return location.pathname === '/fabric-defect' || (location.pathname.startsWith('/fabric-defect/') && location.pathname !== '/fabric-defect/new');
     }
     if (itemPath.startsWith('/analytics')) {
       return location.pathname.startsWith('/analytics');

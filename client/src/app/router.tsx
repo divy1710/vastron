@@ -13,6 +13,9 @@ import ProtectedRoute from '@/features/auth/components/ProtectedRoute';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { UserRole } from '@/features/auth/types/auth.types';
 import type { ModuleKey } from '@/types/modules';
+import { FabricDefectListPage } from '@/features/fabric-defect/pages/FabricDefectListPage';
+import { FabricDefectFormPage } from '@/features/fabric-defect/pages/FabricDefectFormPage';
+import { FabricDefectDetailPage } from '@/features/fabric-defect/pages/FabricDefectDetailPage';
 
 import { ProductionSheetPage } from '@/features/production/pages/ProductionSheetPage';
 import { ProductionAnalysisPage } from '@/features/analytics/pages/ProductionAnalysisPage';
@@ -86,10 +89,14 @@ const MODULE_FALLBACK_ROUTES: ReadonlyArray<{ key: ModuleKey; path: string }> = 
   { key: 'sizing', path: '/sizing' },
   { key: 'sales_purchase', path: '/sales-purchase' },
   { key: 'grey_delivery', path: '/grey-delivery' },
+  { key: 'fabric_defect', path: '/fabric-defect' },
 ];
 
 function HomeOrRedirect() {
   const { user } = useAuth();
+  if (user?.role === UserRole.FABRIC_INSPECTOR) {
+    return <Navigate to="/fabric-defect/new" replace />;
+  }
   if (!user || user.role === UserRole.SUPER_ADMIN) {
     return <AuthenticatedHomePage />;
   }
@@ -307,6 +314,40 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute requiredModule="grey_delivery">
             <GreySodaPage />
+          </ProtectedRoute>
+        ),
+      },
+
+      // ── Fabric Defect (Mending / Folding) ──────────────────────────────────
+      {
+        path: '/fabric-defect',
+        element: (
+          <ProtectedRoute requiredModule="fabric_defect">
+            <FabricDefectListPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/fabric-defect/new',
+        element: (
+          <ProtectedRoute requiredModule="fabric_defect">
+            <FabricDefectFormPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/fabric-defect/:id',
+        element: (
+          <ProtectedRoute requiredModule="fabric_defect">
+            <FabricDefectDetailPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/fabric-defect/:id/edit',
+        element: (
+          <ProtectedRoute requiredModule="fabric_defect">
+            <FabricDefectFormPage />
           </ProtectedRoute>
         ),
       },

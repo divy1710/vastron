@@ -28,6 +28,7 @@ export const ROLE_DEFAULT_MODULES: Record<UserRole, Record<ModuleKey, boolean>> 
     sizing: true,
     sales_purchase: true,
     grey_delivery: true,
+    fabric_defect: true,
   },
   [UserRole.FACTORY_ADMIN]: {
     production: true,
@@ -42,6 +43,7 @@ export const ROLE_DEFAULT_MODULES: Record<UserRole, Record<ModuleKey, boolean>> 
     sizing: true,
     sales_purchase: true,
     grey_delivery: true,
+    fabric_defect: true,
   },
   [UserRole.MANAGER]: {
     production: true,
@@ -56,6 +58,7 @@ export const ROLE_DEFAULT_MODULES: Record<UserRole, Record<ModuleKey, boolean>> 
     sizing: true,
     sales_purchase: true,
     grey_delivery: true,
+    fabric_defect: true,
   },
   [UserRole.OPERATOR]: {
     production: true,
@@ -70,6 +73,7 @@ export const ROLE_DEFAULT_MODULES: Record<UserRole, Record<ModuleKey, boolean>> 
     sizing: true,
     sales_purchase: false,
     grey_delivery: true,
+    fabric_defect: false,
   },
   [UserRole.VIEWER]: {
     production: true,
@@ -84,6 +88,22 @@ export const ROLE_DEFAULT_MODULES: Record<UserRole, Record<ModuleKey, boolean>> 
     sizing: true,
     sales_purchase: true,
     grey_delivery: true,
+    fabric_defect: false,
+  },
+  [UserRole.FABRIC_INSPECTOR]: {
+    production: false,
+    machines: false,
+    beams: false,
+    yarn: false,
+    fabric: false,
+    payroll: false,
+    analytics: false,
+    reports: false,
+    tfo: false,
+    sizing: false,
+    sales_purchase: false,
+    grey_delivery: false,
+    fabric_defect: true,
   },
 };
 
@@ -124,7 +144,10 @@ export function computeEffectivePermissions(
     const factoryEnabled = factoryModules[mod] === true;
 
     let userEnabled: boolean;
-    if (user.role === UserRole.FACTORY_ADMIN) {
+    if (user.role === UserRole.FABRIC_INSPECTOR) {
+      // Fabric Inspection Worker is strictly restricted to fabric_defect only
+      userEnabled = mod === 'fabric_defect';
+    } else if (user.role === UserRole.FACTORY_ADMIN) {
       // Factory Admin has access to all factory-enabled modules
       userEnabled = true;
     } else if (

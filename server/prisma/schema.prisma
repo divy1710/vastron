@@ -22,6 +22,7 @@ enum UserRole {
   MANAGER
   OPERATOR
   VIEWER
+  FABRIC_INSPECTOR
 }
 
 enum YarnType {
@@ -307,6 +308,7 @@ model Factory {
   payments                 Payment[]
   greySodas                GreySoda[]
   auditLogs                AuditLog[]
+  fabricDefectReports      DailyFabricDefectReport[]
 
   @@index([isActive])
   @@map("factories")
@@ -527,6 +529,7 @@ model Machine {
 
   beamHistories     BeamLoadingHistory[]
   productionEntries ProductionEntry[]
+  fabricDefectEntries DailyFabricDefectEntry[]
 
   @@unique([factoryId, normalizedMachineNumber])
   @@index([factoryId, status])
@@ -1350,4 +1353,54 @@ model GreySoda {
   @@index([factoryId, createdAt(sort: Desc)])
   @@index([factoryId, billPartyName, deliveryToPartyName, brokerName])
   @@map("grey_sodas")
+}
+
+// ============================================================================
+// FABRIC DEFECT (MENDING / FOLDING) MODULE
+// ============================================================================
+
+model DailyFabricDefectReport {
+  id            String   @id @default(cuid())
+  factoryId     String
+  factory       Factory  @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  reportDate    DateTime
+  inspectorName String?
+  createdBy     String
+  createdByName String?
+  updatedBy     String
+  updatedByName String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  entries DailyFabricDefectEntry[]
+
+  @@index([factoryId, reportDate(sort: Desc)])
+  @@index([factoryId, createdAt(sort: Desc)])
+  @@map("daily_fabric_defect_reports")
+}
+
+model DailyFabricDefectEntry {
+  id            String                  @id @default(cuid())
+  reportId      String
+  report        DailyFabricDefectReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  factoryId     String
+  machineId     String
+  machine       Machine                 @relation(fields: [machineId], references: [id])
+  machineNumber String
+  pipeMeter     Decimal                 @db.Decimal(14, 2)
+  akali         Int                     @default(0)
+  dhakli        Int                     @default(0)
+  cheera        Decimal                 @default(0) @db.Decimal(12, 2)
+  bandpick      Int                     @default(0)
+  satpick       Int                     @default(0)
+  niloCut       Decimal                 @default(0) @db.Decimal(12, 2)
+  remarks       String?
+  sortOrder     Int                     @default(0)
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+
+  @@index([reportId])
+  @@index([factoryId, machineId])
+  @@index([factoryId, machineNumber])
+  @@map("daily_fabric_defect_entries")
 }

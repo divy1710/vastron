@@ -91,6 +91,13 @@ export const APP_MODULES: readonly ModuleDefinition[] = [
     category: 'Operations',
     defaultEnabled: true,
   },
+  {
+    key: 'fabric_defect',
+    label: 'Fabric Defect (Mending / Folding)',
+    description: 'Record daily pipe/roll fabric defects (Akali, Dhakli, Cheera, Bandpick, Satpick, Nilo Cut) and generate consolidated daily PDF reports.',
+    category: 'Operations',
+    defaultEnabled: true,
+  },
 ] as const;
 
 export type ModuleKey =
@@ -105,7 +112,8 @@ export type ModuleKey =
   | 'tfo'
   | 'sizing'
   | 'sales_purchase'
-  | 'grey_delivery';
+  | 'grey_delivery'
+  | 'fabric_defect';
 
 export const ALL_MODULE_KEYS: readonly ModuleKey[] = [
   'production',
@@ -120,6 +128,7 @@ export const ALL_MODULE_KEYS: readonly ModuleKey[] = [
   'sizing',
   'sales_purchase',
   'grey_delivery',
+  'fabric_defect',
 ] as const;
 
 export const isValidModuleKey = (key: string): key is ModuleKey => {

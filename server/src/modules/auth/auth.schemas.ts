@@ -96,6 +96,7 @@ export const createFactoryUserSchema = z.object({
     UserRole.MANAGER,
     UserRole.OPERATOR,
     UserRole.VIEWER,
+    UserRole.FABRIC_INSPECTOR,
   ]),
   modulePermissions: z.record(z.string(), z.boolean()).optional(),
   isActive: z.boolean().default(true),
@@ -110,6 +111,7 @@ export const updateFactoryUserSchema = z.object({
     UserRole.MANAGER,
     UserRole.OPERATOR,
     UserRole.VIEWER,
+    UserRole.FABRIC_INSPECTOR,
   ]).optional(),
 });
 

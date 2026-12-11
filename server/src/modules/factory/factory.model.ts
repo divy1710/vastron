@@ -17,6 +17,7 @@ export const DEFAULT_FACTORY_MODULE_ACCESS: FactoryModuleAccess = {
   sizing: true,
   sales_purchase: true,
   grey_delivery: true,
+  fabric_defect: true,
 };
 
 export interface IProductionPreferences {
@@ -72,6 +73,7 @@ export function getFactoryModuleAccess(
       sizing: false,
       sales_purchase: false,
       grey_delivery: false,
+      fabric_defect: false,
     };
   }
   const ma = (factory as { moduleAccess?: Record<string, unknown> | null }).moduleAccess;
@@ -91,6 +93,7 @@ export function getFactoryModuleAccess(
     sizing: ma.sizing === true,
     sales_purchase: ma.sales_purchase !== undefined ? ma.sales_purchase === true : true,
     grey_delivery: ma.grey_delivery !== undefined ? ma.grey_delivery === true : true,
+    fabric_defect: ma.fabric_defect !== undefined ? ma.fabric_defect === true : true,
   };
 }
 

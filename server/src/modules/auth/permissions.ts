@@ -154,6 +154,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'production.read',
     'analytics.read',
   ],
+  [UserRole.FABRIC_INSPECTOR]: [],
 };
 
 export const hasPermission = (role: UserRole, permission: Permission): boolean => {
