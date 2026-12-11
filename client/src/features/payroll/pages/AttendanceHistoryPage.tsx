@@ -19,6 +19,7 @@ import {
   ATTENDANCE_STATUS_LABELS,
 } from '../types/payroll.types';
 import { EmployeePhotoPreviewModal, type PreviewEmployeeInfo } from '../components/EmployeePhotoPreviewModal';
+import { ViewModeToggle, type ViewMode } from '@/components/common/ViewModeToggle';
 
 export const AttendanceHistoryPage: React.FC = () => {
   const { actualTheme } = useTheme();
@@ -38,6 +39,7 @@ export const AttendanceHistoryPage: React.FC = () => {
 
   const [records, setRecords] = useState<AttendanceHistoryRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [viewMode, setViewMode] = useState<ViewMode>('table');
   const [previewEmployee, setPreviewEmployee] = useState<PreviewEmployeeInfo | null>(null);
 
   const loadHistory = async () => {
@@ -123,14 +125,17 @@ export const AttendanceHistoryPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h2 className={`text-xl sm:text-2xl font-bold flex items-center gap-2 ${isLight ? 'text-[#30251F]' : 'text-white'}`}>
-          <History className={`w-6 h-6 ${isLight ? 'text-[#49372B]' : 'text-emerald-400'}`} />
-          <span>Attendance History Logs</span>
-        </h2>
-        <p className={`text-xs sm:text-sm mt-1 ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>
-          Historical records of employee attendance, shifts, loom counts, and daily Upad advances.
-        </p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className={`text-xl sm:text-2xl font-bold flex items-center gap-2 ${isLight ? 'text-[#30251F]' : 'text-white'}`}>
+            <History className={`w-6 h-6 ${isLight ? 'text-[#49372B]' : 'text-emerald-400'}`} />
+            <span>Attendance History Logs</span>
+          </h2>
+          <p className={`text-xs sm:text-sm mt-1 ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>
+            Historical records of employee attendance, shifts, loom counts, and daily Upad advances.
+          </p>
+        </div>
+        <ViewModeToggle mode={viewMode} onChange={setViewMode} className="sm:hidden shrink-0" />
       </div>
 
       {/* Filter Bar */}
@@ -320,9 +325,91 @@ export const AttendanceHistoryPage: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div className={`border rounded-2xl overflow-hidden shadow-sm ${
-          isLight ? 'bg-white border-[#E6E0D8]' : 'bg-slate-900 border-slate-800'
-        }`}>
+        <>
+          {viewMode === 'card' && (
+            <div className="sm:hidden grid grid-cols-1 gap-3">
+              {filteredRecords.map((r, idx) => (
+                <div
+                  key={`${r.sheetId}-${r.employeeId}-card-${idx}`}
+                  className={`border rounded-2xl p-4 space-y-3 shadow-sm ${
+                    isLight ? 'bg-white border-[#E6E0D8]' : 'bg-slate-900 border-slate-800'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewEmployee({
+                            name: r.name || r.employeeName || 'Employee',
+                            employeeCode: r.employeeCode || r.employeeIdSnapshot,
+                            role: r.role,
+                            photoUrl: r.photoUrl || (r as any).photo,
+                          })
+                        }
+                        className={`w-9 h-9 rounded-full overflow-hidden border flex items-center justify-center text-xs shrink-0 ${
+                          isLight ? 'border-[#D8CEC3] bg-[#FAF8F5]' : 'border-slate-700 bg-slate-800'
+                        }`}
+                      >
+                        {r.photoUrl || (r as any).photo ? (
+                          <img src={r.photoUrl || (r as any).photo} alt={r.name || 'Employee'} className="w-full h-full object-cover" />
+                        ) : (
+                          <span className={`font-bold ${isLight ? 'text-[#49372B]' : 'text-slate-300'}`}>
+                            {(r.name || r.employeeName || 'E').slice(0, 1).toUpperCase()}
+                          </span>
+                        )}
+                      </button>
+                      <div>
+                        <div className={`font-semibold text-sm ${isLight ? 'text-[#30251F]' : 'text-white'}`}>
+                          {r.name || r.employeeName || 'Employee unavailable'}
+                        </div>
+                        <div className={`text-[11px] font-mono ${isLight ? 'text-[#92714F]' : 'text-emerald-400'}`}>
+                          {r.employeeCode || r.employeeIdSnapshot || '—'} · {ROLE_DISPLAY_NAMES[r.role] || r.role}
+                        </div>
+                      </div>
+                    </div>
+                    <span className={`inline-block px-2.5 py-0.5 rounded text-[11px] font-bold border ${getStatusBadgeStyle(r.status)}`}>
+                      {r.status}
+                    </span>
+                  </div>
+
+                  <div className={`grid grid-cols-3 gap-2 pt-2 border-t text-xs ${
+                    isLight ? 'border-[#E6E0D8]' : 'border-slate-800'
+                  }`}>
+                    <div>
+                      <span className={`block text-[10px] uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>Date</span>
+                      <span className="font-semibold">{r.date} ({r.shift === PayrollShift.DAY ? 'Day' : 'Night'})</span>
+                    </div>
+                    <div>
+                      <span className={`block text-[10px] uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>Gross</span>
+                      <span className="font-mono font-semibold">₹{r.calculatedGross?.toFixed(2) || '0.00'}</span>
+                    </div>
+                    <div>
+                      <span className={`block text-[10px] uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>Upad</span>
+                      <span className={`font-mono font-semibold ${isLight ? 'text-amber-800' : 'text-amber-400'}`}>
+                        {r.upad > 0 ? `₹${r.upad}` : '—'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {(r.machineCount || r.notes) && (
+                    <div className={`text-xs flex flex-wrap items-center justify-between gap-2 ${
+                      isLight ? 'text-[#6B5B52]' : 'text-slate-400'
+                    }`}>
+                      {r.machineCount !== undefined && r.machineCount > 0 && (
+                        <span>Looms: <strong className="font-mono">{r.machineCount}</strong></span>
+                      )}
+                      {r.notes && <span className="italic">{r.notes}</span>}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className={`${viewMode === 'card' ? 'hidden sm:block' : ''} border rounded-2xl overflow-hidden shadow-sm ${
+            isLight ? 'bg-white border-[#E6E0D8]' : 'bg-slate-900 border-slate-800'
+          }`}>
           <div className="overflow-x-auto">
             <table className={`w-full text-left text-sm ${isLight ? 'text-[#30251F]' : 'text-slate-300'}`}>
               <thead className={`text-xs uppercase tracking-wider border-b ${
@@ -461,6 +548,7 @@ export const AttendanceHistoryPage: React.FC = () => {
             </table>
           </div>
         </div>
+        </>
       )}
 
       {/* Employee Photo Preview Modal */}

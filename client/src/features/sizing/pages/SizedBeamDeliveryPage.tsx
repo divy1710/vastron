@@ -11,11 +11,13 @@ import {
 import { SizingService } from '../services/sizing.service';
 import type { SizingDelivery, SizingOrder } from '../types/sizing.types';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
+import { ViewModeToggle, type ViewMode } from '@/components/common/ViewModeToggle';
 
 export const SizedBeamDeliveryPage: React.FC = () => {
   const [deliveries, setDeliveries] = useState<SizingDelivery[]>([]);
   const [orders, setOrders] = useState<SizingOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<ViewMode>('table');
   const [error, setError] = useState<string | null>(null);
 
   // Filters
@@ -285,8 +287,8 @@ export const SizedBeamDeliveryPage: React.FC = () => {
       )}
 
       {/* Filters Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-900/80 border border-slate-800 p-3 rounded-lg">
-        <form onSubmit={handleSearchSubmit} className="relative">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 bg-slate-900/80 border border-slate-800 p-3 rounded-lg">
+        <form onSubmit={handleSearchSubmit} className="relative flex-1">
           <input
             type="text"
             placeholder="Search Delivery Challan #, Tempo #, Remarks..."
@@ -297,7 +299,7 @@ export const SizedBeamDeliveryPage: React.FC = () => {
           <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-2" />
         </form>
 
-        <div className="relative">
+        <div className="relative flex-1">
           <input
             type="text"
             placeholder="Search returned pipe number (e.g. 40, 41)..."
@@ -307,9 +309,86 @@ export const SizedBeamDeliveryPage: React.FC = () => {
           />
           <Disc className="w-4 h-4 text-slate-400 absolute left-2.5 top-2" />
         </div>
+
+        <ViewModeToggle mode={viewMode} onChange={setViewMode} />
       </div>
 
-      {/* Deliveries Table */}
+      {/* Deliveries Table / Card View */}
+      {viewMode === 'card' ? (
+        loading ? (
+          <div className="rounded-xl bg-slate-900/90 border border-slate-800 p-8 text-center text-slate-400 text-xs">
+            Loading sized beam deliveries...
+          </div>
+        ) : !Array.isArray(deliveries) || deliveries.length === 0 ? (
+          <div className="rounded-xl bg-slate-900/90 border border-slate-800 p-8 text-center text-slate-400 text-xs">
+            No sized beam deliveries received yet.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            {deliveries.map((d) => {
+              const partyName =
+                (typeof d.partyId === 'object' && d.partyId !== null && (d.partyId as any).name) ||
+                (d as any).partyName ||
+                String(d.partyId || '—');
+              const orderNum =
+                (typeof d.orderId === 'object' && d.orderId !== null && (d.orderId as any).orderNumber) ||
+                (d as any).orderNumber ||
+                String(d.orderId || '—');
+
+              return (
+                <div
+                  key={d._id}
+                  className="rounded-xl bg-slate-900/90 border border-slate-800 p-4 space-y-3 shadow-sm hover:border-slate-700 transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-mono font-bold text-sm text-indigo-400">{orderNum}</div>
+                      <div className="text-xs font-medium text-white mt-0.5">
+                        {partyName} · <span className="text-slate-400">{formatDateDDMMYY(d.deliveryDate)}</span>
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono">
+                      {d.numberOfBeamsDelivered} beams
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-xs font-mono">
+                    <div>
+                      <span className="block text-[10px] font-sans uppercase text-slate-500">Challan #</span>
+                      <span className="text-slate-200">{d.deliveryChallanNumber}</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-sans uppercase text-slate-500">Tempo #</span>
+                      <span className="text-slate-200 uppercase">{d.tempoNumber}</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-sans uppercase text-slate-500">Length</span>
+                      <span className="text-slate-100 font-bold">
+                        {d.lengthReceivedMeters && d.lengthReceivedMeters > 0 ? `${d.lengthReceivedMeters.toLocaleString()} m` : '—'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {d.pipeNumbersReturned && d.pipeNumbersReturned.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {d.pipeNumbersReturned.map((num) => (
+                        <span
+                          key={num}
+                          className="px-1.5 py-0.5 rounded bg-emerald-950/60 border border-emerald-800/50 text-[10px] font-mono text-emerald-300"
+                        >
+                          #{num}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {d.remarks && <p className="text-[11px] text-slate-400 italic">{d.remarks}</p>}
+                </div>
+              );
+            })}
+          </div>
+        )
+      ) : (
       <div className="rounded-xl bg-slate-900/90 border border-slate-800 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-200">
@@ -394,6 +473,7 @@ export const SizedBeamDeliveryPage: React.FC = () => {
           </table>
         </div>
       </div>
+      )}
 
       {/* Receive Beams Modal */}
       {isModalOpen && (

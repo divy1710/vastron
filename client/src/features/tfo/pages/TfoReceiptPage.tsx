@@ -25,6 +25,7 @@ import type {
   TFOReceiptItem,
 } from '../types/tfo.types';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
+import { ViewModeToggle, type ViewMode } from '@/components/common/ViewModeToggle';
 
 type ReceiptFormItem = {
   yarnQuality: string;
@@ -43,6 +44,7 @@ export const TfoReceiptPage: React.FC = () => {
   const [selectedPartyId, setSelectedPartyId] = useState<string>('');
   const [search, setSearch] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
+  const [viewMode, setViewMode] = useState<ViewMode>('table');
 
   // PDF & View details modal
   const [selectedReceiptForView, setSelectedReceiptForView] = useState<TFOReceipt | null>(null);
@@ -495,6 +497,8 @@ export const TfoReceiptPage: React.FC = () => {
             ))}
           </select>
 
+          <ViewModeToggle mode={viewMode} onChange={setViewMode} className="shrink-0" />
+
           <button
             onClick={handleOpenCreate}
             className="flex items-center gap-1.5 px-3 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-emerald-600/20 transition-all"
@@ -505,7 +509,93 @@ export const TfoReceiptPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Receipts Table */}
+      {/* Receipts Table / Card View */}
+      {viewMode === 'card' ? (
+        loading ? (
+          <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-slate-500 text-xs">
+            <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-cyan-500" />
+            Loading material receipts...
+          </div>
+        ) : receipts.length === 0 ? (
+          <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-slate-500 text-xs">
+            No material receipts recorded yet. Click "Record Receipt" to add one.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            {receipts.map((r) => (
+              <div
+                key={r._id}
+                className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3 shadow-sm hover:border-slate-700 transition-colors"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-mono font-bold text-sm text-emerald-400">{r.receiptNumber}</div>
+                    <div className="text-xs font-medium text-white mt-0.5">
+                      {r.partyId?.name || 'Party'} · <span className="text-slate-400">{formatDateDDMMYY(r.receiptDate)}</span>
+                    </div>
+                  </div>
+                  <span className="font-mono text-xs text-cyan-400">{r.deliveryId?.deliveryNumber || '—'}</span>
+                </div>
+
+                <div className="text-[11px] text-slate-400 truncate">
+                  {r.items.map((i) => `${i.yarnQuality} ${i.denier}D @ ${i.actualTpm || i.requiredTpm} TPM`).join(', ')}
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-xs font-mono">
+                  <div>
+                    <span className="block text-[10px] font-sans uppercase text-slate-500">Received</span>
+                    <span className="font-bold text-emerald-400">{r.totalWeightKg.toLocaleString('en-IN')} KG</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-sans uppercase text-slate-500">Finished Rolls</span>
+                    <span className="font-bold text-slate-200">{r.finishedRolls.toLocaleString('en-IN')}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-sans uppercase text-slate-500">Empty Ret.</span>
+                    <span className="font-bold text-amber-400">{r.emptyRollsReturned.toLocaleString('en-IN')}</span>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-800 flex items-center justify-end gap-1.5">
+                  <button
+                    onClick={() => handleDownloadPdf(r)}
+                    disabled={downloadingPdfId === r._id}
+                    className="p-1.5 bg-slate-800 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-400 rounded transition-colors"
+                    title="Download Receipt PDF"
+                  >
+                    {downloadingPdfId === r._id ? (
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-400" />
+                    ) : (
+                      <Download className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                  <button
+                    onClick={() => handleOpenEdit(r)}
+                    className="p-1.5 bg-slate-800 hover:bg-cyan-500/20 text-slate-300 hover:text-cyan-400 rounded transition-colors"
+                    title="Edit Material Receipt"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => setSelectedReceiptForView(r)}
+                    className="p-1.5 bg-slate-800 hover:bg-cyan-500/20 text-slate-300 hover:text-cyan-400 rounded transition-colors"
+                    title="View Receipt Details"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => handleDeletePrompt(r)}
+                    className="p-1.5 bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 rounded transition-colors"
+                    title="Revert Receipt"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : (
       <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -617,6 +707,7 @@ export const TfoReceiptPage: React.FC = () => {
           </table>
         </div>
       </div>
+      )}
 
       {/* Record / Edit Receipt Modal */}
       {isModalOpen && (

@@ -33,6 +33,7 @@ import { FabricService } from '@/features/fabric/services/fabric.service';
 import type { Fabric } from '@/features/fabric/types/fabric.types';
 import { ProductionTable } from '../components/ProductionTable';
 import type { EditableProductionRow } from '../components/ProductionTable';
+import { ViewModeToggle, type ViewMode } from '@/components/common/ViewModeToggle';
 import {
   calculateTheoreticalProduction,
   formatFriendlyDate,
@@ -75,6 +76,7 @@ export const ProductionSheetPage: React.FC = () => {
   const [reopening, setReopening] = useState<boolean>(false);
   const [exportingPdf, setExportingPdf] = useState<boolean>(false);
   const [exportLanguage, setExportLanguage] = useState<'en' | 'gu'>(language === 'gu' ? 'gu' : 'en');
+  const [viewMode, setViewMode] = useState<ViewMode>('table');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -612,8 +614,9 @@ export const ProductionSheetPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Row 2 on mobile: Equal-width Export PDF + Export Excel */}
-              <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+              {/* Row 2 on mobile: View Mode + Export PDF + Export Excel */}
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <ViewModeToggle mode={viewMode} onChange={setViewMode} />
                 {/* Export PDF */}
                 <button
                   type="button"
@@ -735,6 +738,7 @@ export const ProductionSheetPage: React.FC = () => {
               onChangeRow={handleRowChange}
               isReadOnly={isReadOnly}
               fabricOptions={fabricOptions}
+              viewMode={viewMode}
             />
 
             {/* ── Bottom Summary & Actions Bar ─────────────────────────────── */}

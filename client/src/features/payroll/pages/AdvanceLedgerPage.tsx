@@ -19,6 +19,7 @@ import { PayrollService } from '../services/payroll.service';
 import type { AdvanceRecord, Employee, CreateAdvanceInput } from '../types/payroll.types';
 import { ROLE_DISPLAY_NAMES } from '../types/payroll.types';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
+import { ViewModeToggle, type ViewMode } from '@/components/common/ViewModeToggle';
 
 export const AdvanceLedgerPage: React.FC = () => {
   const { actualTheme } = useTheme();
@@ -27,6 +28,7 @@ export const AdvanceLedgerPage: React.FC = () => {
   const [advances, setAdvances] = useState<AdvanceRecord[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [viewMode, setViewMode] = useState<ViewMode>('table');
 
   // Filters
   const [allocationFilter, setAllocationFilter] = useState<string>('ALL');
@@ -411,6 +413,8 @@ export const AdvanceLedgerPage: React.FC = () => {
             {selectedIds.length === summary.unallocatedCount ? 'Deselect All' : 'Select All Pending'}
           </button>
         )}
+
+        <ViewModeToggle mode={viewMode} onChange={setViewMode} className="shrink-0" />
       </div>
 
       {/* Table */}
@@ -430,6 +434,128 @@ export const AdvanceLedgerPage: React.FC = () => {
           <p className={`text-xs max-w-sm mt-1 ${isLight ? 'text-[#6B5B52]' : 'text-slate-500'}`}>
             Advances entered on Daily Attendance Sheets or added standalone will appear here.
           </p>
+        </div>
+      ) : viewMode === 'card' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+          {filteredAdvances.map((adv) => {
+            const emp =
+              typeof adv.employeeId === 'object' && adv.employeeId !== null
+                ? adv.employeeId
+                : { name: 'Unknown', employeeId: '—', role: 'OTHER' };
+            const isChecked = selectedIds.includes(adv._id);
+
+            return (
+              <div
+                key={adv._id}
+                className={`border rounded-2xl p-4 space-y-3 shadow-sm transition-colors ${
+                  isChecked
+                    ? isLight
+                      ? 'bg-[#FAF8F5] border-[#49372B]'
+                      : 'bg-indigo-950/25 border-indigo-500/40'
+                    : isLight
+                      ? 'bg-white border-[#E6E0D8]'
+                      : 'bg-slate-900 border-slate-800'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
+                    {adv.status !== 'CANCELLED' && !adv.isAllocated && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleSelect(adv._id)}
+                        className="mt-0.5 cursor-pointer"
+                      >
+                        {isChecked ? (
+                          <CheckSquare className={`w-4 h-4 ${isLight ? 'text-[#49372B]' : 'text-indigo-400'}`} />
+                        ) : (
+                          <Square className={`w-4 h-4 ${isLight ? 'text-[#8A786E]' : 'text-slate-600'}`} />
+                        )}
+                      </button>
+                    )}
+                    <div>
+                      <div className={`font-semibold text-sm ${isLight ? 'text-[#30251F]' : 'text-white'}`}>{emp.name}</div>
+                      <div className={`font-mono text-[11px] ${isLight ? 'text-[#92714F]' : 'text-emerald-400'}`}>
+                        {emp.employeeId} · {adv.advanceDate ? adv.advanceDate.slice(0, 10) : '—'}
+                      </div>
+                    </div>
+                  </div>
+                  <div className={`font-mono font-bold text-base ${isLight ? 'text-amber-900' : 'text-amber-400'}`}>
+                    ₹{adv.amount.toLocaleString('en-IN')}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className={`px-2 py-0.5 rounded border font-semibold ${
+                    adv.source === 'DAILY_ATTENDANCE'
+                      ? isLight ? 'text-[#49372B] bg-[#FAF8F5] border-[#D8CEC3]' : 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20'
+                      : isLight ? 'text-amber-900 bg-amber-50 border-amber-300' : 'text-amber-400 bg-amber-500/10 border-amber-500/20'
+                  }`}>
+                    {adv.source === 'DAILY_ATTENDANCE' ? `Attendance (${adv.shift || 'Sheet'})` : 'Standalone'}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded-full border font-bold ${
+                    adv.status === 'CANCELLED'
+                      ? isLight ? 'bg-rose-50 text-rose-800 border-rose-300' : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
+                      : adv.isAllocated
+                        ? isLight ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                        : isLight ? 'bg-amber-50 text-amber-900 border-amber-300' : 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30'
+                  }`}>
+                    {adv.status === 'CANCELLED' ? 'Cancelled' : adv.isAllocated ? 'Allocated' : 'Pending'}
+                  </span>
+                  {adv.allocatedSalaryPeriod && (
+                    <span className={`font-mono font-semibold ${isLight ? 'text-[#49372B]' : 'text-indigo-300'}`}>
+                      {adv.allocatedSalaryPeriod}
+                    </span>
+                  )}
+                </div>
+
+                {adv.notes && (
+                  <p className={`text-xs italic ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>{adv.notes}</p>
+                )}
+
+                <div className={`pt-2 border-t flex items-center justify-end gap-3 ${
+                  isLight ? 'border-[#E6E0D8]' : 'border-slate-800'
+                }`}>
+                  {adv.status !== 'CANCELLED' && adv.isAllocated && (
+                    <button
+                      type="button"
+                      onClick={() => handleUnallocate(adv)}
+                      className={`text-xs underline font-semibold cursor-pointer ${
+                        isLight ? 'text-rose-700 hover:text-rose-900' : 'text-rose-400 hover:text-rose-300'
+                      }`}
+                    >
+                      Unallocate
+                    </button>
+                  )}
+                  {adv.status !== 'CANCELLED' && !adv.isAllocated && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedIds([adv._id]);
+                        setShowAllocateModal(true);
+                      }}
+                      className={`text-xs underline font-semibold cursor-pointer ${
+                        isLight ? 'text-[#49372B] hover:text-[#30251F]' : 'text-indigo-400 hover:text-indigo-300'
+                      }`}
+                    >
+                      Allocate
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setAdvanceToDelete(adv)}
+                    className={`p-1 rounded-lg transition-colors cursor-pointer ${
+                      isLight
+                        ? 'text-[#8A786E] hover:text-rose-700 hover:bg-rose-50'
+                        : 'text-slate-400 hover:text-rose-400 hover:bg-rose-500/10'
+                    }`}
+                    title="Delete advance entry"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       ) : (
         <div className={`border rounded-2xl overflow-hidden shadow-sm ${

@@ -19,6 +19,7 @@ import { TfoService } from '../services/tfo.service';
 import { exportSingleDeliveryPDF, exportSingleReceiptPDF } from '../utils/tfo-export';
 import type { TFODelivery, TFOParty, TFODeliveryItem } from '../types/tfo.types';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
+import { ViewModeToggle, type ViewMode } from '@/components/common/ViewModeToggle';
 
 export const TfoDeliveryPage: React.FC = () => {
   const { user } = useAuth();
@@ -28,6 +29,7 @@ export const TfoDeliveryPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [search, setSearch] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
+  const [viewMode, setViewMode] = useState<ViewMode>('table');
   const [downloadingDeliveryId, setDownloadingDeliveryId] = useState<string | null>(null);
   const [downloadingReceiptId, setDownloadingReceiptId] = useState<string | null>(null);
 
@@ -342,10 +344,113 @@ export const TfoDeliveryPage: React.FC = () => {
               <span>Reset</span>
             </button>
           )}
+
+          <ViewModeToggle mode={viewMode} onChange={setViewMode} className="shrink-0" />
         </div>
       </div>
 
-      {/* Deliveries Table */}
+      {/* Deliveries Table / Card View */}
+      {viewMode === 'card' ? (
+        loading ? (
+          <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-slate-500 text-xs">
+            <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-cyan-500" />
+            Loading deliveries...
+          </div>
+        ) : deliveries.length === 0 ? (
+          <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-slate-500 text-xs">
+            No deliveries recorded. Click "New Delivery" to create one.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            {deliveries.map((d) => (
+              <div
+                key={d._id}
+                className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3 shadow-sm hover:border-slate-700 transition-colors"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-mono font-bold text-sm text-cyan-400">{d.deliveryNumber}</div>
+                    <div className="text-xs font-medium text-white mt-0.5">
+                      {d.partyId?.name || 'Party'} · <span className="text-slate-400">{formatDateDDMMYY(d.deliveryDate)}</span>
+                    </div>
+                  </div>
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                      d.status === 'CLOSED'
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                        : d.status === 'PARTIALLY_RECEIVED'
+                          ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                          : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                    }`}
+                  >
+                    {d.status}
+                  </span>
+                </div>
+
+                <div className="text-[11px] text-slate-400 truncate">
+                  {d.items.map((i) => `${i.yarnQuality} ${i.denier}D @ ${i.requiredTpm} TPM`).join(', ')}
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-xs font-mono">
+                  <div>
+                    <span className="block text-[10px] font-sans uppercase text-slate-500">Delivered</span>
+                    <span className="font-bold text-slate-200">{Number(d.totalWeightKg || 0).toLocaleString('en-IN')} KG</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-sans uppercase text-slate-500">Received</span>
+                    <span className="font-bold text-emerald-400">{(d.receivedWeightKg || 0).toLocaleString('en-IN')} KG</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-sans uppercase text-slate-500">Pending (w/ Sh.)</span>
+                    <span className="font-bold text-amber-300">
+                      {(d.pendingWithShortageKg ?? d.pendingWeightKg ?? (d.totalWeightKg - (d.receivedWeightKg || 0))).toLocaleString('en-IN')} KG
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                  <span className="font-mono">Rolls: {d.emptyRollsGiven} · Sh: {d.shortagePercentage ?? 0}%</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => handleDownloadDeliveryPdf(d)}
+                      disabled={downloadingDeliveryId === d._id}
+                      className="p-1.5 bg-slate-800 hover:bg-cyan-500/20 text-slate-400 hover:text-cyan-300 rounded transition-colors"
+                      title="Download Delivery Challan PDF"
+                    >
+                      {downloadingDeliveryId === d._id ? (
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin text-cyan-400" />
+                      ) : (
+                        <Download className="w-3.5 h-3.5 text-cyan-400" />
+                      )}
+                    </button>
+                    <button
+                      onClick={() => handleViewDetails(d._id)}
+                      className="p-1.5 bg-slate-800 hover:bg-cyan-500/20 text-slate-400 hover:text-cyan-300 rounded transition-colors"
+                      title="View Details & Receipts"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleOpenEdit(d)}
+                      className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded transition-colors"
+                      title="Edit Delivery"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleDeletePrompt(d)}
+                      className="p-1.5 bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 rounded transition-colors"
+                      title="Delete Delivery"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : (
       <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -478,6 +583,7 @@ export const TfoDeliveryPage: React.FC = () => {
           </table>
         </div>
       </div>
+      )}
 
       {/* New Delivery Modal */}
       {isModalOpen && (

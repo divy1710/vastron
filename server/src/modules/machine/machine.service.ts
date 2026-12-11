@@ -13,6 +13,7 @@ import {
 import { isValidId, toNum } from '../../utils/decimal';
 import {
   CreateMachineInput,
+  BulkCreateMachineInput,
   UpdateMachineInput,
   UpdateMachineStatusInput,
   BatchUpdateMachineInput,
@@ -108,6 +109,90 @@ export class MachineService {
     });
 
     return toSafeMachine(machine);
+  }
+
+  static generateMachineNumbers(startingNumber: string, count: number): string[] {
+    const trimmed = startingNumber.trim().toUpperCase();
+    const match = trimmed.match(/^(.*?)(\d+)$/);
+    const numbers: string[] = [];
+
+    if (match) {
+      const prefix = match[1];
+      const numStr = match[2];
+      const startNum = parseInt(numStr, 10);
+      const padLen = numStr.length;
+      for (let i = 0; i < count; i++) {
+        const nextNum = startNum + i;
+        numbers.push(`${prefix}${String(nextNum).padStart(padLen, '0')}`);
+      }
+    } else {
+      for (let i = 0; i < count; i++) {
+        numbers.push(`${trimmed}-${String(i + 1).padStart(2, '0')}`);
+      }
+    }
+    return numbers;
+  }
+
+  static async bulkCreateMachines(
+    input: BulkCreateMachineInput,
+    actor: IUser,
+    explicitFactoryId?: string,
+  ): Promise<{ createdCount: number; machines: SafeMachine[] }> {
+    const factoryId = this.resolveFactoryId(actor, explicitFactoryId);
+
+    const fabric = await prisma.fabric.findFirst({
+      where: { id: input.fabricId, factoryId },
+    });
+    if (!fabric) {
+      throw new ApiError(404, 'Referenced Fabric does not exist or belongs to another factory');
+    }
+    if (!fabric.isActive) {
+      throw new ApiError(400, 'Cannot assign an inactive fabric to new machines');
+    }
+
+    const generatedNumbers = this.generateMachineNumbers(input.startingMachineNumber, input.count);
+    const normalizedNumbers = generatedNumbers.map((n) => normalizeMachineNumber(n));
+
+    const existing = await prisma.machine.findMany({
+      where: { factoryId, normalizedMachineNumber: { in: normalizedNumbers } },
+      select: { machineNumber: true },
+    });
+    if (existing.length > 0) {
+      const conflicts = existing.map((e) => e.machineNumber).slice(0, 8).join(', ');
+      const suffix = existing.length > 8 ? ` (+${existing.length - 8} more)` : '';
+      throw new ApiError(409, `Machine number(s) already exist in this factory: ${conflicts}${suffix}`);
+    }
+
+    const prefix = input.namePrefix?.trim();
+    const created = await prisma.$transaction(async (tx) => {
+      const rows = [];
+      for (const machineNumber of generatedNumbers) {
+        const name = prefix ? `${prefix} ${machineNumber}` : machineNumber;
+        const m = await tx.machine.create({
+          data: {
+            machineNumber,
+            normalizedMachineNumber: normalizeMachineNumber(machineNumber),
+            name,
+            factoryId,
+            fabricId: fabric.id,
+            loadedBeamId: null,
+            loomType: (input.loomType as LoomType) || LoomType.WATERJET,
+            rpm: input.rpm,
+            ppi: input.ppi,
+            status: input.status || MachineStatus.STOPPED,
+            notes: input.notes?.trim() || null,
+            isActive: true,
+            createdBy: actor.id,
+            updatedBy: actor.id,
+          },
+          include: MACHINE_INCLUDE,
+        });
+        rows.push(toSafeMachine(m));
+      }
+      return rows;
+    });
+
+    return { createdCount: created.length, machines: created };
   }
 
   static async getMachines(

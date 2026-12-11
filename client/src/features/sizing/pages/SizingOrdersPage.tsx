@@ -16,6 +16,7 @@ import type { SizingOrder, SizingParty, SizingOrderStatus } from '../types/sizin
 import { useTheme } from '@/context/ThemeContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
+import { ViewModeToggle, type ViewMode } from '@/components/common/ViewModeToggle';
 
 export const SizingOrdersPage: React.FC = () => {
   const { actualTheme } = useTheme();
@@ -25,6 +26,7 @@ export const SizingOrdersPage: React.FC = () => {
   const [orders, setOrders] = useState<SizingOrder[]>([]);
   const [parties, setParties] = useState<SizingParty[]>([]);
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<ViewMode>('table');
   const [error, setError] = useState<string | null>(null);
 
   // Filters
@@ -351,10 +353,114 @@ export const SizingOrdersPage: React.FC = () => {
             />
             <span>Show Orders Pending Empty Pipe Pickup</span>
           </label>
+
+          <div className="ml-auto">
+            <ViewModeToggle mode={viewMode} onChange={setViewMode} />
+          </div>
         </div>
       </div>
 
-      {/* Orders Table */}
+      {/* Orders Table / Card View */}
+      {viewMode === 'card' ? (
+        loading ? (
+          <div className={`rounded-xl border p-8 text-center text-xs ${
+            isLight ? 'bg-white border-[#E6E0D8] text-[#92714F]' : 'bg-slate-900/90 border-slate-800 text-slate-400'
+          }`}>
+            Loading sizing orders...
+          </div>
+        ) : !Array.isArray(orders) || orders.length === 0 ? (
+          <div className={`rounded-xl border p-8 text-center text-xs ${
+            isLight ? 'bg-white border-[#E6E0D8] text-[#92714F]' : 'bg-slate-900/90 border-slate-800 text-slate-400'
+          }`}>
+            No sizing orders found matching criteria.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            {orders.map((order) => {
+              const partyName =
+                typeof order.partyId === 'object' && order.partyId !== null
+                  ? (order.partyId as any).name
+                  : String(order.partyId || '—');
+              const pendingBeams = Math.max(0, order.numberOfBeams - order.totalBeamsDelivered);
+
+              return (
+                <div
+                  key={order._id}
+                  className={`rounded-xl border p-4 space-y-3 shadow-sm ${
+                    isLight ? 'bg-white border-[#E6E0D8]' : 'bg-slate-900/90 border-slate-800'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <Link
+                        to={`/sizing/orders/${order._id}`}
+                        className={`font-bold text-sm hover:underline ${
+                          isLight ? 'text-[#49372B]' : 'text-indigo-400'
+                        }`}
+                      >
+                        {order.orderNumber}
+                      </Link>
+                      <div className={`text-xs font-medium mt-0.5 ${isLight ? 'text-[#30251F]' : 'text-slate-200'}`}>
+                        {partyName} · <span className={isLight ? 'text-[#6B5B52]' : 'text-slate-400'}>{formatDateDDMMYY(order.orderDate)}</span>
+                      </div>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                      isLight ? 'bg-[#FAF8F5] text-[#49372B] border-[#D8CEC3]' : 'bg-slate-800 text-slate-300 border-slate-700'
+                    }`}>
+                      {order.status}
+                    </span>
+                  </div>
+
+                  <div className={`text-xs ${isLight ? 'text-[#6B5B52]' : 'text-slate-300'}`}>
+                    <strong className={isLight ? 'text-[#30251F]' : 'text-white'}>{order.itemName}</strong> · Size {order.pipeSize} · {order.ends} ends · {order.lengthMeters.toLocaleString()} m
+                  </div>
+
+                  <div className={`grid grid-cols-3 gap-2 pt-2 border-t text-xs font-mono ${
+                    isLight ? 'border-[#E6E0D8]' : 'border-slate-800'
+                  }`}>
+                    <div>
+                      <span className={`block text-[10px] font-sans uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>Beams</span>
+                      <span className="font-bold">{order.totalBeamsDelivered}/{order.numberOfBeams}</span>
+                      {pendingBeams > 0 && <span className="block text-[10px] text-emerald-500">{pendingBeams} pend.</span>}
+                    </div>
+                    <div>
+                      <span className={`block text-[10px] font-sans uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>Pipes Given</span>
+                      <span className="font-bold">{order.totalEmptyPipesIssued}</span>
+                    </div>
+                    <div>
+                      <span className={`block text-[10px] font-sans uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>Pipes Ret.</span>
+                      <span className="font-bold">{order.totalPipesReturned}</span>
+                    </div>
+                  </div>
+
+                  <div className={`pt-2 border-t flex items-center justify-end gap-1.5 ${
+                    isLight ? 'border-[#E6E0D8]' : 'border-slate-800'
+                  }`}>
+                    <Link
+                      to={`/sizing/orders/${order._id}`}
+                      title="View Order Details & Timeline"
+                      className={`p-1.5 rounded border transition-colors ${
+                        isLight ? 'border-[#E6E0D8] text-[#49372B] hover:bg-[#F2EFEB]' : 'border-slate-800 text-slate-400 hover:bg-slate-800'
+                      }`}
+                    >
+                      <Eye className="w-4 h-4" />
+                    </Link>
+                    <button
+                      onClick={() => exportSingleOrderPDF(order)}
+                      title="Download Soda Challan PDF"
+                      className={`p-1.5 rounded border transition-colors ${
+                        isLight ? 'border-[#E6E0D8] text-[#49372B] hover:bg-[#F2EFEB]' : 'border-slate-800 text-slate-400 hover:bg-slate-800'
+                      }`}
+                    >
+                      <FileDown className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )
+      ) : (
       <div className={`rounded-xl border overflow-hidden shadow-sm ${
         isLight ? 'bg-white border-[#E6E0D8]' : 'bg-slate-900/90 border-slate-800'
       }`}>
@@ -501,6 +607,7 @@ export const SizingOrdersPage: React.FC = () => {
           </table>
         </div>
       </div>
+      )}
 
       {/* Create Order Modal */}
       {isCreateModalOpen && (

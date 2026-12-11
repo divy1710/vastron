@@ -205,3 +205,43 @@ export const machineQuerySchema = z.object({
 });
 
 export type MachineQueryParams = z.infer<typeof machineQuerySchema>;
+
+// ─── Bulk Create Machine Schema ──────────────────────────────────────────────
+export const bulkCreateMachineSchema = z.object({
+  startingMachineNumber: z
+    .string({ required_error: 'Starting machine number is required' })
+    .trim()
+    .min(1, 'Starting machine number cannot be empty')
+    .max(50, 'Machine number cannot exceed 50 characters'),
+  count: z
+    .number({ required_error: 'Machine count is required' })
+    .int('Count must be a whole number')
+    .min(1, 'Must create at least 1 machine')
+    .max(200, 'Cannot create more than 200 machines at once'),
+  namePrefix: z.string().trim().max(80).optional(),
+  fabricId: objectIdSchema,
+  loomType: z
+    .nativeEnum(LoomType, {
+      errorMap: () => ({ message: 'Loom type must be AIRJET, WATERJET, or OTHER' }),
+    })
+    .optional()
+    .default(LoomType.WATERJET),
+  rpm: z
+    .number({ required_error: 'RPM is required' })
+    .int('RPM must be an integer')
+    .min(1, 'RPM must be at least 1')
+    .max(3000, 'RPM cannot exceed 3000'),
+  ppi: z
+    .number({ required_error: 'PPI is required' })
+    .min(1, 'PPI must be at least 1')
+    .max(1000, 'PPI cannot exceed 1000'),
+  status: z
+    .nativeEnum(MachineStatus, {
+      errorMap: () => ({ message: 'Status must be RUNNING, STOPPED, or MAINTENANCE' }),
+    })
+    .optional()
+    .default(MachineStatus.STOPPED),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export type BulkCreateMachineInput = z.infer<typeof bulkCreateMachineSchema>;

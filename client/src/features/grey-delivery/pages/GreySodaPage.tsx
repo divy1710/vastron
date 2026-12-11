@@ -17,6 +17,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
 import { GlobalFooter } from '@/components/common/GlobalFooter';
+import { ViewModeToggle, type ViewMode } from '@/components/common/ViewModeToggle';
 import { GreyDeliveryService } from '../services/grey-delivery.service';
 import { SodaFormModal } from '../components/SodaFormModal';
 import { SodaDetailModal } from '../components/SodaDetailModal';
@@ -42,6 +43,7 @@ export const GreySodaPage: React.FC = () => {
   const [parties, setParties] = useState<GreyPartyOption[]>([]);
   const [brokers, setBrokers] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [viewMode, setViewMode] = useState<ViewMode>('table');
   const [page, setPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
   const [totalRecords, setTotalRecords] = useState<number>(0);
@@ -376,15 +378,178 @@ export const GreySodaPage: React.FC = () => {
                 <span>{t('common.reset')}</span>
               </button>
             )}
+
+            <ViewModeToggle mode={viewMode} onChange={setViewMode} />
           </div>
         </div>
 
-        {/* Listing Table */}
+        {/* Listing Table / Card View */}
         <div
           className={`rounded-xl border overflow-hidden shadow-xs ${
             isLight ? 'bg-white border-[#E6E0D8]' : 'bg-slate-900 border-slate-800'
           }`}
         >
+          {viewMode === 'card' ? (
+            loading ? (
+              <div className="px-4 py-12 text-center text-xs">
+                <Loader2
+                  size={22}
+                  className={`animate-spin mx-auto mb-2 ${isLight ? 'text-[#92714F]' : 'text-[#B08D62]'}`}
+                />
+                <span className={isLight ? 'text-[#6B5B52]' : 'text-slate-400'}>{t('common.loading')}</span>
+              </div>
+            ) : sodas.length === 0 ? (
+              <div className={`px-4 py-12 text-center text-xs ${isLight ? 'text-[#8A786E]' : 'text-slate-400'}`}>
+                {t('greyDelivery.noSodas')}
+              </div>
+            ) : (
+              <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                {sodas.map((soda) => (
+                  <div
+                    key={soda._id}
+                    className={`rounded-xl border p-4 space-y-3 shadow-xs ${
+                      isLight ? 'bg-[#FAF8F5]/60 border-[#E6E0D8]' : 'bg-slate-950/60 border-slate-800'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => setViewingSoda(soda)}
+                          className={`font-mono font-bold text-sm hover:underline ${
+                            isLight ? 'text-[#49372B]' : 'text-[#B08D62]'
+                          }`}
+                        >
+                          {soda.sodaNumber}
+                        </button>
+                        <div className={`text-[11px] font-mono ${isLight ? 'text-[#8A786E]' : 'text-slate-400'}`}>
+                          {formatDateDDMMYY(soda.sodaDate)} {soda.brokerName ? `· Broker: ${soda.brokerName}` : ''}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!canWrite}
+                        onClick={() => handleToggleStatus(soda)}
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors ${
+                          soda.deliveryStatus === 'DELIVERED'
+                            ? isLight
+                              ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                              : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                            : isLight
+                              ? 'bg-amber-50 border-amber-300 text-amber-900'
+                              : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                        }`}
+                      >
+                        {soda.deliveryStatus === 'DELIVERED'
+                          ? t('greyDelivery.statusDelivered')
+                          : t('greyDelivery.statusNotDelivered')}
+                      </button>
+                    </div>
+
+                    <div className="text-xs space-y-1">
+                      <div>
+                        <span className={isLight ? 'text-[#8A786E]' : 'text-slate-500'}>Bill: </span>
+                        <span className="font-semibold">{soda.billPartyName}</span>
+                      </div>
+                      <div>
+                        <span className={isLight ? 'text-[#8A786E]' : 'text-slate-500'}>Deliver To: </span>
+                        <span className="font-medium">{soda.deliveryToPartyName}</span>
+                      </div>
+                    </div>
+
+                    <div
+                      className={`grid grid-cols-3 gap-2 pt-2 border-t text-xs font-mono ${
+                        isLight ? 'border-[#E6E0D8]' : 'border-slate-800'
+                      }`}
+                    >
+                      <div>
+                        <span className={`block text-[10px] font-sans uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>
+                          Rate
+                        </span>
+                        <span>₹{Number(soda.rate).toLocaleString('en-IN')} +{soda.gstPercentage}%</span>
+                      </div>
+                      <div>
+                        <span className={`block text-[10px] font-sans uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>
+                          Challans
+                        </span>
+                        <span className="font-semibold">{soda.numberOfChallans}</span>
+                      </div>
+                      <div>
+                        <span className={`block text-[10px] font-sans uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>
+                          Total
+                        </span>
+                        <span className={`font-bold ${isLight ? 'text-[#49372B]' : 'text-emerald-400'}`}>
+                          {Number(soda.totalChallanAmount).toLocaleString('en-IN')} Mtrs
+                        </span>
+                      </div>
+                    </div>
+
+                    <div
+                      className={`pt-2 border-t flex items-center justify-between gap-2 ${
+                        isLight ? 'border-[#E6E0D8]' : 'border-slate-800'
+                      }`}
+                    >
+                      <span
+                        className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                          soda.paymentTerms === '2_PERCENT_LESS'
+                            ? isLight
+                              ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]'
+                              : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                            : isLight
+                              ? 'bg-[#FAF8F5] border-[#E6E0D8] text-[#6B5B52]'
+                              : 'bg-slate-800 border-slate-700 text-slate-300'
+                        }`}
+                      >
+                        {soda.paymentTerms}
+                      </span>
+
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setViewingSoda(soda)}
+                          className={`p-1.5 rounded-md transition-colors ${
+                            isLight
+                              ? 'text-[#6B5B52] hover:bg-[#F2EFEB] hover:text-[#49372B]'
+                              : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                          }`}
+                          title={t('common.view')}
+                        >
+                          <Eye size={14} />
+                        </button>
+                        {canWrite && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingSoda(soda);
+                              setFormOpen(true);
+                            }}
+                            className={`p-1.5 rounded-md transition-colors ${
+                              isLight
+                                ? 'text-[#92714F] hover:bg-[#F2EFEB] hover:text-[#49372B]'
+                                : 'text-slate-400 hover:bg-slate-800 hover:text-[#B08D62]'
+                            }`}
+                            title={t('common.edit')}
+                          >
+                            <Edit2 size={14} />
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => setDeletingSoda(soda)}
+                            className="p-1.5 rounded-md text-rose-500 hover:bg-rose-500/10 transition-colors"
+                            title={t('common.delete')}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )
+          ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead
@@ -567,6 +732,7 @@ export const GreySodaPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+          )}
 
           {/* Pagination */}
           {totalPages > 1 && (

@@ -11,6 +11,7 @@ import {
 import { Cpu, AlertTriangle, Play, Square, Wrench, Lock, Unlock } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import type { Fabric } from '@/features/fabric/types/fabric.types';
+import type { ViewMode } from '@/components/common/ViewModeToggle';
 
 export interface EditableProductionRow {
   machineId: string;
@@ -40,6 +41,7 @@ interface ProductionTableProps {
   onChangeRow: (index: number, updated: Partial<EditableProductionRow>) => void;
   isReadOnly: boolean;
   fabricOptions: Fabric[];
+  viewMode?: ViewMode;
 }
 
 export const ProductionTable: React.FC<ProductionTableProps> = ({
@@ -47,6 +49,7 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
   onChangeRow,
   isReadOnly,
   fabricOptions,
+  viewMode = 'table',
 }) => {
   const { actualTheme } = useTheme();
   const isLight = actualTheme === 'light';
@@ -159,6 +162,185 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
         <p className={`text-sm mt-1 max-w-md ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>
           No active machines found for this factory. Add active looms in Machine Management to record production.
         </p>
+      </div>
+    );
+  }
+
+  if (viewMode === 'card') {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+        {rows.map((row, idx) => {
+          const effBadge = getEfficiencyBadgeColor(row.efficiencyPercent);
+          return (
+            <div
+              key={row.machineId}
+              className={`rounded-xl border p-4 space-y-3 shadow-sm ${
+                isLight ? 'border-[#E6E0D8] bg-white' : 'border-slate-800 bg-slate-900/60'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className={`font-mono text-sm font-bold ${isLight ? 'text-[#30251F]' : 'text-white'}`}>
+                      {row.machineNumber}
+                    </span>
+                    {row.machineName && (
+                      <span className={`text-xs ${isLight ? 'text-[#8A786E]' : 'text-slate-400'}`}>
+                        {row.machineName}
+                      </span>
+                    )}
+                  </div>
+                  <p className={`mt-0.5 text-[11px] font-mono ${isLight ? 'text-[#8A786E]' : 'text-slate-400'}`}>
+                    RPM {row.rpm} · PPI {row.ppi} · Theo{' '}
+                    {row.theoreticalProductionMeters != null ? row.theoreticalProductionMeters.toFixed(1) : '—'} m
+                  </p>
+                </div>
+
+                <select
+                  value={row.machineStatus}
+                  disabled={isReadOnly}
+                  onChange={(e) => handleStatusChange(idx, e.target.value as ProductionMachineStatus)}
+                  className={`rounded-md border px-2 py-1 text-xs font-semibold ${
+                    isLight
+                      ? 'border-[#E6E0D8] bg-[#FAF8F5] text-[#30251F]'
+                      : 'border-slate-700 bg-slate-950 text-slate-200'
+                  }`}
+                >
+                  <option value={ProductionMachineStatus.RUNNING}>Running</option>
+                  <option value={ProductionMachineStatus.STOPPED}>Stopped</option>
+                  <option value={ProductionMachineStatus.MAINTENANCE}>Maintenance</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className={`text-[11px] font-semibold uppercase tracking-wider ${
+                    isLight ? 'text-[#6D5B51]' : 'text-slate-400'
+                  }`}>
+                    Fabric Quality
+                  </span>
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleQualityLock(idx)}
+                      className={`inline-flex items-center gap-1 text-[11px] font-medium cursor-pointer ${
+                        row.isQualityUnlocked
+                          ? isLight ? 'text-amber-700' : 'text-amber-400'
+                          : isLight ? 'text-[#8A786E]' : 'text-slate-500'
+                      }`}
+                    >
+                      {row.isQualityUnlocked ? <Unlock size={12} /> : <Lock size={12} />}
+                      <span>{row.isQualityUnlocked ? 'Unlocked' : 'Locked'}</span>
+                    </button>
+                  )}
+                </div>
+                {row.isQualityUnlocked && !isReadOnly ? (
+                  <select
+                    value={row.fabricId || ''}
+                    onChange={(e) => handleFabricChange(idx, e.target.value)}
+                    className={`w-full rounded-md border px-2.5 py-1.5 text-xs ${
+                      isLight
+                        ? 'border-[#E6E0D8] bg-white text-[#30251F]'
+                        : 'border-slate-700 bg-slate-950 text-slate-200'
+                    }`}
+                  >
+                    <option value="">Select fabric...</option>
+                    {fabricOptions.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name} ({f.code})
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className={`rounded-md border px-2.5 py-1.5 text-xs ${
+                    isLight ? 'border-[#E6E0D8] bg-[#FAF8F5] text-[#30251F]' : 'border-slate-800 bg-slate-950/60 text-slate-300'
+                  }`}>
+                    {row.fabricName} {row.fabricCode ? `(${row.fabricCode})` : ''}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className={`block text-[11px] font-semibold uppercase tracking-wider mb-1 ${
+                    isLight ? 'text-[#6D5B51]' : 'text-slate-400'
+                  }`}>
+                    Actual Meters
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    disabled={isReadOnly}
+                    value={row.actualProductionMeters}
+                    onChange={(e) => handleMetersChange(idx, e.target.value)}
+                    className={`w-full rounded-md border px-2.5 py-1.5 text-sm font-mono font-semibold ${
+                      isLight
+                        ? 'border-[#E6E0D8] bg-white text-[#30251F]'
+                        : 'border-slate-700 bg-slate-950 text-emerald-300'
+                    }`}
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <span className={`text-[11px] font-semibold uppercase tracking-wider ${
+                      isLight ? 'text-[#6D5B51]' : 'text-slate-400'
+                    }`}>
+                      Efficiency
+                    </span>
+                    {!isReadOnly && (
+                      <button
+                        type="button"
+                        onClick={() => handleModeToggle(idx)}
+                        className={`text-[10px] font-mono px-1.5 py-0.5 rounded cursor-pointer ${
+                          isLight ? 'bg-[#FAF8F5] text-[#49372B] border border-[#E6E0D8]' : 'bg-slate-800 text-slate-300'
+                        }`}
+                      >
+                        {row.efficiencyMode}
+                      </button>
+                    )}
+                  </div>
+                  {row.efficiencyMode === EfficiencyMode.MANUAL && !isReadOnly ? (
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.1"
+                      value={row.efficiencyPercent ?? ''}
+                      onChange={(e) => handleManualEfficiencyChange(idx, e.target.value)}
+                      className={`w-full rounded-md border px-2.5 py-1.5 text-sm font-mono ${
+                        isLight
+                          ? 'border-[#E6E0D8] bg-white text-[#30251F]'
+                          : 'border-slate-700 bg-slate-950 text-slate-100'
+                      }`}
+                    />
+                  ) : (
+                    <div className={`rounded-md border px-2.5 py-1.5 text-sm font-mono font-semibold ${effBadge} ${
+                      isLight ? 'border-[#E6E0D8]' : 'border-slate-800'
+                    }`}>
+                      {row.efficiencyPercent != null ? `${row.efficiencyPercent.toFixed(1)}%` : '—'}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <input
+                  type="text"
+                  disabled={isReadOnly}
+                  value={row.notes || ''}
+                  onChange={(e) => handleNotesChange(idx, e.target.value)}
+                  placeholder="Optional remarks..."
+                  className={`w-full rounded-md border px-2.5 py-1.5 text-xs ${
+                    isLight
+                      ? 'border-[#E6E0D8] bg-[#FAF8F5] text-[#30251F]'
+                      : 'border-slate-800 bg-slate-950/60 text-slate-300'
+                  }`}
+                />
+              </div>
+            </div>
+          );
+        })}
       </div>
     );
   }

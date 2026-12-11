@@ -5,6 +5,7 @@ import { validate } from '../../middleware/validate';
 import { UserRole } from '../user/user.model';
 import {
   createMachine,
+  bulkCreateMachines,
   listMachines,
   getMachine,
   updateMachine,
@@ -17,6 +18,7 @@ import {
 import { getMachineOverview } from '../dashboard/dashboard.controller';
 import {
   createMachineSchema,
+  bulkCreateMachineSchema,
   updateMachineSchema,
   updateMachineStatusSchema,
   batchUpdateMachineSchema,
@@ -35,7 +37,14 @@ router.use(requireFactoryModule('machines'));
 router.get('/overview', getMachineOverview);
 router.get('/', validate(machineQuerySchema, 'query'), listMachines);
 
-// ── Batch Edit (Registered before /:id to prevent route shadowing) ────────────
+// ── Bulk Create & Batch Edit (Registered before /:id to prevent route shadowing)
+router.post(
+  '/bulk',
+  authorize(UserRole.SUPER_ADMIN, UserRole.FACTORY_ADMIN, UserRole.MANAGER),
+  validate(bulkCreateMachineSchema, 'body'),
+  bulkCreateMachines,
+);
+
 router.patch(
   '/batch',
   authorize(UserRole.SUPER_ADMIN, UserRole.FACTORY_ADMIN, UserRole.MANAGER),

@@ -75,6 +75,24 @@ export const MachineService = {
     return response.data.data;
   },
 
+  // ── Bulk create machines ────────────────────────────────────────────────────
+  async bulkCreateMachines(input: {
+    startingMachineNumber: string;
+    count: number;
+    namePrefix?: string;
+    fabricId: string;
+    loomType?: string;
+    rpm: number;
+    ppi: number;
+    status?: string;
+    notes?: string;
+  }): Promise<{ createdCount: number; machines: Machine[] }> {
+    const response = await apiClient.post<
+      ApiResponse<{ createdCount: number; machines: Machine[] }>
+    >('/machines/bulk', input);
+    return response.data.data;
+  },
+
   // ── Update machine ──────────────────────────────────────────────────────────
   async updateMachine(id: string, input: UpdateMachineInput): Promise<Machine> {
     const response = await apiClient.patch<ApiResponse<Machine>>(`/machines/${id}`, input);

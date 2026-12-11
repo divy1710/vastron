@@ -14,6 +14,7 @@ import {
   Square,
   Wrench,
   SlidersHorizontal,
+  Layers,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -38,6 +39,7 @@ import {
 import { MachineService, type FabricOption } from '../services/machine.service';
 import { MachineTable } from '../components/MachineTable';
 import { MachineFormDialog } from '../components/MachineFormDialog';
+import { MachineBulkAddDialog } from '../components/MachineBulkAddDialog';
 import { MachineStatusDialog } from '../components/MachineStatusDialog';
 import { MachineBatchEditDialog } from '../components/MachineBatchEditDialog';
 import { MachineLoadBeamDialog } from '../components/MachineLoadBeamDialog';
@@ -106,6 +108,7 @@ export const MachineListPage: React.FC = () => {
 
   // ── Modal Dialog States ─────────────────────────────────────────────────────
   const [formDialogOpen, setFormDialogOpen] = useState(false);
+  const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
   const [editingMachine, setEditingMachine] = useState<Machine | null>(null);
 
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
@@ -368,6 +371,19 @@ export const MachineListPage: React.FC = () => {
                       {selectedIds.length}
                     </span>
                   )}
+                </button>
+
+                <button
+                  onClick={() => setBulkDialogOpen(true)}
+                  id="btn-bulk-add-machine"
+                  className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-md border px-3.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    isLight
+                      ? 'border-[#E6E0D8] bg-white text-[#49372B] hover:bg-[#FAF8F5]'
+                      : 'border-slate-700 bg-slate-900/60 text-emerald-300 hover:bg-slate-800'
+                  } ${FOCUS}`}
+                >
+                  <Layers size={14} aria-hidden="true" />
+                  <span>Bulk Add</span>
                 </button>
 
                 <button
@@ -722,6 +738,14 @@ export const MachineListPage: React.FC = () => {
           onClose={() => setFormDialogOpen(false)}
           onSubmit={handleFormSubmit}
           initialData={editingMachine}
+        />
+      )}
+
+      {bulkDialogOpen && (
+        <MachineBulkAddDialog
+          isOpen={bulkDialogOpen}
+          onClose={() => setBulkDialogOpen(false)}
+          onSuccess={() => void fetchMachines(1)}
         />
       )}
 

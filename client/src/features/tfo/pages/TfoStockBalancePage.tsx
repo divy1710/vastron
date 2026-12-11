@@ -24,6 +24,7 @@ import {
   QUALITY_STOCK_COLUMNS,
 } from '../utils/tfo-export';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
+import { ViewModeToggle, type ViewMode } from '@/components/common/ViewModeToggle';
 
 export const TfoStockBalancePage: React.FC = () => {
   const { user } = useAuth();
@@ -33,6 +34,7 @@ export const TfoStockBalancePage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'DELIVERY' | 'QUALITY' | 'TPM'>('DELIVERY');
   const [search, setSearch] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
+  const [viewMode, setViewMode] = useState<ViewMode>('table');
 
   // Column customization state
   const [customModalOpen, setCustomModalOpen] = useState<boolean>(false);
@@ -670,10 +672,90 @@ export const TfoStockBalancePage: React.FC = () => {
           <RotateCw className="w-3.5 h-3.5" />
           <span>Processed Yarn by TPM ({tpmSummary.length})</span>
         </button>
+
+        <div className="ml-auto my-auto pb-1.5 shrink-0">
+          <ViewModeToggle mode={viewMode} onChange={setViewMode} />
+        </div>
       </div>
 
-      {/* Tab 1: Delivery-Wise Table */}
+      {/* Tab 1: Delivery-Wise Table / Card View */}
       {activeTab === 'DELIVERY' && (
+        viewMode === 'card' ? (
+          loading ? (
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-slate-500 text-xs">
+              <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-cyan-500" />
+              Loading stock balances...
+            </div>
+          ) : !filteredDeliveries || filteredDeliveries.length === 0 ? (
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-slate-500 text-xs">
+              No matching deliveries found.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+              {filteredDeliveries.map((d) => (
+                <div
+                  key={d._id}
+                  className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3 shadow-sm hover:border-slate-700 transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-mono font-bold text-sm text-cyan-400">{d.deliveryNumber}</div>
+                      <div className="text-xs font-medium text-white mt-0.5">
+                        {d.partyName} · <span className="text-slate-400">{formatDateDDMMYY(d.deliveryDate)}</span>
+                      </div>
+                    </div>
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                        d.status === 'CLOSED'
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                          : d.status === 'PARTIALLY_RECEIVED'
+                            ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                            : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                      }`}
+                    >
+                      {d.status}
+                    </span>
+                  </div>
+
+                  <div className="text-[11px] text-slate-400 truncate">
+                    {d.items?.map((i) => `${i.yarnQuality} ${i.denier}D @ ${i.requiredTpm} TPM`).join(', ')}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-xs font-mono">
+                    <div>
+                      <span className="block text-[10px] font-sans uppercase text-slate-500">Delivered</span>
+                      <span className="font-bold text-slate-200">{d.totalWeightKg.toLocaleString('en-IN')} KG</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-sans uppercase text-slate-500">Received</span>
+                      <span className="font-bold text-emerald-400">{d.receivedWeightKg.toLocaleString('en-IN')} KG</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-sans uppercase text-slate-500">Pending (w/ Sh.)</span>
+                      <span className="font-bold text-amber-300">
+                        {(d.pendingWithShortageKg ?? d.pendingWeightKg).toLocaleString('en-IN')} KG
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                    <span className="font-mono">
+                      Sh: {d.shortagePercentage ?? 0}% · Rolls: {d.receivedRolls}/{d.emptyRollsGiven}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openAdjustModal(d._id)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-[11px] font-semibold transition-colors"
+                    >
+                      <Scale className="w-3 h-3" />
+                      <span>Adjust</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
+        ) : (
         <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -835,10 +917,58 @@ export const TfoStockBalancePage: React.FC = () => {
             </table>
           </div>
         </div>
+        )
       )}
 
-      {/* Tab 2: Quality & TPM Table */}
+      {/* Tab 2: Quality & TPM Table / Card View */}
       {activeTab === 'QUALITY' && (
+        viewMode === 'card' ? (
+          loading ? (
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-slate-500 text-xs">
+              <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-cyan-500" />
+              Loading quality breakdown...
+            </div>
+          ) : !filteredQualities || filteredQualities.length === 0 ? (
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-slate-500 text-xs">
+              No matching quality stocks found.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+              {filteredQualities.map((q, idx) => (
+                <div
+                  key={`${q.yarnQuality}-${q.denier}-${q.requiredTpm}-${idx}`}
+                  className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3 shadow-sm hover:border-slate-700 transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-semibold text-sm text-white">{q.yarnQuality}</div>
+                      <div className="text-xs font-mono text-slate-400 mt-0.5">
+                        {q.denier}D · {q.requiredTpm} TPM
+                      </div>
+                    </div>
+                    <span className="font-mono text-xs text-slate-300">{q.finishedRolls.toLocaleString('en-IN')} rolls</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-xs font-mono">
+                    <div>
+                      <span className="block text-[10px] font-sans uppercase text-slate-500">Delivered</span>
+                      <span className="font-bold text-slate-200">{q.deliveredWeightKg.toLocaleString('en-IN')} KG</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-sans uppercase text-slate-500">Received</span>
+                      <span className="font-bold text-emerald-400">{q.receivedWeightKg.toLocaleString('en-IN')} KG</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-sans uppercase text-slate-500">Pending (w/ Sh.)</span>
+                      <span className="font-bold text-amber-300">
+                        {(q.pendingWithShortageKg ?? q.pendingWeightKg).toLocaleString('en-IN')} KG
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
+        ) : (
         <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -937,10 +1067,69 @@ export const TfoStockBalancePage: React.FC = () => {
             </table>
           </div>
         </div>
+        )
       )}
 
-      {/* Tab 3: Processed Yarn by TPM Table */}
+      {/* Tab 3: Processed Yarn by TPM Table / Card View */}
       {activeTab === 'TPM' && (
+        viewMode === 'card' ? (
+          loading ? (
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-slate-500 text-xs">
+              <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-cyan-500" />
+              Loading TPM breakdown...
+            </div>
+          ) : !filteredTpmSummary || filteredTpmSummary.length === 0 ? (
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-slate-500 text-xs">
+              No processed yarn receipts found matching the filter.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+              {filteredTpmSummary.map((t) => {
+                const avgRollWt =
+                  t.finishedRolls > 0 ? (t.receivedWeightKg / t.finishedRolls).toFixed(3) : '—';
+                return (
+                  <div
+                    key={t.tpm}
+                    className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3 shadow-sm hover:border-slate-700 transition-colors"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="inline-flex items-center px-2.5 py-1 rounded text-xs font-bold font-mono bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
+                        {t.tpm} TPM
+                      </span>
+                      <span className="font-mono font-bold text-sm text-emerald-400">
+                        {t.receivedWeightKg.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} KG
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-xs font-mono">
+                      <div>
+                        <span className="block text-[10px] font-sans uppercase text-slate-500">Rolls</span>
+                        <span className="text-slate-200">{t.finishedRolls.toLocaleString('en-IN')}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] font-sans uppercase text-slate-500">Avg Roll</span>
+                        <span className="text-slate-300">{avgRollWt !== '—' ? `${avgRollWt} KG` : '—'}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] font-sans uppercase text-slate-500">Share</span>
+                        <span className="text-emerald-300 font-bold">{t.percentage}%</span>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {t.qualities.map((q, qIdx) => (
+                        <span
+                          key={qIdx}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 border border-slate-700/80 text-[11px] text-slate-300"
+                        >
+                          <strong className="text-white">{q.yarnQuality}</strong> ({q.denier}D)
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )
+        ) : (
         <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
           <div className="p-3.5 bg-slate-950/60 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
@@ -1099,6 +1288,7 @@ export const TfoStockBalancePage: React.FC = () => {
             </table>
           </div>
         </div>
+        )
       )}
 
       {/* Custom Columns & Report Settings Modal */}

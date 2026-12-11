@@ -13,6 +13,7 @@ import { SizingService } from '../services/sizing.service';
 import type { SizingParty, SizingOrder } from '../types/sizing.types';
 import { useTheme } from '@/context/ThemeContext';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
+import { ViewModeToggle, type ViewMode } from '@/components/common/ViewModeToggle';
 
 export const SizingPartyMasterPage: React.FC = () => {
   const { actualTheme } = useTheme();
@@ -22,6 +23,7 @@ export const SizingPartyMasterPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [viewMode, setViewMode] = useState<ViewMode>('table');
   const [error, setError] = useState<string | null>(null);
 
   // Modal states
@@ -227,10 +229,103 @@ export const SizingPartyMasterPage: React.FC = () => {
             <option value="active" className={isLight ? 'bg-white text-[#30251F]' : ''}>Active Only</option>
             <option value="inactive" className={isLight ? 'bg-white text-[#30251F]' : ''}>Inactive Only</option>
           </select>
+
+          <ViewModeToggle mode={viewMode} onChange={setViewMode} />
         </div>
       </div>
 
-      {/* Parties Table */}
+      {/* Parties Table / Card View */}
+      {viewMode === 'card' ? (
+        loading ? (
+          <div className={`rounded-xl border p-8 text-center text-xs ${
+            isLight ? 'bg-white border-[#E6E0D8] text-[#92714F]' : 'bg-slate-900/90 border-slate-800 text-slate-400'
+          }`}>
+            Loading sizing companies...
+          </div>
+        ) : !Array.isArray(parties) || parties.length === 0 ? (
+          <div className={`rounded-xl border p-8 text-center text-xs ${
+            isLight ? 'bg-white border-[#E6E0D8] text-[#92714F]' : 'bg-slate-900/90 border-slate-800 text-slate-400'
+          }`}>
+            No sizing companies found. Click "Add Sizing Company" to create one.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            {parties.map((party) => (
+              <div
+                key={party._id}
+                className={`rounded-xl border p-4 space-y-3 shadow-sm ${
+                  isLight ? 'bg-white border-[#E6E0D8]' : 'bg-slate-900/90 border-slate-800'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className={`text-sm font-semibold ${isLight ? 'text-[#30251F]' : 'text-white'}`}>{party.name}</h3>
+                    <p className={`text-[11px] font-mono mt-0.5 ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>
+                      {party.gstNumber || 'No GST'} · {party.contactPerson || '—'} {party.mobileNumber ? `(${party.mobileNumber})` : ''}
+                    </p>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                    party.isActive
+                      ? isLight ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                      : isLight ? 'bg-slate-100 text-slate-600 border-slate-300' : 'bg-slate-800 text-slate-400 border-slate-700'
+                  }`}>
+                    {party.isActive ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+
+                <div className={`grid grid-cols-3 gap-2 pt-2 border-t text-xs ${
+                  isLight ? 'border-[#E6E0D8]' : 'border-slate-800'
+                }`}>
+                  <div>
+                    <span className={`block text-[10px] uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>Orders</span>
+                    <span className="font-bold">{party.totalOrdersCount ?? 0}</span>
+                  </div>
+                  <div>
+                    <span className={`block text-[10px] uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>Pipes w/ Party</span>
+                    <span className="font-bold">{party.pipesCurrentlyWithParty ?? 0}</span>
+                  </div>
+                  <div>
+                    <span className={`block text-[10px] uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>Pending Beams</span>
+                    <span className="font-bold">{party.beamsPendingDelivery ?? 0}</span>
+                  </div>
+                </div>
+
+                <div className={`pt-2 border-t flex items-center justify-end gap-1.5 ${
+                  isLight ? 'border-[#E6E0D8]' : 'border-slate-800'
+                }`}>
+                  <button
+                    onClick={() => openDetailModal(party._id)}
+                    title="View Details & History"
+                    className={`p-1.5 rounded border transition-colors ${
+                      isLight ? 'border-[#E6E0D8] text-[#49372B] hover:bg-[#F2EFEB]' : 'border-slate-800 text-slate-400 hover:bg-slate-800'
+                    }`}
+                  >
+                    <Eye className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => openEditModal(party)}
+                    title="Edit Company"
+                    className={`p-1.5 rounded border transition-colors ${
+                      isLight ? 'border-[#E6E0D8] text-[#49372B] hover:bg-[#F2EFEB]' : 'border-slate-800 text-slate-400 hover:bg-slate-800'
+                    }`}
+                  >
+                    <Edit2 className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => handleDeleteParty(party)}
+                    title="Delete / Deactivate"
+                    className={`p-1.5 rounded border transition-colors ${
+                      isLight ? 'border-[#E6E0D8] text-rose-700 hover:bg-rose-50' : 'border-slate-800 text-slate-400 hover:bg-slate-800'
+                    }`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : (
       <div className={`rounded-xl border overflow-hidden shadow-sm ${
         isLight ? 'bg-white border-[#E6E0D8]' : 'bg-slate-900/90 border-slate-800'
       }`}>
@@ -375,6 +470,7 @@ export const SizingPartyMasterPage: React.FC = () => {
           </table>
         </div>
       </div>
+      )}
 
       {/* Add / Edit Modal */}
       {isFormModalOpen && (

@@ -22,11 +22,13 @@ import type {
   PipeMovementType,
 } from '../types/sizing.types';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
+import { ViewModeToggle, type ViewMode } from '@/components/common/ViewModeToggle';
 
 export const PipeMovementLedgerPage: React.FC = () => {
   const [movements, setMovements] = useState<PipeMovementLedgerEntry[]>([]);
   const [activePipes, setActivePipes] = useState<ActivePipesSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<ViewMode>('table');
   const [error, setError] = useState<string | null>(null);
 
   // Search by pipe
@@ -295,9 +297,68 @@ export const PipeMovementLedgerPage: React.FC = () => {
               onChange={(e) => setToDate(e.target.value)}
               className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-md px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-400"
             />
+            <ViewModeToggle mode={viewMode} onChange={setViewMode} />
           </div>
         </div>
 
+        {viewMode === 'card' ? (
+          loading ? (
+            <div className="p-8 text-center text-slate-400 text-xs">Loading pipe movement ledger...</div>
+          ) : !Array.isArray(movements) || movements.length === 0 ? (
+            <div className="p-8 text-center text-slate-400 text-xs">No pipe movements found matching criteria.</div>
+          ) : (
+            <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+              {movements.map((m) => {
+                const partyName =
+                  typeof m.partyId === 'object' && m.partyId !== null
+                    ? (m.partyId as any).name
+                    : String(m.partyId || '—');
+                const orderNum =
+                  typeof m.orderId === 'object' && m.orderId !== null
+                    ? (m.orderId as any).orderNumber
+                    : String(m.orderId || '—');
+                return (
+                  <div
+                    key={m._id}
+                    className="rounded-xl bg-slate-950/60 border border-slate-800 p-4 space-y-2.5 hover:border-slate-700 transition-colors"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-mono font-bold text-sm text-white">Pipe #{m.pipeNumber}</div>
+                        <div className="text-xs text-slate-400 mt-0.5">
+                          {partyName} · {formatDateDDMMYY(m.movementDate)}
+                        </div>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border ${getMovementBadge(
+                          m.movementType,
+                        )}`}
+                      >
+                        {getMovementIcon(m.movementType)}
+                        {m.movementType}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-xs font-mono">
+                      <div>
+                        <span className="block text-[10px] font-sans uppercase text-slate-500">Order #</span>
+                        <span className="text-indigo-400">{orderNum}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] font-sans uppercase text-slate-500">Challan #</span>
+                        <span className="text-slate-300">{m.challanNumber || '—'}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] font-sans uppercase text-slate-500">Tempo #</span>
+                        <span className="text-slate-300 uppercase">{m.tempoNumber || '—'}</span>
+                      </div>
+                    </div>
+                    {m.remarks && <p className="text-[11px] text-slate-400 italic">{m.remarks}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          )
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-200">
             <thead className="bg-slate-950/80 text-slate-400 uppercase tracking-wider text-[11px] border-b border-slate-800 font-semibold">
@@ -366,6 +427,7 @@ export const PipeMovementLedgerPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        )}
       </div>
     </div>
   );

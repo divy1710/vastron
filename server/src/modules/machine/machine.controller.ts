@@ -4,6 +4,7 @@ import { ApiResponse } from '../../utils/ApiResponse';
 import { ApiError } from '../../utils/ApiError';
 import {
   CreateMachineInput,
+  BulkCreateMachineInput,
   UpdateMachineInput,
   UpdateMachineStatusInput,
   BatchUpdateMachineInput,
@@ -27,6 +28,28 @@ export const createMachine = async (
       req.user,
     );
     res.status(201).json(new ApiResponse('Machine created successfully', machine));
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ─── Bulk Create Machines ─────────────────────────────────────────────────────
+export const bulkCreateMachines = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    if (!req.user) {
+      return next(new ApiError(401, 'Authentication required'));
+    }
+    const result = await MachineService.bulkCreateMachines(
+      req.body as BulkCreateMachineInput,
+      req.user,
+    );
+    res
+      .status(201)
+      .json(new ApiResponse(`${result.createdCount} machines created successfully`, result));
   } catch (err) {
     next(err);
   }

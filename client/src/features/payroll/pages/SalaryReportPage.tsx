@@ -35,6 +35,7 @@ import { EmployeePhotoPreviewModal, type PreviewEmployeeInfo } from '../componen
 import { RecordSalaryPaymentModal } from '../components/RecordSalaryPaymentModal';
 import { SalaryPaymentDetailsModal } from '../components/SalaryPaymentDetailsModal';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
+import { ViewModeToggle, type ViewMode } from '@/components/common/ViewModeToggle';
 
 export const SalaryReportPage: React.FC = () => {
   const { user } = useAuth();
@@ -42,6 +43,7 @@ export const SalaryReportPage: React.FC = () => {
   const isLight = actualTheme === 'light';
 
   const currentPeriod = new Date().toISOString().slice(0, 7); // YYYY-MM
+  const [viewMode, setViewMode] = useState<ViewMode>('table');
 
   const [period, setPeriod] = useState<string>(currentPeriod);
   const [roleFilter, setRoleFilter] = useState<string>('');
@@ -314,6 +316,8 @@ export const SalaryReportPage: React.FC = () => {
             }`}
           />
         </div>
+
+        <ViewModeToggle mode={viewMode} onChange={setViewMode} className="shrink-0" />
       </div>
 
       {/* Summary KPI Cards */}
@@ -401,6 +405,139 @@ export const SalaryReportPage: React.FC = () => {
           <p className={`text-xs max-w-sm mt-1 ${isLight ? 'text-[#6B5B52]' : 'text-slate-500'}`}>
             Ensure employees were active and attendance was recorded for {period}.
           </p>
+        </div>
+      ) : viewMode === 'card' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filteredEmployees.map((emp) => {
+            const isKarigar = emp.role === EmployeeRole.KARIGAR;
+            return (
+              <div
+                key={emp.employeeId}
+                className={`border rounded-2xl p-4 space-y-3 shadow-sm ${
+                  isLight ? 'bg-white border-[#E6E0D8]' : 'bg-slate-900 border-slate-800'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewEmployee({
+                          name: emp.name,
+                          employeeCode: emp.employeeCode,
+                          role: emp.role,
+                          photoUrl: emp.photoUrl || emp.photo,
+                        })
+                      }
+                      className={`w-9 h-9 rounded-full border overflow-hidden flex items-center justify-center font-bold text-xs shrink-0 cursor-pointer ${
+                        isLight ? 'bg-[#FAF8F5] border-[#D8CEC3] text-[#49372B]' : 'bg-slate-800 border-slate-700 text-emerald-400'
+                      }`}
+                    >
+                      {emp.photoUrl || emp.photo ? (
+                        <img src={emp.photoUrl || emp.photo} alt={emp.name} className="w-full h-full object-cover" />
+                      ) : (
+                        emp.name.slice(0, 1).toUpperCase()
+                      )}
+                    </button>
+                    <div>
+                      <div className={`font-semibold text-sm ${isLight ? 'text-[#30251F]' : 'text-white'}`}>{emp.name}</div>
+                      <div className={`font-mono text-[11px] ${isLight ? 'text-[#92714F]' : 'text-emerald-400'}`}>
+                        {emp.employeeCode} · {ROLE_DISPLAY_NAMES[emp.role] || emp.role}
+                      </div>
+                    </div>
+                  </div>
+
+                  {emp.salary.paymentStatus === 'PAID' ? (
+                    <button
+                      type="button"
+                      onClick={() => setPaymentDetailsModalEmployee(emp)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
+                        isLight ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-3 h-3" /> PAID
+                    </button>
+                  ) : emp.salary.paymentStatus === 'PARTIALLY PAID' ? (
+                    <button
+                      type="button"
+                      onClick={() => setPaymentDetailsModalEmployee(emp)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
+                        isLight ? 'bg-amber-50 text-amber-900 border-amber-300' : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                      }`}
+                    >
+                      <Clock className="w-3 h-3" /> PARTIAL
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setPaymentModalEmployee(emp)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
+                        isLight ? 'bg-rose-50 text-rose-800 border-rose-300' : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
+                      }`}
+                    >
+                      <AlertCircle className="w-3 h-3" /> UNPAID
+                    </button>
+                  )}
+                </div>
+
+                <div className={`grid grid-cols-2 gap-2.5 pt-2 border-t text-xs ${
+                  isLight ? 'border-[#E6E0D8]' : 'border-slate-800'
+                }`}>
+                  <div>
+                    <span className={`block text-[10px] uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>Present / Looms</span>
+                    <span className="font-mono font-semibold">
+                      {emp.attendance.totalPresentEquivalent.toFixed(1)}d
+                      {isKarigar && emp.attendance.totalMachineCount !== undefined ? ` · ${emp.attendance.totalMachineCount} looms` : ''}
+                    </span>
+                  </div>
+                  <div>
+                    <span className={`block text-[10px] uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>Gross Earned</span>
+                    <span className="font-mono font-bold">₹{emp.salary.grossSalary.toFixed(2)}</span>
+                  </div>
+                  <div>
+                    <span className={`block text-[10px] uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>Adv. Deduction</span>
+                    <span className={`font-mono font-semibold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>
+                      -₹{emp.salary.advanceDeduction.toFixed(2)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className={`block text-[10px] uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>Net Payable</span>
+                    <span className={`font-mono font-bold text-sm ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>
+                      ₹{emp.salary.netPayable.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className={`pt-2 border-t flex items-center justify-between gap-2 ${
+                  isLight ? 'border-[#E6E0D8]' : 'border-slate-800'
+                }`}>
+                  {canEditGross ? (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenOverride(emp)}
+                      className={`text-xs inline-flex items-center gap-1 font-semibold cursor-pointer ${
+                        isLight ? 'text-[#49372B] hover:text-[#30251F]' : 'text-emerald-400 hover:text-emerald-300'
+                      }`}
+                    >
+                      <Edit3 className="w-3.5 h-3.5" /> Edit Gross
+                    </button>
+                  ) : <span />}
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedItem(emp)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer ${
+                      isLight
+                        ? 'bg-[#FAF8F5] hover:bg-[#F5EBE1] text-[#49372B] border-[#D8CEC3]'
+                        : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
+                    }`}
+                  >
+                    <Eye className="w-3.5 h-3.5" /> View Slip
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       ) : (
         <div className={`border rounded-2xl overflow-hidden shadow-sm ${
