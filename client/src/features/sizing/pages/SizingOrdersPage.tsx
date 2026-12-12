@@ -236,7 +236,7 @@ export const SizingOrdersPage: React.FC = () => {
 
         <button
           onClick={openCreateModal}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg shadow-sm transition-colors self-start sm:self-auto ${
+          className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg shadow-sm transition-colors ${
             isLight
               ? 'bg-[#49372B] hover:bg-[#30251F] text-white shadow-xs'
               : 'bg-indigo-600 hover:bg-indigo-500 text-white'
@@ -275,12 +275,12 @@ export const SizingOrdersPage: React.FC = () => {
             <Search className={`w-4 h-4 absolute left-2.5 top-2.5 ${isLight ? 'text-[#92714F]' : 'text-slate-400'}`} />
           </form>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
             {/* Party Filter */}
             <select
               value={selectedParty}
               onChange={(e) => setSelectedParty(e.target.value)}
-              className={`border text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-1 transition-colors ${
+              className={`w-full sm:w-auto border text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-1 transition-colors ${
                 isLight
                   ? selectedParty
                     ? 'bg-[#49372B] text-white border-[#49372B] font-medium'
@@ -300,7 +300,7 @@ export const SizingOrdersPage: React.FC = () => {
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className={`border text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-1 transition-colors ${
+              className={`w-full sm:w-auto border text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-1 transition-colors ${
                 isLight
                   ? selectedStatus
                     ? 'bg-[#49372B] text-white border-[#49372B] font-medium'
@@ -320,42 +320,44 @@ export const SizingOrdersPage: React.FC = () => {
         </div>
 
         {/* Quick Toggles */}
-        <div className={`flex flex-wrap items-center gap-4 text-xs pt-2 border-t ${
+        <div className={`flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4 text-xs pt-2 border-t ${
           isLight ? 'border-[#E6E0D8]' : 'border-slate-800/60'
         }`}>
-          <label className={`flex items-center gap-2 cursor-pointer font-medium ${
-            isLight ? 'text-[#30251F]' : 'text-slate-300'
-          }`}>
-            <input
-              type="checkbox"
-              checked={pendingDeliveryOnly}
-              onChange={(e) => setPendingDeliveryOnly(e.target.checked)}
-              className={`rounded ${
-                isLight
-                  ? 'border-[#D8CEC3] text-[#49372B] focus:ring-[#B08D62] accent-[#49372B]'
-                  : 'border-slate-700 text-indigo-600 focus:ring-indigo-400 bg-slate-800'
-              }`}
-            />
-            <span>Show Orders Pending Delivery</span>
-          </label>
-          <label className={`flex items-center gap-2 cursor-pointer font-medium ${
-            isLight ? 'text-[#30251F]' : 'text-slate-300'
-          }`}>
-            <input
-              type="checkbox"
-              checked={pendingPickupOnly}
-              onChange={(e) => setPendingPickupOnly(e.target.checked)}
-              className={`rounded ${
-                isLight
-                  ? 'border-[#D8CEC3] text-[#49372B] focus:ring-[#B08D62] accent-[#49372B]'
-                  : 'border-slate-700 text-indigo-600 focus:ring-indigo-400 bg-slate-800'
-              }`}
-            />
-            <span>Show Orders Pending Empty Pipe Pickup</span>
-          </label>
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+            <label className={`flex items-center gap-2 cursor-pointer font-medium ${
+              isLight ? 'text-[#30251F]' : 'text-slate-300'
+            }`}>
+              <input
+                type="checkbox"
+                checked={pendingDeliveryOnly}
+                onChange={(e) => setPendingDeliveryOnly(e.target.checked)}
+                className={`rounded ${
+                  isLight
+                    ? 'border-[#D8CEC3] text-[#49372B] focus:ring-[#B08D62] accent-[#49372B]'
+                    : 'border-slate-700 text-indigo-600 focus:ring-indigo-400 bg-slate-800'
+                }`}
+              />
+              <span>Show Orders Pending Delivery</span>
+            </label>
+            <label className={`flex items-center gap-2 cursor-pointer font-medium ${
+              isLight ? 'text-[#30251F]' : 'text-slate-300'
+            }`}>
+              <input
+                type="checkbox"
+                checked={pendingPickupOnly}
+                onChange={(e) => setPendingPickupOnly(e.target.checked)}
+                className={`rounded ${
+                  isLight
+                    ? 'border-[#D8CEC3] text-[#49372B] focus:ring-[#B08D62] accent-[#49372B]'
+                    : 'border-slate-700 text-indigo-600 focus:ring-indigo-400 bg-slate-800'
+                }`}
+              />
+              <span>Show Orders Pending Empty Pipe Pickup</span>
+            </label>
+          </div>
 
-          <div className="ml-auto">
-            <ViewModeToggle mode={viewMode} onChange={setViewMode} />
+          <div className="w-full sm:w-auto sm:ml-auto">
+            <ViewModeToggle mode={viewMode} onChange={setViewMode} className="w-full sm:w-auto justify-center" />
           </div>
         </div>
       </div>

@@ -273,7 +273,7 @@ export const SizedBeamDeliveryPage: React.FC = () => {
 
         <button
           onClick={openCreateModal}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-md shadow-sm transition-colors self-start sm:self-auto"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-md shadow-sm transition-colors"
         >
           <Plus className="w-4 h-4" />
           Receive Sized Beams
@@ -310,7 +310,7 @@ export const SizedBeamDeliveryPage: React.FC = () => {
           <Disc className="w-4 h-4 text-slate-400 absolute left-2.5 top-2" />
         </div>
 
-        <ViewModeToggle mode={viewMode} onChange={setViewMode} />
+        <ViewModeToggle mode={viewMode} onChange={setViewMode} className="w-full sm:w-auto justify-center" />
       </div>
 
       {/* Deliveries Table / Card View */}

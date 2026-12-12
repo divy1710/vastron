@@ -174,7 +174,7 @@ export const SizingPartyMasterPage: React.FC = () => {
 
         <button
           onClick={openCreateModal}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg shadow-sm transition-colors self-start sm:self-auto ${
+          className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg shadow-sm transition-colors ${
             isLight
               ? 'bg-[#49372B] hover:bg-[#30251F] text-white shadow-xs'
               : 'bg-indigo-600 hover:bg-indigo-500 text-white'
@@ -212,23 +212,25 @@ export const SizingPartyMasterPage: React.FC = () => {
           <Search className={`w-4 h-4 absolute left-2.5 top-2.5 ${isLight ? 'text-[#92714F]' : 'text-slate-400'}`} />
         </form>
 
-        <div className="flex items-center gap-2">
-          <span className={`text-xs font-medium ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>Status:</span>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as any)}
-            className={`border text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-1 transition-colors ${
-              isLight
-                ? statusFilter !== 'all'
-                  ? 'bg-[#49372B] text-white border-[#49372B] font-medium'
-                  : 'bg-white border-[#D8CEC3] text-[#30251F] hover:bg-[#FAF8F5]'
-                : 'bg-slate-800 border-slate-700 text-slate-200 focus:ring-indigo-400'
-            }`}
-          >
-            <option value="all" className={isLight ? 'bg-white text-[#30251F]' : ''}>All Status</option>
-            <option value="active" className={isLight ? 'bg-white text-[#30251F]' : ''}>Active Only</option>
-            <option value="inactive" className={isLight ? 'bg-white text-[#30251F]' : ''}>Inactive Only</option>
-          </select>
+        <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
+          <div className="flex items-center gap-2 flex-1 sm:flex-initial">
+            <span className={`text-xs font-medium shrink-0 ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>Status:</span>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as any)}
+              className={`w-full sm:w-auto border text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-1 transition-colors ${
+                isLight
+                  ? statusFilter !== 'all'
+                    ? 'bg-[#49372B] text-white border-[#49372B] font-medium'
+                    : 'bg-white border-[#D8CEC3] text-[#30251F] hover:bg-[#FAF8F5]'
+                  : 'bg-slate-800 border-slate-700 text-slate-200 focus:ring-indigo-400'
+              }`}
+            >
+              <option value="all" className={isLight ? 'bg-white text-[#30251F]' : ''}>All Status</option>
+              <option value="active" className={isLight ? 'bg-white text-[#30251F]' : ''}>Active Only</option>
+              <option value="inactive" className={isLight ? 'bg-white text-[#30251F]' : ''}>Inactive Only</option>
+            </select>
+          </div>
 
           <ViewModeToggle mode={viewMode} onChange={setViewMode} />
         </div>

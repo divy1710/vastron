@@ -69,20 +69,20 @@ export const SizingReportsPage: React.FC = () => {
         </div>
 
         {/* Date Filter Bar */}
-        <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 p-2 rounded-lg">
-          <Calendar className="w-4 h-4 text-slate-400" />
+        <div className="grid grid-cols-[auto_1fr_auto_1fr] sm:flex items-center gap-2 bg-slate-900 border border-slate-800 p-2 rounded-lg w-full sm:w-auto">
+          <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
           <input
             type="date"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
-            className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded px-2 py-1"
+            className="w-full sm:w-auto min-w-0 bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded px-2 py-1.5 sm:py-1"
           />
-          <span className="text-xs text-slate-400">to</span>
+          <span className="text-xs text-slate-400 text-center">to</span>
           <input
             type="date"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
-            className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded px-2 py-1"
+            className="w-full sm:w-auto min-w-0 bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded px-2 py-1.5 sm:py-1"
           />
         </div>
       </div>
