@@ -539,7 +539,7 @@ export const DailyAttendanceSheetPage: React.FC = () => {
       </div>
 
       {/* Live Summary KPI Cards (Calculated on current displayed / selected employees) */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
         <div className={`rounded-xl p-3 border shadow-sm ${
           isLight ? 'bg-white border-[#E6E0D8]' : 'bg-slate-900 border-slate-800'
         }`}>
@@ -569,12 +569,6 @@ export const DailyAttendanceSheetPage: React.FC = () => {
         }`}>
           <p className={`text-[11px] uppercase tracking-wider font-semibold ${isLight ? 'text-rose-800' : 'text-rose-400'}`}>Absent (A)</p>
           <p className={`text-xl font-bold mt-1 ${isLight ? 'text-rose-800' : 'text-rose-400'}`}>{summary.absent}</p>
-        </div>
-        <div className={`rounded-xl p-3 border shadow-sm ${
-          isLight ? 'bg-white border-[#E6E0D8]' : 'bg-slate-900 border-slate-800'
-        }`}>
-          <p className={`text-[11px] uppercase tracking-wider font-semibold ${isLight ? 'text-[#92714F]' : 'text-cyan-400'}`}>Karigar Looms</p>
-          <p className={`text-xl font-bold mt-1 ${isLight ? 'text-[#30251F]' : 'text-cyan-400'}`}>{summary.totalMachines}</p>
         </div>
         <div className={`rounded-xl p-3 border shadow-sm ${
           isLight ? 'bg-amber-50/50 border-amber-200' : 'bg-slate-900 border-slate-800'

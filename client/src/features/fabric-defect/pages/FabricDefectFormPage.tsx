@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { useTheme } from '@/context/ThemeContext';
 import { useLanguage, type Language } from '@/context/LanguageContext';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { UserRole } from '@/features/auth/types/auth.types';
 import { settingsService } from '@/features/settings/services/settings.service';
 import { ViewModeToggle, type ViewMode } from '@/components/common/ViewModeToggle';
 import { FabricDefectService } from '../services/fabric-defect.service';
@@ -67,6 +68,7 @@ export const FabricDefectFormPage: React.FC = () => {
   const { actualTheme } = useTheme();
   const { language, setLanguage, t } = useLanguage();
   const { user, refreshUser } = useAuth();
+  const isFabricInspector = user?.role === UserRole.FABRIC_INSPECTOR;
   const isLight = actualTheme === 'light';
   const [savingLang, setSavingLang] = useState<boolean>(false);
 
@@ -100,9 +102,7 @@ export const FabricDefectFormPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [validationError, setValidationError] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<ViewMode>(() =>
-    typeof window !== 'undefined' && window.innerWidth < 768 ? 'card' : 'table',
-  );
+  const [viewMode, setViewMode] = useState<ViewMode>('card');
 
   useEffect(() => {
     let mounted = true;
@@ -273,7 +273,12 @@ export const FabricDefectFormPage: React.FC = () => {
           entries,
         });
         toast.success(t('fabricDefect.createdSuccess'));
-        navigate(`/fabric-defect/${created.id}`);
+        if (isFabricInspector) {
+          setRows([createEmptyRow()]);
+          setValidationError(null);
+        } else {
+          navigate(`/fabric-defect/${created.id}`);
+        }
       }
     } catch (err: any) {
       const msg = err?.response?.data?.message || t('fabricDefect.saveError');
@@ -310,17 +315,19 @@ export const FabricDefectFormPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link
-            to="/fabric-defect"
-            className={`p-2 rounded-lg border transition-colors ${
-              isLight
-                ? 'bg-white border-[#E6E0D8] text-[#49372B] hover:bg-[#F7F5F0]'
-                : 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800'
-            }`}
-            title={t('fabricDefect.backToReports')}
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
+          {!isFabricInspector && (
+            <Link
+              to="/fabric-defect"
+              className={`p-2 rounded-lg border transition-colors ${
+                isLight
+                  ? 'bg-white border-[#E6E0D8] text-[#49372B] hover:bg-[#F7F5F0]'
+                  : 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800'
+              }`}
+              title={t('fabricDefect.backToReports')}
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
+          )}
           <div>
             <h1 className={`text-xl sm:text-2xl font-bold flex items-center gap-2 ${isLight ? 'text-[#30251F]' : 'text-white'}`}>
               <ClipboardCheck className={`w-6 h-6 ${isLight ? 'text-[#49372B]' : 'text-emerald-400'}`} />
@@ -827,16 +834,18 @@ export const FabricDefectFormPage: React.FC = () => {
           </button>
 
           <div className="flex items-center gap-2.5">
-            <Link
-              to="/fabric-defect"
-              className={`rounded-lg border px-4 py-2.5 text-xs font-semibold transition-colors ${
-                isLight
-                  ? 'bg-white border-[#D8CEC3] text-[#30251F] hover:bg-[#F7F5F0]'
-                  : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'
-              }`}
-            >
-              {t('common.cancel')}
-            </Link>
+            {!isFabricInspector && (
+              <Link
+                to="/fabric-defect"
+                className={`rounded-lg border px-4 py-2.5 text-xs font-semibold transition-colors ${
+                  isLight
+                    ? 'bg-white border-[#D8CEC3] text-[#30251F] hover:bg-[#F7F5F0]'
+                    : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                {t('common.cancel')}
+              </Link>
+            )}
             <button
               type="submit"
               disabled={submitting}

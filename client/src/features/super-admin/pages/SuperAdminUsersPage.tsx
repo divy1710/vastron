@@ -8,7 +8,10 @@ import {
   Search,
   CheckCircle,
   XCircle,
+  KeyRound,
+  X,
 } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface PlatformUser {
   id: string;
@@ -31,6 +34,13 @@ export const SuperAdminUsersPage: React.FC = () => {
   const [factoryFilter, setFactoryFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Change Password modal state
+  const [passwordTarget, setPasswordTarget] = useState<PlatformUser | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   const fetchUsers = async () => {
     try {
@@ -78,6 +88,42 @@ export const SuperAdminUsersPage: React.FC = () => {
       fetchUsers();
     } catch (err: any) {
       alert(err.response?.data?.message || 'Failed to update user status');
+    }
+  };
+
+  const openPasswordModal = (u: PlatformUser) => {
+    setPasswordTarget(u);
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordError(null);
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passwordTarget) return;
+    if (newPassword.length < 8) {
+      setPasswordError('Password must be at least 8 characters');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('Passwords do not match');
+      return;
+    }
+
+    setSavingPassword(true);
+    setPasswordError(null);
+    try {
+      await axiosInstance.post(`/users/${passwordTarget.id}/reset-password`, {
+        newPassword,
+      });
+      toast.success(`Password updated for ${passwordTarget.name}`);
+      setPasswordTarget(null);
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (err: any) {
+      setPasswordError(err.response?.data?.message || 'Failed to update password');
+    } finally {
+      setSavingPassword(false);
     }
   };
 
@@ -231,23 +277,37 @@ export const SuperAdminUsersPage: React.FC = () => {
                       </span>
                     </td>
                     <td className="py-4 px-4 text-right">
-                      {u.role !== UserRole.SUPER_ADMIN && (
+                      <div className="inline-flex items-center justify-end gap-1">
                         <button
-                          onClick={() => handleToggleStatus(u)}
-                          title={u.isActive ? 'Deactivate User' : 'Activate User'}
-                          className={`p-1.5 rounded-lg transition-colors ${
-                            u.isActive
-                              ? (isLight ? 'text-[#6B5B52] hover:text-rose-700 hover:bg-[#FAF8F5]' : 'text-slate-400 hover:text-rose-400 hover:bg-slate-800')
-                              : (isLight ? 'text-[#6B5B52] hover:text-emerald-700 hover:bg-[#FAF8F5]' : 'text-slate-400 hover:text-emerald-400 hover:bg-slate-800')
+                          type="button"
+                          onClick={() => openPasswordModal(u)}
+                          title="Change Password"
+                          className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                            isLight
+                              ? 'text-[#6B5B52] hover:text-[#49372B] hover:bg-[#FAF8F5]'
+                              : 'text-slate-400 hover:text-indigo-400 hover:bg-slate-800'
                           }`}
                         >
-                          {u.isActive ? (
-                            <XCircle className="w-5 h-5" />
-                          ) : (
-                            <CheckCircle className="w-5 h-5" />
-                          )}
+                          <KeyRound className="w-4 h-4" />
                         </button>
-                      )}
+                        {u.role !== UserRole.SUPER_ADMIN && (
+                          <button
+                            onClick={() => handleToggleStatus(u)}
+                            title={u.isActive ? 'Deactivate User' : 'Activate User'}
+                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                              u.isActive
+                                ? (isLight ? 'text-[#6B5B52] hover:text-rose-700 hover:bg-[#FAF8F5]' : 'text-slate-400 hover:text-rose-400 hover:bg-slate-800')
+                                : (isLight ? 'text-[#6B5B52] hover:text-emerald-700 hover:bg-[#FAF8F5]' : 'text-slate-400 hover:text-emerald-400 hover:bg-slate-800')
+                            }`}
+                          >
+                            {u.isActive ? (
+                              <XCircle className="w-5 h-5" />
+                            ) : (
+                              <CheckCircle className="w-5 h-5" />
+                            )}
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -262,6 +322,103 @@ export const SuperAdminUsersPage: React.FC = () => {
           </table>
         </div>
       </div>
+
+      {/* Change Password Modal */}
+      {passwordTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div
+            className={`w-full max-w-md rounded-2xl border p-6 shadow-xl space-y-4 ${
+              isLight ? 'bg-white border-[#E6E0D8] text-[#30251F]' : 'bg-slate-900 border-slate-800 text-white'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <KeyRound className={`w-5 h-5 ${isLight ? 'text-[#49372B]' : 'text-indigo-400'}`} />
+                <h2 className="text-base font-bold">Change User Password</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPasswordTarget(null)}
+                className={`p-1 rounded-lg ${isLight ? 'hover:bg-[#FAF8F5] text-[#6B5B52]' : 'hover:bg-slate-800 text-slate-400'}`}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className={`rounded-xl p-3 text-xs border ${isLight ? 'bg-[#FAF8F5] border-[#E6E0D8]' : 'bg-slate-950 border-slate-800'}`}>
+              <div className="font-semibold">{passwordTarget.name}</div>
+              <div className="opacity-75 font-mono mt-0.5">{passwordTarget.email}</div>
+            </div>
+
+            <form onSubmit={handleChangePassword} className="space-y-3">
+              {passwordError && (
+                <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-500">
+                  {passwordError}
+                </div>
+              )}
+
+              <div>
+                <label className={`block text-xs font-semibold mb-1 ${isLight ? 'text-[#30251F]' : 'text-slate-300'}`}>
+                  New Password *
+                </label>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Minimum 8 characters"
+                  minLength={8}
+                  required
+                  className={`w-full rounded-xl px-3 py-2 text-xs border focus:outline-none ${
+                    isLight
+                      ? 'bg-[#FAF8F5] border-[#E6E0D8] text-[#30251F] focus:border-[#49372B]'
+                      : 'bg-slate-950 border-slate-800 text-white focus:border-indigo-500'
+                  }`}
+                />
+              </div>
+
+              <div>
+                <label className={`block text-xs font-semibold mb-1 ${isLight ? 'text-[#30251F]' : 'text-slate-300'}`}>
+                  Confirm New Password *
+                </label>
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter password"
+                  minLength={8}
+                  required
+                  className={`w-full rounded-xl px-3 py-2 text-xs border focus:outline-none ${
+                    isLight
+                      ? 'bg-[#FAF8F5] border-[#E6E0D8] text-[#30251F] focus:border-[#49372B]'
+                      : 'bg-slate-950 border-slate-800 text-white focus:border-indigo-500'
+                  }`}
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setPasswordTarget(null)}
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+                    isLight ? 'border-[#E6E0D8] text-[#30251F] hover:bg-[#FAF8F5]' : 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingPassword}
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50 ${
+                    isLight ? 'bg-[#49372B] text-white hover:bg-[#30251F]' : 'bg-indigo-600 text-white hover:bg-indigo-500'
+                  }`}
+                >
+                  {savingPassword ? 'Saving...' : 'Update Password'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

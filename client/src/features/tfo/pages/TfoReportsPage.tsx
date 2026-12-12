@@ -171,17 +171,17 @@ export const TfoReportsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
           <button
             onClick={handleExportPDF}
-            className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-rose-400 hover:text-rose-300 border border-slate-700 rounded-lg text-xs font-semibold transition-colors"
+            className="flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-rose-400 hover:text-rose-300 border border-slate-700 rounded-lg text-xs font-semibold transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export PDF</span>
           </button>
           <button
             onClick={handleExportExcel}
-            className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-emerald-600/20 transition-all"
+            className="flex items-center justify-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-emerald-600/20 transition-all"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export Excel</span>
@@ -190,9 +190,9 @@ export const TfoReportsPage: React.FC = () => {
       </div>
 
       {/* Report Configuration & Filters Bar */}
-      <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-3 sm:gap-4">
         {/* Toggle Report Type */}
-        <div className="flex rounded-lg bg-slate-800/80 p-1 border border-slate-700">
+        <div className="grid grid-cols-1 sm:inline-flex w-full sm:w-auto rounded-lg bg-slate-800/80 p-1 border border-slate-700 gap-1 sm:gap-0">
           <button
             onClick={() => setReportType('PARTY')}
             className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
@@ -226,11 +226,11 @@ export const TfoReportsPage: React.FC = () => {
         </div>
 
         {/* Filter Inputs */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto">
           <select
             value={selectedPartyId}
             onChange={(e) => setSelectedPartyId(e.target.value)}
-            className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 focus:ring-1 focus:ring-cyan-500 focus:outline-none"
+            className="w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 focus:ring-1 focus:ring-cyan-500 focus:outline-none"
           >
             <option value="">All TFO Parties</option>
             {parties.map((p) => (
@@ -240,21 +240,23 @@ export const TfoReportsPage: React.FC = () => {
             ))}
           </select>
 
-          <input
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2 focus:ring-1 focus:ring-cyan-500 focus:outline-none"
-            title="Start Date"
-          />
-          <span className="text-slate-500 text-xs">to</span>
-          <input
-            type="date"
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-            className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2 focus:ring-1 focus:ring-cyan-500 focus:outline-none"
-            title="End Date"
-          />
+          <div className="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="w-full sm:w-auto min-w-0 bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2 focus:ring-1 focus:ring-cyan-500 focus:outline-none"
+              title="Start Date"
+            />
+            <span className="text-slate-500 text-xs text-center">to</span>
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="w-full sm:w-auto min-w-0 bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2 focus:ring-1 focus:ring-cyan-500 focus:outline-none"
+              title="End Date"
+            />
+          </div>
 
           <button
             onClick={() => {
@@ -262,10 +264,11 @@ export const TfoReportsPage: React.FC = () => {
               setStartDate('');
               setEndDate('');
             }}
-            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition-colors"
+            className="w-full sm:w-auto flex items-center justify-center gap-1.5 p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition-colors"
             title="Reset Filters"
           >
             <RefreshCw className="w-3.5 h-3.5" />
+            <span className="sm:hidden text-xs font-medium">Reset Filters</span>
           </button>
         </div>
       </div>

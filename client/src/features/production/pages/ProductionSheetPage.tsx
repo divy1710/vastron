@@ -614,41 +614,43 @@ export const ProductionSheetPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Row 2 on mobile: View Mode + Export PDF + Export Excel */}
-              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                <ViewModeToggle mode={viewMode} onChange={setViewMode} />
-                {/* Export PDF */}
-                <button
-                  type="button"
-                  disabled={exportingPdf}
-                  onClick={handleExportPdf}
-                  className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-md text-xs font-medium transition-all disabled:opacity-50 ${
-                    isLight
-                      ? 'bg-[#FAF8F5] hover:bg-[#F5EBE1] border border-[#D8CEC3] text-[#30251F]'
-                      : 'bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200'
-                  }`}
-                >
-                  {exportingPdf ? (
-                    <Loader2 className={`w-3.5 h-3.5 animate-spin ${isLight ? 'text-rose-600' : 'text-rose-400'}`} />
-                  ) : (
-                    <FileText className={`w-3.5 h-3.5 ${isLight ? 'text-rose-600' : 'text-rose-400'}`} />
-                  )}
-                  <span className="truncate">Export PDF {exportLanguage === 'gu' ? '(ગુજ)' : ''}</span>
-                </button>
+              {/* Row 2 on mobile: View Mode (full width) + Export PDF & Excel (2-col grid on mobile, inline on sm+) */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+                <ViewModeToggle mode={viewMode} onChange={setViewMode} className="w-full sm:w-auto justify-center" />
+                <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                  {/* Export PDF */}
+                  <button
+                    type="button"
+                    disabled={exportingPdf}
+                    onClick={handleExportPdf}
+                    className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-md text-xs font-medium transition-all disabled:opacity-50 ${
+                      isLight
+                        ? 'bg-[#FAF8F5] hover:bg-[#F5EBE1] border border-[#D8CEC3] text-[#30251F]'
+                        : 'bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200'
+                    }`}
+                  >
+                    {exportingPdf ? (
+                      <Loader2 className={`w-3.5 h-3.5 animate-spin ${isLight ? 'text-rose-600' : 'text-rose-400'}`} />
+                    ) : (
+                      <FileText className={`w-3.5 h-3.5 ${isLight ? 'text-rose-600' : 'text-rose-400'}`} />
+                    )}
+                    <span className="truncate">Export PDF {exportLanguage === 'gu' ? '(ગુજ)' : ''}</span>
+                  </button>
 
-                {/* Export Excel */}
-                <button
-                  type="button"
-                  onClick={handleExportExcel}
-                  className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-md text-xs font-medium transition-all ${
-                    isLight
-                      ? 'bg-[#FAF8F5] hover:bg-[#F5EBE1] border border-[#D8CEC3] text-[#30251F]'
-                      : 'bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200'
-                  }`}
-                >
-                  <FileSpreadsheet className={`w-3.5 h-3.5 ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`} />
-                  <span className="truncate">Export Excel {exportLanguage === 'gu' ? '(ગુજ)' : ''}</span>
-                </button>
+                  {/* Export Excel */}
+                  <button
+                    type="button"
+                    onClick={handleExportExcel}
+                    className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-md text-xs font-medium transition-all ${
+                      isLight
+                        ? 'bg-[#FAF8F5] hover:bg-[#F5EBE1] border border-[#D8CEC3] text-[#30251F]'
+                        : 'bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200'
+                    }`}
+                  >
+                    <FileSpreadsheet className={`w-3.5 h-3.5 ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`} />
+                    <span className="truncate">Export Excel {exportLanguage === 'gu' ? '(ગુજ)' : ''}</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -692,7 +694,7 @@ export const ProductionSheetPage: React.FC = () => {
             </div>
 
             {/* Active Details String */}
-            <div className={`text-[11px] sm:text-xs font-medium flex flex-wrap items-center gap-x-2 gap-y-1 ${isLight ? 'text-[#6B5B52]' : 'text-slate-300'}`} style={{ fontFamily: FONT_MONO }}>
+            <div className={`text-[11px] sm:text-xs font-medium flex flex-wrap items-center justify-center sm:justify-end gap-x-2 gap-y-1 ${isLight ? 'text-[#6B5B52]' : 'text-slate-300'}`} style={{ fontFamily: FONT_MONO }}>
               <span className={`font-semibold whitespace-nowrap ${isLight ? 'text-[#30251F]' : 'text-slate-100'}`}>{formatFriendlyDate(selectedDate)}</span>
               <span className={isLight ? 'text-[#D8CEC3]' : 'text-slate-600'}>•</span>
               <span className={`font-semibold whitespace-nowrap ${isLight ? 'text-[#49372B]' : 'text-emerald-400'}`}>{selectedShift} Shift</span>

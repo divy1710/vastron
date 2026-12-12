@@ -80,13 +80,6 @@ export const AppLayout = () => {
               desc: t('fabricDefect.createTitle'),
               icon: FilePlus2,
             },
-            {
-              key: 'fabric_defect',
-              path: '/fabric-defect',
-              label: t('fabricDefect.listTitle'),
-              desc: t('fabricDefect.listSubtitle'),
-              icon: ClipboardCheck,
-            },
           ],
         },
       ]
@@ -117,16 +110,9 @@ export const AppLayout = () => {
         {
           key: 'fabric_defect',
           path: '/fabric-defect',
-          label: t('fabricDefect.listTitle'),
-          desc: t('fabricDefect.title'),
-          icon: ClipboardCheck,
-        },
-        {
-          key: 'fabric_defect',
-          path: '/fabric-defect/new',
-          label: t('fabricDefect.createReportBtn'),
+          label: t('fabricDefect.title'),
           desc: t('fabricDefect.subtitle'),
-          icon: FilePlus2,
+          icon: ClipboardCheck,
         },
       ],
     },

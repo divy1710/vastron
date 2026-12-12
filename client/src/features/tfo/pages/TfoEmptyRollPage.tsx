@@ -261,35 +261,35 @@ export const TfoEmptyRollPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
             <button
               onClick={() => openAdjustModal()}
-              className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 hover:text-white rounded-lg text-xs font-semibold transition-all"
+              className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 hover:text-white rounded-lg text-xs font-semibold transition-all"
               title="Adjust damaged or lost rolls with reason"
             >
-              <Sliders className="w-3.5 h-3.5" />
-              <span>Adjust (Damaged)</span>
+              <Sliders className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Adjust (Damaged)</span>
             </button>
 
             <button
               onClick={() => openReturnModal()}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-blue-600/20 transition-all"
+              className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-blue-600/20 transition-all"
               title="Dispatch empty rolls back to external TFO owner"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Return to TFO</span>
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Return to TFO</span>
             </button>
           </div>
         </div>
 
         {/* Row 2: Filter Toolbar */}
-        <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5 flex-1">
+        <div className="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2.5 flex-1 w-full sm:w-auto">
             {/* Party Filter */}
             <select
               value={selectedPartyId}
               onChange={(e) => setSelectedPartyId(e.target.value)}
-              className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 min-w-[180px] focus:ring-1 focus:ring-cyan-500 focus:outline-none"
+              className="w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 sm:min-w-[180px] focus:ring-1 focus:ring-cyan-500 focus:outline-none"
             >
               <option value="">All TFO Parties</option>
               {parties.map((p) => (
@@ -303,7 +303,7 @@ export const TfoEmptyRollPage: React.FC = () => {
             <select
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
-              className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 min-w-[150px] focus:ring-1 focus:ring-cyan-500 focus:outline-none"
+              className="w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 sm:min-w-[150px] focus:ring-1 focus:ring-cyan-500 focus:outline-none"
             >
               <option value="ALL">All Actions</option>
               <option value="RETURN">Returned to TFO</option>
@@ -318,7 +318,7 @@ export const TfoEmptyRollPage: React.FC = () => {
                 setSelectedPartyId('');
                 setSelectedType('ALL');
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/70 text-xs font-medium transition-colors shrink-0"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/70 text-xs font-medium transition-colors shrink-0"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Reset</span>

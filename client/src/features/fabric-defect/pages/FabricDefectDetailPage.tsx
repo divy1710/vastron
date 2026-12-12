@@ -29,9 +29,7 @@ export const FabricDefectDetailPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [pdfLang, setPdfLang] = useState<'en' | 'gu' | 'hi'>(language);
   const [exporting, setExporting] = useState<boolean>(false);
-  const [viewMode, setViewMode] = useState<ViewMode>(() =>
-    typeof window !== 'undefined' && window.innerWidth < 768 ? 'card' : 'table',
-  );
+  const [viewMode, setViewMode] = useState<ViewMode>('card');
 
   useEffect(() => {
     setPdfLang(language);

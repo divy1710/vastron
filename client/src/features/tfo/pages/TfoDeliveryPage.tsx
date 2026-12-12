@@ -284,7 +284,7 @@ export const TfoDeliveryPage: React.FC = () => {
 
           <button
             onClick={handleOpenCreate}
-            className="flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-cyan-600/20 transition-all shrink-0"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-cyan-600/20 transition-all shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>New Delivery</span>
@@ -292,9 +292,9 @@ export const TfoDeliveryPage: React.FC = () => {
         </div>
 
         {/* Row 2: Search & Filter Toolbar */}
-        <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5 flex-1">
-            <div className="relative flex-1 min-w-[200px] max-w-xs">
+        <div className="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 flex-1 w-full sm:w-auto">
+            <div className="relative w-full sm:flex-1 sm:min-w-[200px] sm:max-w-xs">
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
@@ -305,47 +305,51 @@ export const TfoDeliveryPage: React.FC = () => {
               />
             </div>
 
-            <select
-              value={selectedPartyId}
-              onChange={(e) => setSelectedPartyId(e.target.value)}
-              className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 min-w-[160px] focus:ring-1 focus:ring-cyan-500 focus:outline-none"
-            >
-              <option value="">All Parties</option>
-              {parties.map((p) => (
-                <option key={p._id} value={p._id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+            <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+              <select
+                value={selectedPartyId}
+                onChange={(e) => setSelectedPartyId(e.target.value)}
+                className="w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 sm:min-w-[160px] focus:ring-1 focus:ring-cyan-500 focus:outline-none"
+              >
+                <option value="">All Parties</option>
+                {parties.map((p) => (
+                  <option key={p._id} value={p._id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
 
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 min-w-[140px] focus:ring-1 focus:ring-cyan-500 focus:outline-none"
-            >
-              <option value="ALL">All Status</option>
-              <option value="OPEN">Open</option>
-              <option value="PARTIALLY_RECEIVED">Partially Received</option>
-              <option value="CLOSED">Closed</option>
-            </select>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 sm:min-w-[140px] focus:ring-1 focus:ring-cyan-500 focus:outline-none"
+              >
+                <option value="ALL">All Status</option>
+                <option value="OPEN">Open</option>
+                <option value="PARTIALLY_RECEIVED">Partially Received</option>
+                <option value="CLOSED">Closed</option>
+              </select>
+            </div>
           </div>
 
-          {(search || selectedPartyId || statusFilter !== 'ALL') && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearch('');
-                setSelectedPartyId('');
-                setStatusFilter('ALL');
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/70 text-xs font-medium transition-colors shrink-0"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Reset</span>
-            </button>
-          )}
+          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+            {(search || selectedPartyId || statusFilter !== 'ALL') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setSelectedPartyId('');
+                  setStatusFilter('ALL');
+                }}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/70 text-xs font-medium transition-colors shrink-0"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Reset</span>
+              </button>
+            )}
 
-          <ViewModeToggle mode={viewMode} onChange={setViewMode} className="shrink-0" />
+            <ViewModeToggle mode={viewMode} onChange={setViewMode} className="w-full sm:w-auto justify-center shrink-0" />
+          </div>
         </div>
       </div>
 

@@ -105,6 +105,10 @@ export const MachineAnalyticsPage: React.FC = () => {
     }
   }, [selectedMachineId, startDate, endDate, shift]);
 
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
   const handleExportPdf = async () => {
     if (!data) {
       toast.error('No machine analytics data available to export');

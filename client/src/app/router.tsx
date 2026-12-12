@@ -108,6 +108,14 @@ function HomeOrRedirect() {
   return <Navigate to={fallback ? fallback.path : '/settings'} replace />;
 }
 
+function FabricDefectNonInspectorGuard({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  if (user?.role === UserRole.FABRIC_INSPECTOR) {
+    return <Navigate to="/fabric-defect/new" replace />;
+  }
+  return <>{children}</>;
+}
+
 export const router = createBrowserRouter([
   // ── Public ────────────────────────────────────────────────────────────────
   { path: '/', element: <WelcomePage /> },
@@ -323,7 +331,9 @@ export const router = createBrowserRouter([
         path: '/fabric-defect',
         element: (
           <ProtectedRoute requiredModule="fabric_defect">
-            <FabricDefectListPage />
+            <FabricDefectNonInspectorGuard>
+              <FabricDefectListPage />
+            </FabricDefectNonInspectorGuard>
           </ProtectedRoute>
         ),
       },
@@ -339,7 +349,9 @@ export const router = createBrowserRouter([
         path: '/fabric-defect/:id',
         element: (
           <ProtectedRoute requiredModule="fabric_defect">
-            <FabricDefectDetailPage />
+            <FabricDefectNonInspectorGuard>
+              <FabricDefectDetailPage />
+            </FabricDefectNonInspectorGuard>
           </ProtectedRoute>
         ),
       },
@@ -347,7 +359,9 @@ export const router = createBrowserRouter([
         path: '/fabric-defect/:id/edit',
         element: (
           <ProtectedRoute requiredModule="fabric_defect">
-            <FabricDefectFormPage />
+            <FabricDefectNonInspectorGuard>
+              <FabricDefectFormPage />
+            </FabricDefectNonInspectorGuard>
           </ProtectedRoute>
         ),
       },

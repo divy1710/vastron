@@ -106,31 +106,31 @@ export const TfoDashboardPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
             <button
               onClick={() => navigate('/tfo/deliveries')}
-              className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 rounded-lg text-xs font-semibold transition-colors shadow-xs"
+              className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 rounded-lg text-xs font-semibold transition-colors shadow-xs"
             >
-              <Send className="w-3.5 h-3.5 text-emerald-400" />
-              <span>{t('tfo.deliveryChallan')}</span>
+              <Send className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span className="truncate">{t('tfo.deliveryChallan')}</span>
             </button>
             <button
               onClick={() => navigate('/tfo/receipts')}
-              className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-colors shadow-sm shadow-emerald-600/20"
+              className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-colors shadow-sm shadow-emerald-600/20"
             >
-              <Inbox className="w-3.5 h-3.5" />
-              <span>{t('tfo.receiptChallan')}</span>
+              <Inbox className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t('tfo.receiptChallan')}</span>
             </button>
           </div>
         </div>
 
         {/* Row 2: Filter Toolbar */}
-        <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5 flex-1">
+        <div className="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 flex-1 w-full sm:w-auto">
             <select
               value={selectedPartyId}
               onChange={(e) => setSelectedPartyId(e.target.value)}
-              className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 min-w-[190px] focus:ring-1 focus:ring-cyan-500 focus:outline-none"
+              className="w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 sm:min-w-[190px] focus:ring-1 focus:ring-cyan-500 focus:outline-none"
             >
               <option value="">{t('common.all')} {t('tfo.partyName')}</option>
               {parties.map((p) => (
@@ -140,20 +140,20 @@ export const TfoDashboardPage: React.FC = () => {
               ))}
             </select>
 
-            <div className="flex flex-wrap items-center gap-2 bg-slate-950/50 border border-slate-800 rounded-lg px-2.5 py-1">
+            <div className="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-1.5 sm:gap-2 bg-slate-950/50 border border-slate-800 rounded-lg px-2.5 py-1 w-full sm:w-auto">
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="bg-transparent text-slate-200 text-xs py-1 focus:outline-none"
+                className="w-full sm:w-auto min-w-0 bg-transparent text-slate-200 text-xs py-1 focus:outline-none"
                 title="Start Date"
               />
-              <span className="text-slate-500 text-xs font-medium px-1">to</span>
+              <span className="text-slate-500 text-xs font-medium px-1 text-center">to</span>
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="bg-transparent text-slate-200 text-xs py-1 focus:outline-none"
+                className="w-full sm:w-auto min-w-0 bg-transparent text-slate-200 text-xs py-1 focus:outline-none"
                 title="End Date"
               />
             </div>
@@ -165,7 +165,7 @@ export const TfoDashboardPage: React.FC = () => {
               setStartDate('');
               setEndDate('');
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/70 text-xs font-medium transition-colors shrink-0"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/70 text-xs font-medium transition-colors shrink-0"
             title={t('common.reset')}
           >
             <RefreshCw className="w-3.5 h-3.5" />

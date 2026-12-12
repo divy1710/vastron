@@ -472,36 +472,38 @@ export const TfoReceiptPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search receipt no..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg pl-8 pr-3 py-2 w-48 focus:ring-1 focus:ring-cyan-500 focus:outline-none"
-            />
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative w-full sm:w-auto">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search receipt no..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg pl-8 pr-3 py-2 w-full sm:w-48 focus:ring-1 focus:ring-cyan-500 focus:outline-none"
+              />
+            </div>
+
+            <select
+              value={selectedPartyId}
+              onChange={(e) => setSelectedPartyId(e.target.value)}
+              className="w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 focus:ring-1 focus:ring-cyan-500 focus:outline-none"
+            >
+              <option value="">All TFO Parties</option>
+              {parties.map((p) => (
+                <option key={p._id} value={p._id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <select
-            value={selectedPartyId}
-            onChange={(e) => setSelectedPartyId(e.target.value)}
-            className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 focus:ring-1 focus:ring-cyan-500 focus:outline-none"
-          >
-            <option value="">All TFO Parties</option>
-            {parties.map((p) => (
-              <option key={p._id} value={p._id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-
-          <ViewModeToggle mode={viewMode} onChange={setViewMode} className="shrink-0" />
+          <ViewModeToggle mode={viewMode} onChange={setViewMode} className="w-full sm:w-auto justify-center shrink-0" />
 
           <button
             onClick={handleOpenCreate}
-            className="flex items-center gap-1.5 px-3 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-emerald-600/20 transition-all"
+            className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-emerald-600/20 transition-all"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Record Receipt</span>

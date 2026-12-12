@@ -429,25 +429,25 @@ export const TfoStockBalancePage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 w-full xl:w-auto shrink-0">
             <button
               onClick={() => openAdjustModal()}
               disabled={!balances?.deliveryWise?.length}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-amber-600/90 hover:bg-amber-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg text-xs font-semibold shadow-md shadow-amber-600/20 transition-all"
+              className="flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 bg-amber-600/90 hover:bg-amber-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg text-xs font-semibold shadow-md shadow-amber-600/20 transition-all"
               title="Adjust or deduct KGs from delivered yarn"
             >
-              <Scale className="w-3.5 h-3.5" />
-              <span>Adjust Stock</span>
+              <Scale className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Adjust Stock</span>
             </button>
 
             <button
               onClick={() => setCustomModalOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-cyan-500/20 text-cyan-300 hover:text-cyan-200 border border-slate-700 hover:border-cyan-500/40 rounded-lg text-xs font-semibold transition-all shadow-sm"
+              className="flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 bg-slate-800 hover:bg-cyan-500/20 text-cyan-300 hover:text-cyan-200 border border-slate-700 hover:border-cyan-500/40 rounded-lg text-xs font-semibold transition-all shadow-sm"
               title="Configure visible columns for screen and export report"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Custom Columns</span>
-              <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-mono">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+              <span className="truncate">Custom Columns</span>
+              <span className="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-mono shrink-0">
                 {activeTab === 'DELIVERY'
                   ? `${activeDelColCount}/${DELIVERY_STOCK_COLUMNS.length}`
                   : `${activeQualColCount}/${QUALITY_STOCK_COLUMNS.length}`}
@@ -456,28 +456,28 @@ export const TfoStockBalancePage: React.FC = () => {
 
             <button
               onClick={handleExportPDF}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-rose-400 hover:text-rose-300 border border-slate-700 rounded-lg text-xs font-semibold transition-colors"
+              className="flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-rose-400 hover:text-rose-300 border border-slate-700 rounded-lg text-xs font-semibold transition-colors"
               title="Download Custom Outstanding Stock Balance Statement PDF"
             >
-              <Download className="w-3.5 h-3.5 text-rose-400" />
-              <span>Export PDF</span>
+              <Download className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+              <span className="truncate">Export PDF</span>
             </button>
 
             <button
               onClick={handleExportExcel}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-emerald-600/20 transition-all"
+              className="flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-emerald-600/20 transition-all"
               title="Download Custom Outstanding Stock Balance Excel"
             >
-              <Download className="w-3.5 h-3.5" />
-              <span>Export Excel</span>
+              <Download className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Export Excel</span>
             </button>
           </div>
         </div>
 
         {/* Row 2: Search & Filter Toolbar */}
-        <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5 flex-1">
-            <div className="relative flex-1 min-w-[200px] max-w-xs">
+        <div className="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 flex-1 w-full sm:w-auto">
+            <div className="relative w-full sm:flex-1 sm:min-w-[200px] sm:max-w-xs">
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
@@ -491,7 +491,7 @@ export const TfoStockBalancePage: React.FC = () => {
             <select
               value={selectedPartyId}
               onChange={(e) => setSelectedPartyId(e.target.value)}
-              className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 min-w-[180px] focus:ring-1 focus:ring-cyan-500 focus:outline-none"
+              className="w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 sm:min-w-[180px] focus:ring-1 focus:ring-cyan-500 focus:outline-none"
             >
               <option value="">All TFO Parties</option>
               {parties.map((p) => (
@@ -504,7 +504,7 @@ export const TfoStockBalancePage: React.FC = () => {
 
           <button
             onClick={fetchBalances}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/70 text-xs font-medium transition-colors shrink-0"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/70 text-xs font-medium transition-colors shrink-0"
             title="Refresh"
           >
             <RefreshCw className="w-3.5 h-3.5" />

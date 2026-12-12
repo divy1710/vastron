@@ -90,6 +90,7 @@ export const EfficiencyAnalyticsPage: React.FC = () => {
   // PDF Export states
   const [isExportingSummaryPdf, setIsExportingSummaryPdf] = useState<boolean>(false);
   const [isExportingDetailedPdf, setIsExportingDetailedPdf] = useState<boolean>(false);
+  const [isExportingRankingPdf, setIsExportingRankingPdf] = useState<boolean>(false);
 
   // Load machines
   useEffect(() => {
@@ -307,6 +308,34 @@ export const EfficiencyAnalyticsPage: React.FC = () => {
       toast.error('Failed to generate Detailed Efficiency Log PDF');
     } finally {
       setIsExportingDetailedPdf(false);
+    }
+  };
+
+  const handleExportRankingPdf = () => {
+    if (!ranking || ranking.ranking.length === 0) {
+      toast.error('No ranking & benchmark data available to export');
+      return;
+    }
+
+    setIsExportingRankingPdf(true);
+    try {
+      AnalyticsPdfService.exportEfficiencyRanking({
+        ranking: ranking.ranking,
+        belowThreshold: ranking.belowThreshold,
+        minThreshold,
+        startDate,
+        endDate,
+        shift,
+        factoryName: user?.factoryName,
+        factoryLogo: user?.factoryLogo,
+        factoryTimezone: user?.factoryTimezone,
+      });
+      toast.success('Ranking & Benchmark PDF generated successfully');
+    } catch (err) {
+      console.error('Ranking PDF export failed:', err);
+      toast.error('Failed to generate Ranking & Benchmark PDF');
+    } finally {
+      setIsExportingRankingPdf(false);
     }
   };
 
@@ -631,35 +660,56 @@ export const EfficiencyAnalyticsPage: React.FC = () => {
                   </p>
                 </div>
 
-                <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border ${
-                  isLight ? 'bg-[#FAF8F5] border-[#D8CEC3]' : 'bg-slate-950 border-slate-800'
-                }`}>
-                  <span className={`text-xs font-semibold whitespace-nowrap ${isLight ? 'text-[#49372B]' : 'text-slate-400'}`}>
-                    Minimum Target:
-                  </span>
-                  <input
-                    type="number"
-                    min="1"
-                    max="100"
-                    value={thresholdInput}
-                    onChange={(e) => setThresholdInput(e.target.value)}
-                    onBlur={commitThresholdInput}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        commitThresholdInput();
-                        e.currentTarget.blur();
-                      }
-                    }}
-                    className={`w-16 px-2 py-1 text-right font-mono font-bold text-xs rounded border focus:outline-none ${
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border ${
+                    isLight ? 'bg-[#FAF8F5] border-[#D8CEC3]' : 'bg-slate-950 border-slate-800'
+                  }`}>
+                    <span className={`text-xs font-semibold whitespace-nowrap ${isLight ? 'text-[#49372B]' : 'text-slate-400'}`}>
+                      Minimum Target:
+                    </span>
+                    <input
+                      type="number"
+                      min="1"
+                      max="100"
+                      value={thresholdInput}
+                      onChange={(e) => setThresholdInput(e.target.value)}
+                      onBlur={commitThresholdInput}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          commitThresholdInput();
+                          e.currentTarget.blur();
+                        }
+                      }}
+                      className={`w-16 px-2 py-1 text-right font-mono font-bold text-xs rounded border focus:outline-none ${
+                        isLight
+                          ? 'bg-white border-[#D8CEC3] text-[#49372B] focus:border-[#49372B]'
+                          : 'bg-slate-900 border-slate-700 text-purple-400'
+                      }`}
+                    />
+                    {loadingRanking && (
+                      <Loader2 className={`w-3.5 h-3.5 animate-spin ${isLight ? 'text-[#49372B]' : 'text-purple-400'}`} />
+                    )}
+                    <span className={`text-xs font-bold ${isLight ? 'text-[#49372B]' : 'text-purple-400'}`}>%</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleExportRankingPdf}
+                    disabled={isExportingRankingPdf || !ranking || ranking.ranking.length === 0}
+                    className={`flex items-center gap-1.5 px-3 py-2 text-white rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer disabled:cursor-not-allowed ${
                       isLight
-                        ? 'bg-white border-[#D8CEC3] text-[#49372B] focus:border-[#49372B]'
-                        : 'bg-slate-900 border-slate-700 text-purple-400'
+                        ? 'bg-[#49372B] hover:bg-[#30251F] disabled:bg-gray-300 disabled:text-gray-500'
+                        : 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500'
                     }`}
-                  />
-                  {loadingRanking && (
-                    <Loader2 className={`w-3.5 h-3.5 animate-spin ${isLight ? 'text-[#49372B]' : 'text-purple-400'}`} />
-                  )}
-                  <span className={`text-xs font-bold ${isLight ? 'text-[#49372B]' : 'text-purple-400'}`}>%</span>
+                    title="Export Ranking & Benchmark PDF Only"
+                  >
+                    {isExportingRankingPdf ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
+                    ) : (
+                      <FileDown className="w-3.5 h-3.5 text-amber-200" />
+                    )}
+                    <span>{isExportingRankingPdf ? 'Exporting...' : 'Export Ranking PDF'}</span>
+                  </button>
                 </div>
               </div>
 

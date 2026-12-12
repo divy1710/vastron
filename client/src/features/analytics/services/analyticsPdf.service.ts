@@ -16,8 +16,10 @@ import {
 } from '../utils/pdf/machinePerformancePdf';
 import {
   exportEfficiencySummaryPdf,
+  exportEfficiencyRankingPdf,
   exportDetailedEfficiencyPdf,
   type EfficiencySummaryPdfOptions,
+  type EfficiencyRankingPdfOptions,
   type DetailedEfficiencyPdfOptions,
 } from '../utils/pdf/efficiencyAnalyticsPdf';
 import { captureChartImage } from '../utils/pdf/pdfHelpers';
@@ -63,6 +65,13 @@ export class AnalyticsPdfService {
    */
   static exportEfficiencySummary(options: EfficiencySummaryPdfOptions): void {
     exportEfficiencySummaryPdf(options);
+  }
+
+  /**
+   * Export Loom Efficiency Ranking & Benchmark PDF
+   */
+  static exportEfficiencyRanking(options: EfficiencyRankingPdfOptions): void {
+    exportEfficiencyRankingPdf(options);
   }
 
   /**

@@ -219,8 +219,8 @@ export const TfoPartyMasterPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[160px] sm:flex-initial">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
+          <div className="relative w-full sm:w-auto">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
@@ -231,21 +231,23 @@ export const TfoPartyMasterPage: React.FC = () => {
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={activeOnly}
-              onChange={(e) => setActiveOnly(e.target.checked)}
-              className="rounded bg-slate-800 border-slate-700 text-cyan-600 focus:ring-cyan-500"
-            />
-            <span>Active Only</span>
-          </label>
+          <div className="flex items-center justify-between sm:justify-start gap-3 w-full sm:w-auto">
+            <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={activeOnly}
+                onChange={(e) => setActiveOnly(e.target.checked)}
+                className="rounded bg-slate-800 border-slate-700 text-cyan-600 focus:ring-cyan-500"
+              />
+              <span>Active Only</span>
+            </label>
 
-          <ViewModeToggle mode={viewMode} onChange={setViewMode} className="shrink-0" />
+            <ViewModeToggle mode={viewMode} onChange={setViewMode} className="shrink-0" />
+          </div>
 
           <button
             onClick={handleOpenCreate}
-            className="flex items-center gap-1.5 px-3 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-cyan-600/20 transition-all"
+            className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-cyan-600/20 transition-all"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add TFO Party</span>
