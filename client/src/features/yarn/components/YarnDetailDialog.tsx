@@ -10,7 +10,7 @@ interface YarnDetailDialogProps {
   onClose: () => void;
 }
 
-const FONT_SANS = "'Fira Sans', var(--font-body, ui-sans-serif), system-ui, sans-serif";
+const FONT_SANS = "'Inter', var(--font-body, ui-sans-serif), system-ui, sans-serif";
 const FONT_MONO = "'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 export const YarnDetailDialog: React.FC<YarnDetailDialogProps> = ({

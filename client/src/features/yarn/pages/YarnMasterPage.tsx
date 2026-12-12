@@ -37,7 +37,7 @@ import axios from 'axios';
  * Fixed Palette: Espresso Brown (#49372B), Muted Bronze (#92714F), Warm Gold (#B08D62),
  * Warm Ivory (#F7F5F0), Pure White (#FFFFFF), Dark Brown (#30251F).
  */
-const FONT_SANS = "'Fira Sans', var(--font-body, ui-sans-serif), system-ui, sans-serif";
+const FONT_SANS = "'Inter', var(--font-body, ui-sans-serif), system-ui, sans-serif";
 const FONT_MONO = "'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 const FOCUS =

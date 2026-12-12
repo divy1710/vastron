@@ -36,9 +36,9 @@ import axios from 'axios';
  * Harmonized with AuthenticatedHomePage and YarnMasterPage:
  *  - Flat surfaces, hairline slate-800 borders
  *  - Single emerald accent (#34d399)
- *  - Fira Sans for readable UI copy, Fira Code for technical labels & metrics
+ *  - Inter for readable UI copy, Fira Code for technical labels & metrics
  */
-const FONT_SANS = "'Fira Sans', var(--font-body, ui-sans-serif), system-ui, sans-serif";
+const FONT_SANS = "'Inter', var(--font-body, ui-sans-serif), system-ui, sans-serif";
 const FONT_MONO = "'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 const FOCUS =

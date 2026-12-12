@@ -14,7 +14,7 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { useTheme } from '@/context/ThemeContext';
 import { useLanguage } from '@/context/LanguageContext';
 
-const FONT_SANS = "'Fira Sans', var(--font-body, ui-sans-serif), system-ui, sans-serif";
+const FONT_SANS = "'Inter', var(--font-body, ui-sans-serif), system-ui, sans-serif";
 
 const FOCUS =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950';

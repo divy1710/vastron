@@ -15,7 +15,7 @@ import { SalesPurchaseService } from '../services/sales-purchase.service';
 import type { Invoice } from '../types/sales-purchase.types';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
 
-const FONT_SANS = "'Fira Sans', var(--font-body, ui-sans-serif), system-ui, sans-serif";
+const FONT_SANS = "'Inter', var(--font-body, ui-sans-serif), system-ui, sans-serif";
 
 interface BillPdfViewerModalProps {
   isOpen: boolean;

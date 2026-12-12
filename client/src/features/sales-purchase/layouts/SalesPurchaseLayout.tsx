@@ -10,7 +10,7 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { useTheme } from '@/context/ThemeContext';
 import { useLanguage } from '@/context/LanguageContext';
 
-const FONT_SANS = "'Fira Sans', var(--font-body, ui-sans-serif), system-ui, sans-serif";
+const FONT_SANS = "'Inter', var(--font-body, ui-sans-serif), system-ui, sans-serif";
 
 export const SalesPurchaseLayout: React.FC = () => {
   const { actualTheme } = useTheme();

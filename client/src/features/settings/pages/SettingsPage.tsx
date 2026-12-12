@@ -32,7 +32,7 @@ import { BackupRestoreSection } from '../components/BackupRestoreSection';
 import { FactoryUserManagementSection } from '../components/FactoryUserManagementSection';
 import { GlobalFooter } from '@/components/common/GlobalFooter';
 
-const FONT_SANS = "'Fira Sans', var(--font-body, ui-sans-serif), system-ui, sans-serif";
+const FONT_SANS = "'Inter', var(--font-body, ui-sans-serif), system-ui, sans-serif";
 const FONT_MONO = "'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 const FOCUS =

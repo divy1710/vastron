@@ -32,7 +32,7 @@ import { MachineStatusDialog } from '../components/MachineStatusDialog';
 import { MachineLoadBeamDialog } from '../components/MachineLoadBeamDialog';
 import { MachineUnloadBeamDialog } from '../components/MachineUnloadBeamDialog';
 
-const FONT_SANS = "'Fira Sans', var(--font-body, ui-sans-serif), system-ui, sans-serif";
+const FONT_SANS = "'Inter', var(--font-body, ui-sans-serif), system-ui, sans-serif";
 const FONT_MONO = "'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 const FOCUS =

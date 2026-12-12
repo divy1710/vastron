@@ -483,7 +483,7 @@ export const ProductionSheetPage: React.FC = () => {
     }
   };
 
-  const FONT_SANS = "'Fira Sans', var(--font-body, ui-sans-serif), system-ui, sans-serif";
+  const FONT_SANS = "'Inter', var(--font-body, ui-sans-serif), system-ui, sans-serif";
   const FONT_MONO = "'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace";
   const FOCUS =
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950';

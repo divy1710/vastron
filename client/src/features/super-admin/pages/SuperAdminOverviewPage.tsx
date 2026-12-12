@@ -13,7 +13,7 @@ import { Link } from 'react-router-dom';
 import { useTheme } from '@/context/ThemeContext';
 import { useLanguage } from '@/context/LanguageContext';
 
-const FONT_SANS = "'Fira Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+const FONT_SANS = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
 
 export const SuperAdminOverviewPage: React.FC = () => {
   const { actualTheme } = useTheme();

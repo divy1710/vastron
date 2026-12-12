@@ -19,7 +19,7 @@ import {
 import { BRAND } from '@/config/branding';
 import { GlobalFooter } from '@/components/common/GlobalFooter';
 
-const FONT_SANS = "'Fira Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+const FONT_SANS = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
 
 export const SuperAdminLayout: React.FC = () => {
   const { user, logout } = useAuth();

@@ -19,7 +19,7 @@ import { TradePartyModal } from './TradePartyModal';
 import type { Invoice, TradeParty, InvoiceAttachment } from '../types/sales-purchase.types';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
 
-const FONT_SANS = "'Fira Sans', var(--font-body, ui-sans-serif), system-ui, sans-serif";
+const FONT_SANS = "'Inter', var(--font-body, ui-sans-serif), system-ui, sans-serif";
 
 interface BillRecordModalProps {
   isOpen: boolean;

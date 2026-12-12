@@ -30,9 +30,9 @@ import { useLanguage } from '@/context/LanguageContext';
  * Matches AuthenticatedHomePage.tsx:
  *  - Flat surfaces, hairline borders (border-slate-800)
  *  - Emerald accent (#34d399) instead of gradient blue
- *  - Fira Sans for UI copy, Fira Code for labels and technical data
+ *  - Inter for UI copy, Fira Code for labels and technical data
  */
-const FONT_SANS = "'Fira Sans', var(--font-body, ui-sans-serif), system-ui, sans-serif";
+const FONT_SANS = "'Inter', var(--font-body, ui-sans-serif), system-ui, sans-serif";
 const FONT_MONO = "'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 const FOCUS =

@@ -304,7 +304,7 @@ async function exportUnicodePdf({
     container.style.minHeight = '793px';
     container.style.background = '#ffffff';
     container.style.color = '#30251F';
-    container.style.fontFamily = "'Noto Sans Gujarati', 'Noto Sans Devanagari', 'Fira Sans', sans-serif";
+    container.style.fontFamily = "'Noto Sans Gujarati', 'Noto Sans Devanagari', 'Inter', sans-serif";
     container.style.padding = '28px 32px';
     container.style.boxSizing = 'border-box';
     container.style.display = 'flex';
