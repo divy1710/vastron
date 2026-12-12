@@ -18,6 +18,9 @@ import {
   CheckCircle2,
   Activity,
   ChevronRight,
+  Combine,
+  Truck,
+  ClipboardCheck,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -49,30 +52,30 @@ const MODULES: ModuleItem[] = [
     path: '/machines',
     title: 'Machine Management',
     subtitle: 'Airjet & Waterjet Looms',
-    desc: 'Loom operating RPM, PPI, status, fabric quality configuration, batch editing, and live beam mount tracking.',
+    desc: 'Loom RPM, PPI, live status, fabric quality assignment, bulk machine creation, batch editing, and beam mount tracking.',
     icon: Cpu,
     badge: 'Fleet Telemetry',
-    tags: ['Loom Status', 'RPM & PPI', 'Batch Edit'],
+    tags: ['Bulk Add', 'RPM & PPI', 'Batch Edit'],
   },
   {
     id: 'production-sheets',
     path: '/production-sheets',
     title: 'Daily Production Sheets',
     subtitle: 'Shift-Wise Output',
-    desc: 'Day and Night shift recording, automatic theoretical calculations, actual vs. target meters, and stoppage tracking.',
+    desc: 'Day and Night shift recording, automatic theoretical calculations, actual vs. target meters, card/table views, and multilingual exports.',
     icon: ClipboardList,
     badge: 'Shift Operations',
-    tags: ['Day / Night', 'Auto Calculations', 'PDF / Excel'],
+    tags: ['Day / Night', 'Card & Table', 'PDF / Excel'],
   },
   {
     id: 'analytics',
     path: '/analytics',
     title: 'Production Analytics & OEE',
     subtitle: 'Yield Intelligence',
-    desc: 'Volume trends, machine yield rankings, quality defect audits, operator efficiency, and comprehensive OEE metrics.',
+    desc: 'Volume trends, loom efficiency rankings & benchmark PDFs, auto-refreshing machine telemetry, quality audits, and OEE metrics.',
     icon: BarChart3,
     badge: 'Live Insights',
-    tags: ['OEE Metrics', 'Machine Ranking', 'Yield Trends'],
+    tags: ['OEE Metrics', 'Ranking PDF', 'Yield Trends'],
   },
   {
     id: 'payroll',
@@ -93,6 +96,16 @@ const MODULES: ModuleItem[] = [
     icon: RotateCw,
     badge: 'Twist Management',
     tags: ['Delivery Challans', 'TPM Breakdown', 'Roll Ledger'],
+  },
+  {
+    id: 'sizing',
+    path: '/sizing',
+    title: 'Sizing & Pipe Ledger',
+    subtitle: 'Beam Sizing Job-Work',
+    desc: 'Sizing party orders, empty pipe pickups, sized beam deliveries, live pipe movement ledger, and pending balance reports.',
+    icon: Combine,
+    badge: 'Sizing Orders',
+    tags: ['Pipe Tracking', 'Beam Delivery', 'Party Ledger'],
   },
   {
     id: 'yarn',
@@ -124,63 +137,83 @@ const MODULES: ModuleItem[] = [
     badge: 'Quality Standard',
     tags: ['Fabric Codes', 'Panno Width', 'Wastage %'],
   },
+  {
+    id: 'fabric-defect',
+    path: '/fabric-defect',
+    title: 'Fabric Defect (Mending / Folding)',
+    subtitle: 'Pipe-Wise Quality Inspection',
+    desc: 'Daily pipe inspection reports for Akali, Dhakli, Cheera, Bandpick, Satpick & Nilo Cut, restricted worker mode, and A4 PDF reports.',
+    icon: ClipboardCheck,
+    badge: 'Mending / Folding',
+    tags: ['Pipe Inspection', 'EN / GU / HI', 'Daily PDF'],
+  },
+  {
+    id: 'grey-delivery',
+    path: '/grey-delivery',
+    title: 'Grey Delivery (Soda)',
+    subtitle: 'Cloth Contracts & Dispatch',
+    desc: 'Grey cloth soda contracts, billing and delivery party management, challan tracking, and dispatch status monitoring.',
+    icon: Truck,
+    badge: 'Grey Dispatch',
+    tags: ['Soda Contracts', 'Challan Status', 'Broker Track'],
+  },
 ];
 
 const WORKFLOW_STEPS = [
   {
     step: '01',
     title: 'Yarn & TFO Twisting',
-    desc: 'Raw yarn lots delivered to twister parties with TPM specifications and tracked shrinkage.',
+    desc: 'Raw yarn lots delivered to twister parties with TPM specifications, roll tracking, and shrinkage reconciliation.',
     icon: RotateCw,
   },
   {
     step: '02',
-    title: 'Warping & Beams',
-    desc: 'Twisted yarn sized into warp beams with cut-marks and logged into godown inventory.',
-    icon: Disc,
+    title: 'Sizing & Beam Godown',
+    desc: 'Empty pipes issued for sizing orders, sized beams received into godown with cut-marks, and mounted onto looms.',
+    icon: Combine,
   },
   {
     step: '03',
     title: 'Airjet & Waterjet Looms',
-    desc: 'High-speed looms operating at calibrated RPM with synchronized warp and weft.',
+    desc: 'High-speed looms operating at calibrated RPM & PPI with synchronized warp beams and weft yarn.',
     icon: Cpu,
   },
   {
     step: '04',
-    title: 'Shift Production & OEE',
-    desc: 'Daily shift meters recorded, defect codes audited, and actual efficiency computed.',
-    icon: BarChart3,
+    title: 'Production, OEE & Folding',
+    desc: 'Shift meters captured, OEE rankings benchmarked, and pipe-by-pipe mending/folding defects audited.',
+    icon: ClipboardCheck,
   },
   {
     step: '05',
-    title: 'Worker Payroll & Slips',
-    desc: 'Machine-based Karigar wage formulas auto-calculated with Upad advances deducted.',
+    title: 'Payroll & Grey Soda',
+    desc: 'Karigar wages & Upad advances settled alongside grey cloth soda contracts and dispatch tracking.',
     icon: Users,
   },
 ];
 
 const STATS = [
-  { value: '08', label: 'Active Modules', sub: 'Loom · Payroll · TFO · Beam' },
+  { value: '11', label: 'Active Modules', sub: 'Loom · Sizing · Folding · Grey' },
   { value: 'Dual', label: 'Loom Support', sub: 'Airjet & Waterjet Industries' },
-  { value: '24 / 7', label: 'Shift Capture', sub: 'Day & Night Synchronized' },
-  { value: '< 1s', label: 'OEE Computation', sub: 'Theoretical vs Actual Yield' },
+  { value: '3 Langs', label: 'Multilingual UI', sub: 'English · ગુજરાતી · हिन्दी' },
+  { value: 'SHA-256', label: '13-Module Backup', sub: 'Full & Per-Module ZIP Restore' },
 ];
 
 const SECURITY_CARDS = [
   {
     icon: Factory,
     title: 'Multi-Factory Isolation',
-    desc: 'Dedicated database boundary per factory unit. Admins and supervisors access data for their assigned facility, with Super Admin governance.',
+    desc: 'Dedicated tenant boundary per factory unit on Neon PostgreSQL. Admins and staff access only their assigned facility, with Super Admin governance and per-factory backup/restore.',
   },
   {
     icon: Lock,
     title: 'Granular Role-Based Access',
-    desc: 'Privilege restrictions for Super Admin, Factory Admin, Shift Supervisor, and Entry Operator preventing unauthorized overrides.',
+    desc: 'Strict permissions for Super Admin, Factory Admin, Manager, Operator, Viewer, and restricted Mending/Folding Workers (who access only Daily Defect Entry).',
   },
   {
     icon: Clock,
-    title: 'Full Audit Trail',
-    desc: 'Every delivery challan, receipt edit, wage payment, and loom setting change is recorded with user identity, timestamp, and previous state.',
+    title: 'Audit Trail & Backups',
+    desc: 'Every challan, receipt edit, wage payment, and setting change is logged with user identity and timestamp, backed by SHA-256 verified ZIP exports.',
   },
 ];
 
@@ -274,18 +307,8 @@ export default function WelcomePage() {
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
               <div className="lg:col-span-7">
-                {/* Badge */}
-                <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${
-                  isLight
-                    ? 'border-[#D8C4B6] bg-[#F5EBE1] text-[#49372B]'
-                    : 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300'
-                }`}>
-                  <span className={`h-1.5 w-1.5 rounded-full animate-pulse ${isLight ? 'bg-[#B08D62]' : 'bg-emerald-400'}`} />
-                  <span style={{ fontFamily: FONT_MONO }}>Textile Manufacturing · Airjet & Waterjet Looms</span>
-                </div>
-
                 {/* Headline */}
-                <h1 className={`mt-5 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1] ${
+                <h1 className={`text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1] ${
                   isLight ? 'text-[#30251F]' : 'text-white'
                 }`}>
                   <span className={`block ${isLight ? 'text-[#49372B]' : 'text-emerald-400'}`}>{BRAND.name}</span>
