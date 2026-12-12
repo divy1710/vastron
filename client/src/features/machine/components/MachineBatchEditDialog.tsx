@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Loader2, Layers, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTheme } from '@/context/ThemeContext';
-import type { Machine, BatchUpdateMachineInput, BatchUpdateResult } from '../types/machine.types';
+import { MachineStatus, type Machine, type BatchUpdateMachineInput, type BatchUpdateResult } from '../types/machine.types';
 import { MachineService, type FabricOption } from '../services/machine.service';
 
 interface MachineBatchEditDialogProps {
@@ -26,12 +26,14 @@ export const MachineBatchEditDialog: React.FC<MachineBatchEditDialogProps> = ({
   const [updateFabric, setUpdateFabric] = useState(false);
   const [updateRpm, setUpdateRpm] = useState(false);
   const [updatePpi, setUpdatePpi] = useState(false);
+  const [updateStatus, setUpdateStatus] = useState(false);
   const [updateNotes, setUpdateNotes] = useState(false);
 
   // Field values
   const [fabricId, setFabricId] = useState('');
   const [rpm, setRpm] = useState<number | ''>(700);
   const [ppi, setPpi] = useState<number | ''>(68);
+  const [status, setStatus] = useState<MachineStatus>(MachineStatus.RUNNING);
   const [notes, setNotes] = useState('');
 
   // Dropdown options
@@ -69,10 +71,12 @@ export const MachineBatchEditDialog: React.FC<MachineBatchEditDialogProps> = ({
       setUpdateFabric(false);
       setUpdateRpm(false);
       setUpdatePpi(false);
+      setUpdateStatus(false);
       setUpdateNotes(false);
       setFabricId('');
       setRpm(700);
       setPpi(68);
+      setStatus(MachineStatus.RUNNING);
       setNotes('');
       setError(null);
     }
@@ -84,7 +88,7 @@ export const MachineBatchEditDialog: React.FC<MachineBatchEditDialogProps> = ({
     e.preventDefault();
     setError(null);
 
-    if (!updateFabric && !updateRpm && !updatePpi && !updateNotes) {
+    if (!updateFabric && !updateRpm && !updatePpi && !updateStatus && !updateNotes) {
       setError('Please select at least one field to batch update.');
       return;
     }
@@ -110,6 +114,7 @@ export const MachineBatchEditDialog: React.FC<MachineBatchEditDialogProps> = ({
     if (updateFabric) payload.updates.fabricId = fabricId;
     if (updateRpm && typeof rpm === 'number') payload.updates.rpm = rpm;
     if (updatePpi && typeof ppi === 'number') payload.updates.ppi = ppi;
+    if (updateStatus) payload.updates.status = status;
     if (updateNotes) payload.updates.notes = notes.trim() || undefined;
 
     setSubmitting(true);
@@ -355,6 +360,54 @@ export const MachineBatchEditDialog: React.FC<MachineBatchEditDialogProps> = ({
                   }`}
                   required={updatePpi}
                 />
+              </div>
+            )}
+          </div>
+
+          {/* 4. Update Machine Status */}
+          <div
+            className={`p-3.5 rounded-xl border transition ${
+              updateStatus
+                ? isLight
+                  ? 'bg-white border-[#B08D62] ring-1 ring-[#B08D62]/30 shadow-xs'
+                  : 'bg-slate-800/80 border-teal-500/40'
+                : isLight
+                  ? 'bg-[#FAF8F5] border-[#E6E0D8]'
+                  : 'bg-slate-950/40 border-slate-800/80'
+            }`}
+          >
+            <label className="flex items-center gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={updateStatus}
+                onChange={(e) => setUpdateStatus(e.target.checked)}
+                className={`w-4 h-4 rounded cursor-pointer ${
+                  isLight
+                    ? 'border-[#D8CEC3] bg-[#FAF8F5] text-[#49372B] focus:ring-[#B08D62]/20'
+                    : 'border-slate-700 bg-slate-800 text-teal-500 focus:ring-teal-500/20'
+                }`}
+              />
+              <span className={`text-xs font-bold ${isLight ? 'text-[#30251F]' : 'text-slate-200'}`}>
+                Update Machine Status
+              </span>
+            </label>
+
+            {updateStatus && (
+              <div className="mt-3 pl-6">
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as MachineStatus)}
+                  className={`w-full px-3 py-2 rounded-xl border text-xs font-medium focus:outline-none transition ${
+                    isLight
+                      ? 'bg-[#FAF8F5] border-[#D8CEC3] text-[#30251F] focus:border-[#B08D62] focus:ring-1 focus:ring-[#B08D62]'
+                      : 'bg-slate-800 border-slate-700 text-slate-100 focus:border-teal-500'
+                  }`}
+                  required={updateStatus}
+                >
+                  <option value={MachineStatus.RUNNING}>Running</option>
+                  <option value={MachineStatus.STOPPED}>Stopped</option>
+                  <option value={MachineStatus.MAINTENANCE}>Maintenance</option>
+                </select>
               </div>
             )}
           </div>

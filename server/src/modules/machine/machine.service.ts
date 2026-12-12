@@ -468,6 +468,7 @@ export class MachineService {
             ...(validFabricId && { fabricId: validFabricId }),
             ...(updates.rpm !== undefined && { rpm: updates.rpm }),
             ...(updates.ppi !== undefined && { ppi: updates.ppi }),
+            ...(updates.status !== undefined && { status: updates.status }),
             ...(updates.notes !== undefined && { notes: updates.notes.trim() || null }),
             updatedBy: actor.id,
           },

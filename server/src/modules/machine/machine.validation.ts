@@ -124,6 +124,11 @@ export const batchUpdateMachineSchema = z
           .positive('PPI must be greater than zero')
           .max(500, 'PPI cannot exceed 500')
           .optional(),
+        status: z
+          .nativeEnum(MachineStatus, {
+            errorMap: () => ({ message: 'Status must be RUNNING, STOPPED, or MAINTENANCE' }),
+          })
+          .optional(),
         notes: z
           .string()
           .trim()
@@ -135,6 +140,7 @@ export const batchUpdateMachineSchema = z
           data.fabricId !== undefined ||
           data.rpm !== undefined ||
           data.ppi !== undefined ||
+          data.status !== undefined ||
           data.notes !== undefined,
         {
           message: 'At least one field to update must be provided in updates',

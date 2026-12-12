@@ -93,6 +93,7 @@ export interface BatchUpdateMachineInput {
     fabricId?: string;
     rpm?: number;
     ppi?: number;
+    status?: MachineStatus;
     notes?: string;
   };
 }
