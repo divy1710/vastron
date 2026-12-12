@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  Scale,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -27,6 +28,7 @@ import { FabricTable } from '../components/FabricTable';
 import { FabricFormDialog } from '../components/FabricFormDialog';
 import { FabricDetailDialog } from '../components/FabricDetailDialog';
 import { FabricStatusDialog } from '../components/FabricStatusDialog';
+import { FabricYarnRequirementPanel } from '../components/FabricYarnRequirementPanel';
 import { useTheme } from '@/context/ThemeContext';
 import { useLanguage } from '@/context/LanguageContext';
 import axios from 'axios';
@@ -74,6 +76,7 @@ export const FabricMasterPage: React.FC = () => {
   const [activeSearch, setActiveSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [currentPage, setCurrentPage] = useState(1);
+  const [activeTab, setActiveTab] = useState<'qualities' | 'yarn-requirement'>('qualities');
 
   // ── Modal State ─────────────────────────────────────────────────────────────
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -322,6 +325,50 @@ export const FabricMasterPage: React.FC = () => {
           </div>
         </section>
 
+        {/* ── Feature Tabs ── */}
+        <div
+          className={`my-5 inline-flex w-full sm:w-auto rounded-lg border p-1 gap-1 ${
+            isLight ? 'border-[#E6E0D8] bg-[#FAF8F5]' : 'border-slate-800 bg-slate-900/60'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setActiveTab('qualities')}
+            className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === 'qualities'
+                ? isLight
+                  ? 'bg-[#49372B] text-white shadow-xs'
+                  : 'bg-emerald-400 text-slate-950'
+                : isLight
+                ? 'text-[#6B5B52] hover:text-[#30251F]'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Shirt size={14} />
+            <span>Fabric Qualities</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('yarn-requirement')}
+            className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === 'yarn-requirement'
+                ? isLight
+                  ? 'bg-[#49372B] text-white shadow-xs'
+                  : 'bg-emerald-400 text-slate-950'
+                : isLight
+                ? 'text-[#6B5B52] hover:text-[#30251F]'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Scale size={14} />
+            <span>Yarn Requirement</span>
+          </button>
+        </div>
+
+        {activeTab === 'yarn-requirement' ? (
+          <FabricYarnRequirementPanel />
+        ) : (
+          <>
         {/* ── Summary Counters Strip (Swiss Style) ── */}
         <div className="my-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div
@@ -672,6 +719,8 @@ export const FabricMasterPage: React.FC = () => {
               </div>
             </div>
           </div>
+        )}
+          </>
         )}
       </main>
 
