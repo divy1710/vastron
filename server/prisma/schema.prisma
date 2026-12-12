@@ -309,6 +309,7 @@ model Factory {
   greySodas                GreySoda[]
   auditLogs                AuditLog[]
   fabricDefectReports      DailyFabricDefectReport[]
+  fabricCostings           FabricCosting[]
 
   @@index([isActive])
   @@map("factories")
@@ -388,9 +389,11 @@ model Yarn {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  warpFabrics Fabric[] @relation("WarpYarn")
-  weftFabrics Fabric[] @relation("WeftYarn")
-  beams       Beam[]
+  warpFabrics      Fabric[]        @relation("WarpYarn")
+  weftFabrics      Fabric[]        @relation("WeftYarn")
+  beams            Beam[]
+  warpCostings     FabricCosting[] @relation("WarpCostingYarn")
+  weftCostings     FabricCosting[] @relation("WeftCostingYarn")
 
   @@unique([factoryId, normalizedName, denier, yarnType], map: "uniq_factory_yarn_spec")
   @@index([factoryId, isActive])
@@ -427,6 +430,7 @@ model Fabric {
   beams             Beam[]
   machines          Machine[]
   productionEntries ProductionEntry[]
+  fabricCostings    FabricCosting[]
 
   @@unique([factoryId, normalizedCode], map: "uniq_factory_fabric_code")
   @@unique([factoryId, normalizedName], map: "uniq_factory_fabric_name")
@@ -1403,4 +1407,50 @@ model DailyFabricDefectEntry {
   @@index([factoryId, machineId])
   @@index([factoryId, machineNumber])
   @@map("daily_fabric_defect_entries")
+}
+
+// ============================================================================
+// FABRIC COSTING CALCULATOR MODULE
+// ============================================================================
+
+model FabricCosting {
+  id                   String   @id @default(cuid())
+  factoryId            String
+  factory              Factory  @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  fabricId             String
+  fabric               Fabric   @relation(fields: [fabricId], references: [id])
+  fabricNameSnapshot   String
+  fabricCodeSnapshot   String
+  warpYarnId           String
+  warpYarn             Yarn     @relation("WarpCostingYarn", fields: [warpYarnId], references: [id])
+  warpYarnNameSnapshot String
+  weftYarnId           String
+  weftYarn             Yarn     @relation("WeftCostingYarn", fields: [weftYarnId], references: [id])
+  weftYarnNameSnapshot String
+  warpDenier           Decimal  @db.Decimal(12, 4)
+  weftDenier           Decimal  @db.Decimal(12, 4)
+  warpRate             Decimal  @db.Decimal(14, 4)
+  weftRate             Decimal  @db.Decimal(14, 4)
+  warpShortagePercent  Decimal  @db.Decimal(6, 2)
+  weftWastagePercent   Decimal  @db.Decimal(6, 2)
+  ends                 Int
+  panno                Decimal  @db.Decimal(10, 4)
+  pick                 Decimal  @db.Decimal(10, 4)
+  calculationLength    Decimal  @db.Decimal(12, 2)
+  warpKg               Decimal  @db.Decimal(14, 4)
+  weftKg               Decimal  @db.Decimal(14, 4)
+  warpCost             Decimal  @db.Decimal(14, 2)
+  weftCost             Decimal  @db.Decimal(14, 2)
+  totalYarnKg          Decimal  @db.Decimal(14, 4)
+  totalYarnCost        Decimal  @db.Decimal(14, 2)
+  costPerMeter         Decimal  @db.Decimal(14, 4)
+  notes                String?
+  createdBy            String
+  createdByName        String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([factoryId, createdAt(sort: Desc)])
+  @@index([factoryId, fabricId])
+  @@map("fabric_costings")
 }

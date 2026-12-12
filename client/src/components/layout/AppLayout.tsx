@@ -23,6 +23,7 @@ import {
   FileText,
   ClipboardCheck,
   FilePlus2,
+  Calculator,
   Sun,
   Moon,
   type LucideIcon,
@@ -100,6 +101,7 @@ export const AppLayout = () => {
       items: [
         { key: 'yarn', path: '/yarn', label: t('nav.yarnMaster'), desc: t('nav.yarnMasterDesc'), icon: Layers },
         { key: 'fabric', path: '/fabrics', label: t('nav.fabricMaster'), desc: t('nav.fabricMasterDesc'), icon: Shirt },
+        { key: 'fabric', path: '/fabric-costing', label: 'Fabric Costing', desc: 'Warp & weft yarn costing calculator', icon: Calculator },
         { key: 'beams', path: '/beams', label: t('nav.beamMaster'), desc: t('nav.beamMasterDesc'), icon: Disc },
         { key: 'machines', path: '/machines', label: t('nav.machineFleet'), desc: t('nav.machineFleetDesc'), icon: Cpu },
       ],

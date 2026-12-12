@@ -16,6 +16,7 @@ import type { ModuleKey } from '@/types/modules';
 import { FabricDefectListPage } from '@/features/fabric-defect/pages/FabricDefectListPage';
 import { FabricDefectFormPage } from '@/features/fabric-defect/pages/FabricDefectFormPage';
 import { FabricDefectDetailPage } from '@/features/fabric-defect/pages/FabricDefectDetailPage';
+import { FabricCostingPage } from '@/features/fabric-costing/pages/FabricCostingPage';
 
 import { ProductionSheetPage } from '@/features/production/pages/ProductionSheetPage';
 import { ProductionAnalysisPage } from '@/features/analytics/pages/ProductionAnalysisPage';
@@ -148,6 +149,14 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute requiredModule="fabric">
             <FabricMasterPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/fabric-costing',
+        element: (
+          <ProtectedRoute requiredModule="fabric">
+            <FabricCostingPage />
           </ProtectedRoute>
         ),
       },
