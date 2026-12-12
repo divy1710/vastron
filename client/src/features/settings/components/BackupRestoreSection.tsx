@@ -24,6 +24,10 @@ import {
   CheckSquare,
   Square,
   SlidersHorizontal,
+  Combine,
+  Receipt,
+  Truck,
+  ClipboardCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -42,11 +46,19 @@ const MODULE_ICONS: Record<BackupModuleKey, React.ComponentType<{ size?: number;
   beam: Disc,
   payroll: Users,
   tfo: RotateCw,
+  sizing: Combine,
+  sales_purchase: Receipt,
+  grey_delivery: Truck,
+  fabric_defect: ClipboardCheck,
   users: Lock,
   factory: Factory,
 };
 
-export const BackupRestoreSection: React.FC = () => {
+interface BackupRestoreSectionProps {
+  targetFactoryId?: string;
+}
+
+export const BackupRestoreSection: React.FC<BackupRestoreSectionProps> = ({ targetFactoryId }) => {
   const { theme } = useTheme();
   const isLight = theme === 'light';
 
@@ -98,7 +110,7 @@ export const BackupRestoreSection: React.FC = () => {
         modulesToExport = selectedExportModules;
       }
 
-      const filename = await backupClientService.downloadBackup(modulesToExport);
+      const filename = await backupClientService.downloadBackup(modulesToExport, targetFactoryId);
       setLastExportedFile(filename);
       toast.success(`Backup archive created and downloaded: ${filename}`);
     } catch (err: any) {
@@ -140,7 +152,7 @@ export const BackupRestoreSection: React.FC = () => {
     setValidating(true);
 
     try {
-      const result = await backupClientService.validateBackup(file);
+      const result = await backupClientService.validateBackup(file, targetFactoryId);
       setValidationResult(result);
       if (result.valid) {
         const avail = result.availableModules || [];
@@ -195,10 +207,11 @@ export const BackupRestoreSection: React.FC = () => {
           selectedFile,
           confirmationPhrase,
           modulesToApply,
+          targetFactoryId,
         );
         toast.success('Company dataset updated successfully from backup.');
       } else {
-        summary = await backupClientService.restoreMerge(selectedFile, modulesToApply);
+        summary = await backupClientService.restoreMerge(selectedFile, modulesToApply, targetFactoryId);
         toast.success('Dataset merged successfully without overwriting.');
       }
       setRestoreSummary(summary);

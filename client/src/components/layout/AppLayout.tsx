@@ -23,6 +23,8 @@ import {
   FileText,
   ClipboardCheck,
   FilePlus2,
+  Sun,
+  Moon,
   type LucideIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -55,9 +57,10 @@ interface NavGroup {
 
 export const AppLayout = () => {
   const { user, logout } = useAuth();
-  const { actualTheme } = useTheme();
+  const { actualTheme, setTheme } = useTheme();
   const { t } = useLanguage();
   const isLight = actualTheme === 'light';
+  const toggleTheme = () => setTheme(isLight ? 'dark' : 'light');
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -212,23 +215,47 @@ export const AppLayout = () => {
   const renderSidebarContent = (isMobile = false) => (
     <>
       <div className="p-4 space-y-6">
-        {/* Mobile Header with close button */}
+        {/* Mobile Header with Theme Toggle + Close button */}
         {isMobile && (
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div className={`flex items-center justify-between pb-3 border-b ${isLight ? 'border-[#E6E0D8]' : 'border-slate-800'}`}>
             <div className="flex items-center gap-2">
-              <span className="grid h-7 w-7 place-items-center rounded bg-emerald-400 text-slate-950 font-bold">
+              <span className={`grid h-7 w-7 place-items-center rounded font-bold ${
+                isLight ? 'bg-[#49372B] text-white' : 'bg-emerald-400 text-slate-950'
+              }`}>
                 <Factory size={15} />
               </span>
-              <span className="text-xs font-bold font-mono tracking-wide text-white">{BRAND.name}</span>
+              <span className={`text-xs font-bold font-mono tracking-wide ${isLight ? 'text-[#30251F]' : 'text-white'}`}>
+                {BRAND.name}
+              </span>
             </div>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(false)}
-              className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800"
-              aria-label="Close menu"
-            >
-              <X size={18} />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                  isLight
+                    ? 'border-[#E6E0D8] bg-[#FAF8F5] text-[#49372B] hover:bg-[#F2EFEB]'
+                    : 'border-slate-800 bg-slate-900 text-slate-200 hover:bg-slate-800'
+                }`}
+                aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
+                title={isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+              >
+                {isLight ? <Moon size={14} /> : <Sun size={14} className="text-amber-400" />}
+                <span>{isLight ? 'Dark' : 'Light'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`p-1.5 rounded-lg transition-colors ${
+                  isLight
+                    ? 'text-[#6B5B52] hover:text-[#30251F] hover:bg-[#F2EFEB]'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                }`}
+                aria-label="Close menu"
+              >
+                <X size={18} />
+              </button>
+            </div>
           </div>
         )}
 
@@ -464,8 +491,23 @@ export const AppLayout = () => {
             </Link>
           </div>
 
-          {/* Right: User Role Badge + Sign Out Option */}
+          {/* Right: Desktop Theme Toggle + User Role Badge + Sign Out Option */}
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className={`hidden md:inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold transition-colors ${
+                isLight
+                  ? 'border-[#E6E0D8] bg-[#FAF8F5] text-[#49372B] hover:bg-[#F2EFEB]'
+                  : 'border-slate-700 bg-slate-900/60 text-slate-200 hover:bg-slate-800 hover:text-white'
+              } ${FOCUS}`}
+              aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
+              title={isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+            >
+              {isLight ? <Moon size={14} /> : <Sun size={14} className="text-amber-400" />}
+              <span>{isLight ? 'Dark' : 'Light'}</span>
+            </button>
+
             <span className={`hidden sm:inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium border ${
               isLight
                 ? 'border-[#B08D62]/40 bg-[#B08D62]/10 text-[#49372B]'

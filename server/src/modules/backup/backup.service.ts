@@ -23,6 +23,10 @@ export const ALL_BACKUP_MODULES: BackupModuleId[] = [
   'production',
   'payroll',
   'tfo',
+  'sizing',
+  'sales_purchase',
+  'grey_delivery',
+  'fabric_defect',
   'users',
   'factory',
 ];
@@ -51,6 +55,20 @@ const ALLOWED_ENTRIES = new Set([
   'data/tfo_receipts.json',
   'data/tfo_empty_rolls.json',
   'data/tfo_audits.json',
+  // Sizing Module
+  'data/sizing_parties.json',
+  'data/sizing_orders.json',
+  'data/sizing_pipe_pickups.json',
+  'data/sizing_deliveries.json',
+  'data/sizing_pipe_movements.json',
+  // Sales & Purchase Module
+  'data/trade_parties.json',
+  'data/invoices.json',
+  'data/payments.json',
+  // Grey Delivery Module
+  'data/grey_sodas.json',
+  // Fabric Defect (Mending / Folding) Module
+  'data/fabric_defect_reports.json',
 ]);
 
 function withLegacyId<T extends { id: string }>(row: T): T & { _id: string } {
@@ -143,6 +161,16 @@ export class BackupService {
       tfoReceipts,
       tfoEmptyRolls,
       tfoAudits,
+      sizingParties,
+      sizingOrders,
+      sizingPipePickups,
+      sizingDeliveries,
+      sizingPipeMovements,
+      tradeParties,
+      invoices,
+      payments,
+      greySodas,
+      fabricDefectReports,
     ] = await Promise.all([
       hasModule('factory') ? prisma.factory.findUnique({ where: { id: factoryId } }) : Promise.resolve(null),
       hasModule('users') ? prisma.user.findMany({ where: { factoryId } }) : Promise.resolve([]),
@@ -171,6 +199,22 @@ export class BackupService {
         : Promise.resolve([]),
       hasModule('tfo') ? prisma.tFOEmptyRollTransaction.findMany({ where: { factoryId } }) : Promise.resolve([]),
       hasModule('tfo') ? prisma.tFOAuditLog.findMany({ where: { factoryId } }) : Promise.resolve([]),
+      hasModule('sizing') ? prisma.sizingParty.findMany({ where: { factoryId } }) : Promise.resolve([]),
+      hasModule('sizing') ? prisma.sizingOrder.findMany({ where: { factoryId } }) : Promise.resolve([]),
+      hasModule('sizing') ? prisma.sizingPipePickup.findMany({ where: { factoryId } }) : Promise.resolve([]),
+      hasModule('sizing') ? prisma.sizingDelivery.findMany({ where: { factoryId } }) : Promise.resolve([]),
+      hasModule('sizing') ? prisma.pipeMovementLedger.findMany({ where: { factoryId } }) : Promise.resolve([]),
+      hasModule('sales_purchase') ? prisma.tradeParty.findMany({ where: { factoryId } }) : Promise.resolve([]),
+      hasModule('sales_purchase')
+        ? prisma.invoice.findMany({ where: { factoryId }, include: { items: true, attachments: true } })
+        : Promise.resolve([]),
+      hasModule('sales_purchase')
+        ? prisma.payment.findMany({ where: { factoryId }, include: { proofAttachments: true } })
+        : Promise.resolve([]),
+      hasModule('grey_delivery') ? prisma.greySoda.findMany({ where: { factoryId } }) : Promise.resolve([]),
+      hasModule('fabric_defect')
+        ? prisma.dailyFabricDefectReport.findMany({ where: { factoryId }, include: { entries: true } })
+        : Promise.resolve([]),
     ]);
 
     const users = (rawUsers || []).map((u) => ({
@@ -178,8 +222,10 @@ export class BackupService {
       id: u.id,
       name: u.name,
       email: u.email,
+      phone: u.phone,
       role: u.role,
       factoryId: u.factoryId,
+      modulePermissions: u.modulePermissions,
       preferences: u.preferences,
       isActive: u.isActive,
       passwordHash: u.passwordHash,
@@ -355,6 +401,92 @@ export class BackupService {
       );
     }
 
+    if (hasModule('sizing')) {
+      fileEntries.push(
+        {
+          file: 'data/sizing_parties.json',
+          name: 'Sizing Parties',
+          module: 'sizing',
+          json: JSON.stringify(sizingParties.map(withLegacyId), null, 2),
+          count: sizingParties.length,
+        },
+        {
+          file: 'data/sizing_orders.json',
+          name: 'Sizing Orders',
+          module: 'sizing',
+          json: JSON.stringify(sizingOrders.map(withLegacyId), null, 2),
+          count: sizingOrders.length,
+        },
+        {
+          file: 'data/sizing_pipe_pickups.json',
+          name: 'Sizing Pipe Pickups',
+          module: 'sizing',
+          json: JSON.stringify(sizingPipePickups.map(withLegacyId), null, 2),
+          count: sizingPipePickups.length,
+        },
+        {
+          file: 'data/sizing_deliveries.json',
+          name: 'Sizing Beam Deliveries',
+          module: 'sizing',
+          json: JSON.stringify(sizingDeliveries.map(withLegacyId), null, 2),
+          count: sizingDeliveries.length,
+        },
+        {
+          file: 'data/sizing_pipe_movements.json',
+          name: 'Sizing Pipe Movement Ledger',
+          module: 'sizing',
+          json: JSON.stringify(sizingPipeMovements.map(withLegacyId), null, 2),
+          count: sizingPipeMovements.length,
+        },
+      );
+    }
+
+    if (hasModule('sales_purchase')) {
+      fileEntries.push(
+        {
+          file: 'data/trade_parties.json',
+          name: 'Trade Parties (Buyers & Suppliers)',
+          module: 'sales_purchase',
+          json: JSON.stringify(tradeParties.map(withLegacyId), null, 2),
+          count: tradeParties.length,
+        },
+        {
+          file: 'data/invoices.json',
+          name: 'Sales & Purchase Invoices',
+          module: 'sales_purchase',
+          json: JSON.stringify(invoices.map(withLegacyId), null, 2),
+          count: invoices.length,
+        },
+        {
+          file: 'data/payments.json',
+          name: 'Invoice Payments & Proofs',
+          module: 'sales_purchase',
+          json: JSON.stringify(payments.map(withLegacyId), null, 2),
+          count: payments.length,
+        },
+      );
+    }
+
+    if (hasModule('grey_delivery')) {
+      fileEntries.push({
+        file: 'data/grey_sodas.json',
+        name: 'Grey Delivery Soda Contracts',
+        module: 'grey_delivery',
+        json: JSON.stringify(greySodas.map(withLegacyId), null, 2),
+        count: greySodas.length,
+      });
+    }
+
+    if (hasModule('fabric_defect')) {
+      fileEntries.push({
+        file: 'data/fabric_defect_reports.json',
+        name: 'Fabric Defect (Mending / Folding) Reports',
+        module: 'fabric_defect',
+        json: JSON.stringify(fabricDefectReports.map(withLegacyId), null, 2),
+        count: fabricDefectReports.length,
+      });
+    }
+
     const checksums: Record<string, string> = {};
     const collections: CollectionInventoryItem[] = [];
 
@@ -425,6 +557,12 @@ export class BackupService {
     if (file === 'data/machines.json') return 'machine';
     if (file === 'data/production_sheets.json') return 'production';
     if (file.startsWith('data/tfo')) return 'tfo';
+    if (file.startsWith('data/sizing')) return 'sizing';
+    if (file === 'data/trade_parties.json' || file === 'data/invoices.json' || file === 'data/payments.json') {
+      return 'sales_purchase';
+    }
+    if (file === 'data/grey_sodas.json') return 'grey_delivery';
+    if (file === 'data/fabric_defect_reports.json') return 'fabric_defect';
     return 'payroll';
   }
 
@@ -530,6 +668,16 @@ export class BackupService {
       'data/tfo_receipts.json': 'tfoReceipts',
       'data/tfo_empty_rolls.json': 'tfoEmptyRolls',
       'data/tfo_audits.json': 'tfoAudits',
+      'data/sizing_parties.json': 'sizingParties',
+      'data/sizing_orders.json': 'sizingOrders',
+      'data/sizing_pipe_pickups.json': 'sizingPipePickups',
+      'data/sizing_deliveries.json': 'sizingDeliveries',
+      'data/sizing_pipe_movements.json': 'sizingPipeMovements',
+      'data/trade_parties.json': 'tradeParties',
+      'data/invoices.json': 'invoices',
+      'data/payments.json': 'payments',
+      'data/grey_sodas.json': 'greySodas',
+      'data/fabric_defect_reports.json': 'fabricDefectReports',
     };
 
     let totalRecords = 0;
@@ -604,9 +752,11 @@ export class BackupService {
       ...stripIdFields(u),
       name: String(u.name || ''),
       email: String(u.email).toLowerCase(),
+      phone: u.phone ? String(u.phone) : '',
       passwordHash: String(u.passwordHash || ''),
       role: u.role || 'VIEWER',
       factoryId,
+      modulePermissions: u.modulePermissions ?? {},
       preferences: u.preferences ?? undefined,
       isActive: u.isActive ?? true,
       lastLoginAt: toOptDate(u.lastLoginAt),
@@ -1035,6 +1185,362 @@ export class BackupService {
     };
   }
 
+  private mapSizingPartyCreate(p: any, factoryId: string, actorUserId: string) {
+    return {
+      ...stripIdFields(p),
+      factoryId,
+      name: String(p.name || ''),
+      gstNumber: p.gstNumber ?? null,
+      contactPerson: p.contactPerson ?? null,
+      mobileNumber: p.mobileNumber ?? null,
+      address: p.address ?? null,
+      notes: p.notes ?? null,
+      isActive: p.isActive ?? true,
+      createdBy: p.createdBy ? String(p.createdBy) : actorUserId,
+      updatedBy: p.updatedBy ? String(p.updatedBy) : actorUserId,
+      createdAt: toDate(p.createdAt),
+    };
+  }
+
+  private mapSizingOrderCreate(o: any, factoryId: string, actorUserId: string) {
+    return {
+      ...stripIdFields(o),
+      factoryId,
+      orderNumber: String(o.orderNumber || ''),
+      orderDate: toDate(o.orderDate),
+      partyId: String(o.partyId),
+      partyNameSnapshot: String(o.partyNameSnapshot || ''),
+      gstNumber: o.gstNumber ?? null,
+      itemName: String(o.itemName || ''),
+      pipeSize: String(o.pipeSize || ''),
+      ends: Number(o.ends ?? 0),
+      width: String(o.width || ''),
+      numberOfBeams: Number(o.numberOfBeams ?? 0),
+      lengthMeters: toNum(o.lengthMeters),
+      rate: toNum(o.rate),
+      remarks: o.remarks ?? null,
+      originalMessage: o.originalMessage ?? null,
+      status: o.status || 'PENDING_PICKUP',
+      totalPipesOrdered: Number(o.totalPipesOrdered ?? 0),
+      totalPipesIssued: Number(o.totalPipesIssued ?? 0),
+      totalPipesReturned: Number(o.totalPipesReturned ?? 0),
+      totalBeamsDelivered: Number(o.totalBeamsDelivered ?? 0),
+      totalLengthDelivered: toNum(o.totalLengthDelivered),
+      createdBy: o.createdBy ? String(o.createdBy) : actorUserId,
+      updatedBy: o.updatedBy ? String(o.updatedBy) : actorUserId,
+      createdAt: toDate(o.createdAt),
+    };
+  }
+
+  private mapSizingPipePickupCreate(pk: any, factoryId: string, actorUserId: string) {
+    return {
+      ...stripIdFields(pk),
+      factoryId,
+      orderId: String(pk.orderId),
+      orderNumber: String(pk.orderNumber || ''),
+      partyId: String(pk.partyId),
+      partyName: String(pk.partyName || ''),
+      pickupDate: toDate(pk.pickupDate),
+      challanNumber: String(pk.challanNumber || ''),
+      tempoNumber: String(pk.tempoNumber || ''),
+      pipeNumbers: Array.isArray(pk.pipeNumbers) ? pk.pipeNumbers.map(String) : [],
+      numberOfPipes: Number(pk.numberOfPipes ?? 0),
+      remarks: pk.remarks ?? null,
+      createdBy: pk.createdBy ? String(pk.createdBy) : actorUserId,
+      updatedBy: pk.updatedBy ? String(pk.updatedBy) : actorUserId,
+      createdAt: toDate(pk.createdAt),
+    };
+  }
+
+  private mapSizingDeliveryCreate(d: any, factoryId: string, actorUserId: string) {
+    return {
+      ...stripIdFields(d),
+      factoryId,
+      orderId: String(d.orderId),
+      orderNumber: String(d.orderNumber || ''),
+      partyId: String(d.partyId),
+      partyName: String(d.partyName || ''),
+      deliveryDate: toDate(d.deliveryDate),
+      deliveryChallanNumber: String(d.deliveryChallanNumber || ''),
+      tempoNumber: String(d.tempoNumber || ''),
+      numberOfBeamsDelivered: Number(d.numberOfBeamsDelivered ?? 0),
+      pipeNumbersReturned: Array.isArray(d.pipeNumbersReturned) ? d.pipeNumbersReturned.map(String) : [],
+      lengthReceivedMeters: toNum(d.lengthReceivedMeters),
+      remarks: d.remarks ?? null,
+      attachmentUrl: d.attachmentUrl ?? null,
+      attachmentPublicId: d.attachmentPublicId ?? null,
+      createdBy: d.createdBy ? String(d.createdBy) : actorUserId,
+      updatedBy: d.updatedBy ? String(d.updatedBy) : actorUserId,
+      createdAt: toDate(d.createdAt),
+    };
+  }
+
+  private mapPipeMovementCreate(m: any, factoryId: string, actorUserId: string) {
+    return {
+      ...stripIdFields(m),
+      factoryId,
+      pipeNumber: String(m.pipeNumber || ''),
+      orderId: String(m.orderId),
+      orderNumber: String(m.orderNumber || ''),
+      partyId: String(m.partyId),
+      partyName: String(m.partyName || ''),
+      movementType: m.movementType,
+      movementDate: toDate(m.movementDate),
+      challanNumber: String(m.challanNumber || ''),
+      tempoNumber: m.tempoNumber ?? null,
+      referenceType: m.referenceType,
+      referenceId: String(m.referenceId || ''),
+      notes: m.notes ?? null,
+      createdBy: m.createdBy ? String(m.createdBy) : actorUserId,
+      createdAt: toDate(m.createdAt),
+    };
+  }
+
+  private mapTradePartyCreate(tp: any, factoryId: string, actorUserId: string) {
+    return {
+      ...stripIdFields(tp),
+      factoryId,
+      name: String(tp.name || ''),
+      partyType: tp.partyType || 'BOTH',
+      gstin: String(tp.gstin ?? ''),
+      panNumber: String(tp.panNumber ?? ''),
+      contactPerson: String(tp.contactPerson ?? ''),
+      phone: String(tp.phone ?? ''),
+      email: String(tp.email ?? ''),
+      address: String(tp.address ?? ''),
+      city: String(tp.city ?? ''),
+      state: String(tp.state ?? 'Gujarat'),
+      placeOfSupply: String(tp.placeOfSupply ?? '24-Gujarat'),
+      pincode: String(tp.pincode ?? ''),
+      defaultPurchaseDueDays: Number(tp.defaultPurchaseDueDays ?? 19),
+      defaultSalesDueDays: Number(tp.defaultSalesDueDays ?? 45),
+      interestRate: toNum(tp.interestRate),
+      openingBalance: toNum(tp.openingBalance),
+      openingBalanceType: tp.openingBalanceType || 'CREDIT',
+      notes: String(tp.notes ?? ''),
+      isActive: tp.isActive ?? true,
+      createdBy: tp.createdBy ? String(tp.createdBy) : actorUserId,
+      updatedBy: tp.updatedBy ? String(tp.updatedBy) : actorUserId,
+      createdAt: toDate(tp.createdAt),
+    };
+  }
+
+  private mapInvoiceCreate(inv: any, factoryId: string, actorUserId: string) {
+    const items = Array.isArray(inv.items) ? inv.items : [];
+    const attachments = Array.isArray(inv.attachments) ? inv.attachments : [];
+    return {
+      ...stripIdFields(inv),
+      factoryId,
+      invoiceType: inv.invoiceType,
+      invoiceNumber: String(inv.invoiceNumber || ''),
+      invoiceDate: toDate(inv.invoiceDate),
+      partyId: inv.partyId ? String(inv.partyId) : null,
+      partyName: String(inv.partyName || ''),
+      partyGstin: String(inv.partyGstin ?? ''),
+      partyAddress: String(inv.partyAddress ?? ''),
+      placeOfSupply: String(inv.placeOfSupply ?? '24-Gujarat'),
+      dueDays: Number(inv.dueDays ?? 19),
+      dueDate: toDate(inv.dueDate),
+      paymentTerms: String(inv.paymentTerms ?? ''),
+      challanNo: String(inv.challanNo ?? ''),
+      challanDate: toOptDate(inv.challanDate),
+      orderNo: String(inv.orderNo ?? ''),
+      orderDate: toOptDate(inv.orderDate),
+      freight: toNum(inv.freight),
+      buyerName: String(inv.buyerName ?? ''),
+      buyerGstin: String(inv.buyerGstin ?? ''),
+      buyerAddress: String(inv.buyerAddress ?? ''),
+      consigneeName: String(inv.consigneeName ?? ''),
+      consigneeGstin: String(inv.consigneeGstin ?? ''),
+      consigneeAddress: String(inv.consigneeAddress ?? ''),
+      issuerName: String(inv.issuerName ?? ''),
+      issuerGstin: String(inv.issuerGstin ?? ''),
+      issuerAddress: String(inv.issuerAddress ?? ''),
+      subtotal: toNum(inv.subtotal),
+      totalDiscount: toNum(inv.totalDiscount),
+      taxableAmount: toNum(inv.taxableAmount),
+      cgstTotal: toNum(inv.cgstTotal),
+      sgstTotal: toNum(inv.sgstTotal),
+      igstTotal: toNum(inv.igstTotal),
+      otherCharges: toNum(inv.otherCharges),
+      roundOff: toNum(inv.roundOff),
+      grandTotal: toNum(inv.grandTotal),
+      paidAmount: toNum(inv.paidAmount),
+      outstandingAmount: toNum(inv.outstandingAmount),
+      status: inv.status || 'UNPAID',
+      overdueDays: Number(inv.overdueDays ?? 0),
+      interestEnabled: Boolean(inv.interestEnabled ?? false),
+      interestRate: toNum(inv.interestRate),
+      interestGraceDays: Number(inv.interestGraceDays ?? 0),
+      interestAmount: toNum(inv.interestAmount),
+      interestHistory: inv.interestHistory ?? [],
+      ocrExtracted: Boolean(inv.ocrExtracted ?? false),
+      ocrConfidence: inv.ocrConfidence ?? null,
+      ocrWarnings: Array.isArray(inv.ocrWarnings) ? inv.ocrWarnings.map(String) : [],
+      internalRemarks: String(inv.internalRemarks ?? ''),
+      isActive: inv.isActive ?? true,
+      createdBy: inv.createdBy ? String(inv.createdBy) : actorUserId,
+      updatedBy: inv.updatedBy ? String(inv.updatedBy) : actorUserId,
+      createdAt: toDate(inv.createdAt),
+      ...(items.length > 0
+        ? {
+            items: {
+              create: items.map((it: any) => ({
+                ...stripIdFields(it),
+                itemName: String(it.itemName || ''),
+                hsnSac: String(it.hsnSac ?? ''),
+                description: String(it.description ?? ''),
+                quantity: toNum(it.quantity ?? 1),
+                unit: String(it.unit ?? 'MTR'),
+                rate: toNum(it.rate),
+                discount: toNum(it.discount),
+                taxableAmount: toNum(it.taxableAmount),
+                gstPercentage: toNum(it.gstPercentage ?? 5),
+                cgst: toNum(it.cgst),
+                sgst: toNum(it.sgst),
+                igst: toNum(it.igst),
+                totalAmount: toNum(it.totalAmount),
+                yarnId: it.yarnId ? String(it.yarnId) : null,
+                yarnName: String(it.yarnName ?? ''),
+                isYarn: Boolean(it.isYarn ?? false),
+                lotNo: String(it.lotNo ?? ''),
+                grade: String(it.grade ?? ''),
+                carton: String(it.carton ?? ''),
+                weight: toNum(it.weight),
+              })),
+            },
+          }
+        : {}),
+      ...(attachments.length > 0
+        ? {
+            attachments: {
+              create: attachments.map((att: any) => ({
+                ...stripIdFields(att),
+                driveFileId: String(att.driveFileId ?? ''),
+                driveViewLink: String(att.driveViewLink ?? ''),
+                originalName: String(att.originalName || ''),
+                mimeType: String(att.mimeType || 'application/octet-stream'),
+                size: Number(att.size ?? 0),
+                uploadDate: toDate(att.uploadDate),
+                category: att.category || 'OTHER',
+                isDriveStorage: Boolean(att.isDriveStorage ?? false),
+                localPath: String(att.localPath ?? ''),
+                uploadedBy: att.uploadedBy ? String(att.uploadedBy) : actorUserId,
+              })),
+            },
+          }
+        : {}),
+    };
+  }
+
+  private mapPaymentCreate(p: any, factoryId: string, actorUserId: string) {
+    const proofAttachments = Array.isArray(p.proofAttachments) ? p.proofAttachments : [];
+    return {
+      ...stripIdFields(p),
+      factoryId,
+      invoiceId: String(p.invoiceId),
+      partyId: p.partyId ? String(p.partyId) : null,
+      paymentType: p.paymentType,
+      paymentDate: toDate(p.paymentDate),
+      amount: toNum(p.amount),
+      paymentMode: p.paymentMode || 'RTGS',
+      bankName: String(p.bankName ?? ''),
+      transactionRef: String(p.transactionRef ?? ''),
+      chequeNumber: String(p.chequeNumber ?? ''),
+      remarks: String(p.remarks ?? ''),
+      createdBy: p.createdBy ? String(p.createdBy) : actorUserId,
+      updatedBy: p.updatedBy ? String(p.updatedBy) : actorUserId,
+      createdAt: toDate(p.createdAt),
+      ...(proofAttachments.length > 0
+        ? {
+            proofAttachments: {
+              create: proofAttachments.map((att: any) => ({
+                ...stripIdFields(att),
+                driveFileId: String(att.driveFileId ?? ''),
+                driveViewLink: String(att.driveViewLink ?? ''),
+                originalName: String(att.originalName || ''),
+                mimeType: String(att.mimeType || 'application/octet-stream'),
+                size: Number(att.size ?? 0),
+                uploadDate: toDate(att.uploadDate),
+                category: att.category || 'PAYMENT_PROOF',
+                isDriveStorage: Boolean(att.isDriveStorage ?? false),
+                localPath: String(att.localPath ?? ''),
+                uploadedBy: att.uploadedBy ? String(att.uploadedBy) : actorUserId,
+              })),
+            },
+          }
+        : {}),
+    };
+  }
+
+  private mapGreySodaCreate(gs: any, factoryId: string, actorUserId: string) {
+    return {
+      ...stripIdFields(gs),
+      factoryId,
+      sodaNumber: String(gs.sodaNumber || ''),
+      sodaDate: toDate(gs.sodaDate),
+      billPartyId: String(gs.billPartyId),
+      billPartyName: String(gs.billPartyName || ''),
+      billPartyGST: String(gs.billPartyGST ?? ''),
+      billPartyAddress: String(gs.billPartyAddress ?? ''),
+      deliveryToPartyId: String(gs.deliveryToPartyId),
+      deliveryToPartyName: String(gs.deliveryToPartyName || ''),
+      deliveryToGST: String(gs.deliveryToGST ?? ''),
+      deliveryAddressType: gs.deliveryAddressType || 'SAME_AS_BILL_PARTY',
+      deliveryAddress: String(gs.deliveryAddress ?? ''),
+      rate: toNum(gs.rate),
+      gstPercentage: toNum(gs.gstPercentage),
+      challanAmount: toNum(gs.challanAmount),
+      numberOfChallans: Number(gs.numberOfChallans ?? 0),
+      totalChallanAmount: toNum(gs.totalChallanAmount),
+      paymentTerms: gs.paymentTerms || 'NET',
+      deliveryStatus: gs.deliveryStatus || 'PENDING',
+      brokerName: String(gs.brokerName ?? ''),
+      originalSodaMessage: String(gs.originalSodaMessage ?? ''),
+      createdBy: gs.createdBy ? String(gs.createdBy) : actorUserId,
+      createdByName: String(gs.createdByName ?? ''),
+      updatedBy: gs.updatedBy ? String(gs.updatedBy) : actorUserId,
+      updatedByName: String(gs.updatedByName ?? ''),
+      createdAt: toDate(gs.createdAt),
+    };
+  }
+
+  private mapFabricDefectReportCreate(rep: any, factoryId: string, actorUserId: string) {
+    const entries = Array.isArray(rep.entries) ? rep.entries : [];
+    return {
+      ...stripIdFields(rep),
+      factoryId,
+      reportDate: toDate(rep.reportDate),
+      inspectorName: rep.inspectorName ?? null,
+      createdBy: rep.createdBy ? String(rep.createdBy) : actorUserId,
+      createdByName: rep.createdByName ?? null,
+      updatedBy: rep.updatedBy ? String(rep.updatedBy) : actorUserId,
+      updatedByName: rep.updatedByName ?? null,
+      createdAt: toDate(rep.createdAt),
+      ...(entries.length > 0
+        ? {
+            entries: {
+              create: entries.map((e: any, idx: number) => ({
+                ...stripIdFields(e),
+                factoryId,
+                machineId: String(e.machineId),
+                machineNumber: String(e.machineNumber || ''),
+                pipeMeter: toNum(e.pipeMeter),
+                akali: Number(e.akali ?? 0),
+                dhakli: Number(e.dhakli ?? 0),
+                cheera: toNum(e.cheera),
+                bandpick: Number(e.bandpick ?? 0),
+                satpick: Number(e.satpick ?? 0),
+                niloCut: toNum(e.niloCut),
+                remarks: e.remarks ?? null,
+                sortOrder: Number(e.sortOrder ?? idx),
+              })),
+            },
+          }
+        : {}),
+    };
+  }
+
   /**
    * Mode A: Replace Restore (Full or Selected Modules)
    * Atomic PostgreSQL transaction: if anything fails, all changes roll back automatically.
@@ -1092,6 +1598,9 @@ export class BackupService {
 
       await prisma.$transaction(
         async (tx) => {
+          if (hasMod('fabric_defect')) {
+            await tx.dailyFabricDefectReport.deleteMany({ where: { factoryId: targetFactoryId } });
+          }
           if (hasMod('production')) await tx.productionSheet.deleteMany({ where: { factoryId: targetFactoryId } });
           if (hasMod('machine')) await tx.machine.deleteMany({ where: { factoryId: targetFactoryId } });
           if (hasMod('beam')) {
@@ -1116,6 +1625,31 @@ export class BackupService {
             await tx.tFOReceipt.deleteMany({ where: { factoryId: targetFactoryId } });
             await tx.tFODelivery.deleteMany({ where: { factoryId: targetFactoryId } });
             await tx.tFOParty.deleteMany({ where: { factoryId: targetFactoryId } });
+          }
+
+          if (hasMod('sizing')) {
+            await tx.pipeMovementLedger.deleteMany({ where: { factoryId: targetFactoryId } });
+            await tx.sizingDelivery.deleteMany({ where: { factoryId: targetFactoryId } });
+            await tx.sizingPipePickup.deleteMany({ where: { factoryId: targetFactoryId } });
+            await tx.sizingOrder.deleteMany({ where: { factoryId: targetFactoryId } });
+            await tx.sizingParty.deleteMany({ where: { factoryId: targetFactoryId } });
+          }
+
+          if (hasMod('grey_delivery')) {
+            await tx.greySoda.deleteMany({ where: { factoryId: targetFactoryId } });
+          }
+
+          if (hasMod('sales_purchase')) {
+            await tx.payment.deleteMany({ where: { factoryId: targetFactoryId } });
+            await tx.invoice.deleteMany({ where: { factoryId: targetFactoryId } });
+            await tx.tradeParty.deleteMany({
+              where: {
+                factoryId: targetFactoryId,
+                ...(hasMod('grey_delivery')
+                  ? {}
+                  : { billGreySodas: { none: {} }, deliverGreySodas: { none: {} } }),
+              },
+            });
           }
 
           if (hasMod('users')) {
@@ -1260,6 +1794,78 @@ export class BackupService {
             counts.tfoReceipts = incomingReceipts.length;
             counts.tfoEmptyRolls = incomingEmptyRolls.length;
             counts.tfoAudits = incomingAudits.length;
+          }
+
+          if (hasMod('sizing')) {
+            const incomingParties: any[] = readJson('data/sizing_parties.json') || [];
+            const incomingOrders: any[] = readJson('data/sizing_orders.json') || [];
+            const incomingPickups: any[] = readJson('data/sizing_pipe_pickups.json') || [];
+            const incomingDeliveries: any[] = readJson('data/sizing_deliveries.json') || [];
+            const incomingMovements: any[] = readJson('data/sizing_pipe_movements.json') || [];
+
+            for (const p of incomingParties) {
+              await tx.sizingParty.create({ data: this.mapSizingPartyCreate(p, targetFactoryId, actorUserId) });
+            }
+            for (const o of incomingOrders) {
+              await tx.sizingOrder.create({ data: this.mapSizingOrderCreate(o, targetFactoryId, actorUserId) });
+            }
+            for (const pk of incomingPickups) {
+              await tx.sizingPipePickup.create({ data: this.mapSizingPipePickupCreate(pk, targetFactoryId, actorUserId) });
+            }
+            for (const d of incomingDeliveries) {
+              await tx.sizingDelivery.create({ data: this.mapSizingDeliveryCreate(d, targetFactoryId, actorUserId) });
+            }
+            for (const m of incomingMovements) {
+              await tx.pipeMovementLedger.create({ data: this.mapPipeMovementCreate(m, targetFactoryId, actorUserId) });
+            }
+
+            counts.sizingParties = incomingParties.length;
+            counts.sizingOrders = incomingOrders.length;
+            counts.sizingPipePickups = incomingPickups.length;
+            counts.sizingDeliveries = incomingDeliveries.length;
+            counts.sizingPipeMovements = incomingMovements.length;
+          }
+
+          if (hasMod('sales_purchase')) {
+            const incomingParties: any[] = readJson('data/trade_parties.json') || [];
+            const incomingInvoices: any[] = readJson('data/invoices.json') || [];
+            const incomingPayments: any[] = readJson('data/payments.json') || [];
+
+            for (const tp of incomingParties) {
+              await tx.tradeParty.upsert({
+                where: { factoryId_name: { factoryId: targetFactoryId, name: String(tp.name || '') } },
+                update: {},
+                create: this.mapTradePartyCreate(tp, targetFactoryId, actorUserId),
+              });
+            }
+            for (const inv of incomingInvoices) {
+              await tx.invoice.create({ data: this.mapInvoiceCreate(inv, targetFactoryId, actorUserId) });
+            }
+            for (const pay of incomingPayments) {
+              await tx.payment.create({ data: this.mapPaymentCreate(pay, targetFactoryId, actorUserId) });
+            }
+
+            counts.tradeParties = incomingParties.length;
+            counts.invoices = incomingInvoices.length;
+            counts.payments = incomingPayments.length;
+          }
+
+          if (hasMod('grey_delivery')) {
+            const incomingSodas: any[] = readJson('data/grey_sodas.json') || [];
+            for (const gs of incomingSodas) {
+              await tx.greySoda.create({ data: this.mapGreySodaCreate(gs, targetFactoryId, actorUserId) });
+            }
+            counts.greySodas = incomingSodas.length;
+          }
+
+          if (hasMod('fabric_defect')) {
+            const incomingReports: any[] = readJson('data/fabric_defect_reports.json') || [];
+            for (const rep of incomingReports) {
+              await tx.dailyFabricDefectReport.create({
+                data: this.mapFabricDefectReportCreate(rep, targetFactoryId, actorUserId),
+              });
+            }
+            counts.fabricDefectReports = incomingReports.length;
           }
         },
         { timeout: 60000 },
@@ -1761,6 +2367,188 @@ export class BackupService {
             inserted.tfoAudits++;
           } catch {
             conflicts.tfoAudits++;
+          }
+        }
+      }
+    }
+
+    if (hasMod('sizing')) {
+      initCounter('sizingParties');
+      initCounter('sizingOrders');
+      initCounter('sizingPipePickups');
+      initCounter('sizingDeliveries');
+      initCounter('sizingPipeMovements');
+
+      for (const p of readJson('data/sizing_parties.json') as any[]) {
+        const id = p._id ? String(p._id) : p.id ? String(p.id) : undefined;
+        const existing = await prisma.sizingParty.findFirst({
+          where: { factoryId: targetFactoryId, OR: [...(id ? [{ id }] : []), { name: String(p.name || '') }] },
+        });
+        if (existing) {
+          skipped.sizingParties++;
+        } else {
+          try {
+            await prisma.sizingParty.create({ data: this.mapSizingPartyCreate(p, targetFactoryId, actorUserId) });
+            inserted.sizingParties++;
+          } catch {
+            conflicts.sizingParties++;
+          }
+        }
+      }
+
+      for (const o of readJson('data/sizing_orders.json') as any[]) {
+        const id = o._id ? String(o._id) : o.id ? String(o.id) : undefined;
+        const existing = await prisma.sizingOrder.findFirst({
+          where: { factoryId: targetFactoryId, OR: [...(id ? [{ id }] : []), { orderNumber: String(o.orderNumber || '') }] },
+        });
+        if (existing) {
+          skipped.sizingOrders++;
+        } else {
+          try {
+            await prisma.sizingOrder.create({ data: this.mapSizingOrderCreate(o, targetFactoryId, actorUserId) });
+            inserted.sizingOrders++;
+          } catch {
+            conflicts.sizingOrders++;
+          }
+        }
+      }
+
+      for (const pk of readJson('data/sizing_pipe_pickups.json') as any[]) {
+        const id = pk._id ? String(pk._id) : pk.id ? String(pk.id) : undefined;
+        const existing = id ? await prisma.sizingPipePickup.findFirst({ where: { factoryId: targetFactoryId, id } }) : null;
+        if (existing) {
+          skipped.sizingPipePickups++;
+        } else {
+          try {
+            await prisma.sizingPipePickup.create({ data: this.mapSizingPipePickupCreate(pk, targetFactoryId, actorUserId) });
+            inserted.sizingPipePickups++;
+          } catch {
+            conflicts.sizingPipePickups++;
+          }
+        }
+      }
+
+      for (const d of readJson('data/sizing_deliveries.json') as any[]) {
+        const id = d._id ? String(d._id) : d.id ? String(d.id) : undefined;
+        const existing = id ? await prisma.sizingDelivery.findFirst({ where: { factoryId: targetFactoryId, id } }) : null;
+        if (existing) {
+          skipped.sizingDeliveries++;
+        } else {
+          try {
+            await prisma.sizingDelivery.create({ data: this.mapSizingDeliveryCreate(d, targetFactoryId, actorUserId) });
+            inserted.sizingDeliveries++;
+          } catch {
+            conflicts.sizingDeliveries++;
+          }
+        }
+      }
+
+      for (const m of readJson('data/sizing_pipe_movements.json') as any[]) {
+        const id = m._id ? String(m._id) : m.id ? String(m.id) : undefined;
+        const existing = id ? await prisma.pipeMovementLedger.findFirst({ where: { factoryId: targetFactoryId, id } }) : null;
+        if (existing) {
+          skipped.sizingPipeMovements++;
+        } else {
+          try {
+            await prisma.pipeMovementLedger.create({ data: this.mapPipeMovementCreate(m, targetFactoryId, actorUserId) });
+            inserted.sizingPipeMovements++;
+          } catch {
+            conflicts.sizingPipeMovements++;
+          }
+        }
+      }
+    }
+
+    if (hasMod('sales_purchase')) {
+      initCounter('tradeParties');
+      initCounter('invoices');
+      initCounter('payments');
+
+      for (const tp of readJson('data/trade_parties.json') as any[]) {
+        const id = tp._id ? String(tp._id) : tp.id ? String(tp.id) : undefined;
+        const existing = await prisma.tradeParty.findFirst({
+          where: { factoryId: targetFactoryId, OR: [...(id ? [{ id }] : []), { name: String(tp.name || '') }] },
+        });
+        if (existing) {
+          skipped.tradeParties++;
+        } else {
+          try {
+            await prisma.tradeParty.create({ data: this.mapTradePartyCreate(tp, targetFactoryId, actorUserId) });
+            inserted.tradeParties++;
+          } catch {
+            conflicts.tradeParties++;
+          }
+        }
+      }
+
+      for (const inv of readJson('data/invoices.json') as any[]) {
+        const id = inv._id ? String(inv._id) : inv.id ? String(inv.id) : undefined;
+        const existing = id ? await prisma.invoice.findFirst({ where: { factoryId: targetFactoryId, id } }) : null;
+        if (existing) {
+          skipped.invoices++;
+        } else {
+          try {
+            await prisma.invoice.create({ data: this.mapInvoiceCreate(inv, targetFactoryId, actorUserId) });
+            inserted.invoices++;
+          } catch {
+            conflicts.invoices++;
+          }
+        }
+      }
+
+      for (const pay of readJson('data/payments.json') as any[]) {
+        const id = pay._id ? String(pay._id) : pay.id ? String(pay.id) : undefined;
+        const existing = id ? await prisma.payment.findFirst({ where: { factoryId: targetFactoryId, id } }) : null;
+        if (existing) {
+          skipped.payments++;
+        } else {
+          try {
+            await prisma.payment.create({ data: this.mapPaymentCreate(pay, targetFactoryId, actorUserId) });
+            inserted.payments++;
+          } catch {
+            conflicts.payments++;
+          }
+        }
+      }
+    }
+
+    if (hasMod('grey_delivery')) {
+      initCounter('greySodas');
+      for (const gs of readJson('data/grey_sodas.json') as any[]) {
+        const id = gs._id ? String(gs._id) : gs.id ? String(gs.id) : undefined;
+        const existing = await prisma.greySoda.findFirst({
+          where: { factoryId: targetFactoryId, OR: [...(id ? [{ id }] : []), { sodaNumber: String(gs.sodaNumber || '') }] },
+        });
+        if (existing) {
+          skipped.greySodas++;
+        } else {
+          try {
+            await prisma.greySoda.create({ data: this.mapGreySodaCreate(gs, targetFactoryId, actorUserId) });
+            inserted.greySodas++;
+          } catch {
+            conflicts.greySodas++;
+          }
+        }
+      }
+    }
+
+    if (hasMod('fabric_defect')) {
+      initCounter('fabricDefectReports');
+      for (const rep of readJson('data/fabric_defect_reports.json') as any[]) {
+        const id = rep._id ? String(rep._id) : rep.id ? String(rep.id) : undefined;
+        const existing = id
+          ? await prisma.dailyFabricDefectReport.findFirst({ where: { factoryId: targetFactoryId, id } })
+          : null;
+        if (existing) {
+          skipped.fabricDefectReports++;
+        } else {
+          try {
+            await prisma.dailyFabricDefectReport.create({
+              data: this.mapFabricDefectReportCreate(rep, targetFactoryId, actorUserId),
+            });
+            inserted.fabricDefectReports++;
+          } catch {
+            conflicts.fabricDefectReports++;
           }
         }
       }

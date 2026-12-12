@@ -8,6 +8,10 @@ export type BackupModuleKey =
   | 'production'
   | 'payroll'
   | 'tfo'
+  | 'sizing'
+  | 'sales_purchase'
+  | 'grey_delivery'
+  | 'fabric_defect'
   | 'users'
   | 'factory';
 
@@ -91,6 +95,44 @@ export const BACKUP_MODULE_OPTIONS: ModuleBackupOption[] = [
     ],
   },
   {
+    id: 'sizing',
+    name: 'Sizing & Pipe Ledger',
+    category: 'Sizing',
+    description: 'Sizing parties, beam orders, pipe pickups, beam deliveries & pipe movements.',
+    badge: 'Sizing Orders',
+    collections: [
+      'Sizing Parties',
+      'Sizing Orders',
+      'Sizing Pipe Pickups',
+      'Sizing Beam Deliveries',
+      'Pipe Movement Ledger',
+    ],
+  },
+  {
+    id: 'sales_purchase',
+    name: 'Sales & Purchase',
+    category: 'Accounting',
+    description: 'Trade parties, purchase/sales invoices, line items, payments & proof attachments.',
+    badge: 'Invoices & Payments',
+    collections: ['Trade Parties', 'Invoices', 'Payments'],
+  },
+  {
+    id: 'grey_delivery',
+    name: 'Grey Delivery (Soda)',
+    category: 'Dispatch',
+    description: 'Grey cloth soda contracts, billing/delivery parties, rates & challan tracking.',
+    badge: 'Grey Soda',
+    collections: ['Grey Soda Contracts'],
+  },
+  {
+    id: 'fabric_defect',
+    name: 'Fabric Defect (Mending / Folding)',
+    category: 'Quality',
+    description: 'Daily pipe-by-pipe mending & folding inspection reports and defect counts.',
+    badge: 'Mending / Folding',
+    collections: ['Daily Fabric Defect Reports'],
+  },
+  {
     id: 'users',
     name: 'User Accounts & Roles',
     category: 'Security',
@@ -162,10 +204,13 @@ export const backupClientService = {
   /**
    * Triggers download of company backup archive (all modules or selected modules)
    */
-  async downloadBackup(modules?: string[]): Promise<string> {
+  async downloadBackup(modules?: string[], factoryId?: string): Promise<string> {
     const params: Record<string, string> = {};
     if (modules && modules.length > 0 && !modules.includes('all')) {
       params.modules = modules.join(',');
+    }
+    if (factoryId) {
+      params.factoryId = factoryId;
     }
 
     const res = await apiClient.get('/backup/export', {
@@ -210,9 +255,12 @@ export const backupClientService = {
   /**
    * Uploads and validates a backup ZIP archive without altering the database
    */
-  async validateBackup(file: File): Promise<ValidateBackupResult> {
+  async validateBackup(file: File, factoryId?: string): Promise<ValidateBackupResult> {
     const formData = new FormData();
     formData.append('file', file);
+    if (factoryId) {
+      formData.append('factoryId', factoryId);
+    }
 
     const res = await apiClient.post<{ data: ValidateBackupResult }>(
       '/backup/validate',
@@ -234,12 +282,16 @@ export const backupClientService = {
     file: File,
     confirmationPhrase: string,
     selectedModules?: string[],
+    factoryId?: string,
   ): Promise<RestoreSummary> {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('confirmationPhrase', confirmationPhrase);
     if (selectedModules && selectedModules.length > 0) {
       formData.append('selectedModules', JSON.stringify(selectedModules));
+    }
+    if (factoryId) {
+      formData.append('factoryId', factoryId);
     }
 
     const res = await apiClient.post<{ data: RestoreSummary }>(
@@ -258,11 +310,14 @@ export const backupClientService = {
   /**
    * Mode B: Merge Import (non-destructive record merge)
    */
-  async restoreMerge(file: File, selectedModules?: string[]): Promise<RestoreSummary> {
+  async restoreMerge(file: File, selectedModules?: string[], factoryId?: string): Promise<RestoreSummary> {
     const formData = new FormData();
     formData.append('file', file);
     if (selectedModules && selectedModules.length > 0) {
       formData.append('selectedModules', JSON.stringify(selectedModules));
+    }
+    if (factoryId) {
+      formData.append('factoryId', factoryId);
     }
 
     const res = await apiClient.post<{ data: RestoreSummary }>(

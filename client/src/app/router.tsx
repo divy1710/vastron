@@ -73,6 +73,7 @@ import { FactoryAdminManagementPage } from '@/features/super-admin/pages/Factory
 import { SuperAdminUsersPage } from '@/features/super-admin/pages/SuperAdminUsersPage';
 import { RolesPermissionsPage } from '@/features/super-admin/pages/RolesPermissionsPage';
 import { CrossFactoryAnalyticsPage } from '@/features/super-admin/pages/CrossFactoryAnalyticsPage';
+import { SuperAdminBackupPage } from '@/features/super-admin/pages/SuperAdminBackupPage';
 import { AuditLogsPage } from '@/features/super-admin/pages/AuditLogsPage';
 import { PlatformSettingsPage } from '@/features/super-admin/pages/PlatformSettingsPage';
 
@@ -381,6 +382,7 @@ export const router = createBrowserRouter([
           { path: 'users', element: <SuperAdminUsersPage /> },
           { path: 'roles', element: <RolesPermissionsPage /> },
           { path: 'analytics', element: <CrossFactoryAnalyticsPage /> },
+          { path: 'backup', element: <SuperAdminBackupPage /> },
           { path: 'audit-logs', element: <AuditLogsPage /> },
           { path: 'settings', element: <PlatformSettingsPage /> },
         ],

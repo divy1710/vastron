@@ -6,6 +6,10 @@ export type BackupModuleId =
   | 'production'
   | 'payroll'
   | 'tfo'
+  | 'sizing'
+  | 'sales_purchase'
+  | 'grey_delivery'
+  | 'fabric_defect'
   | 'users'
   | 'factory';
 

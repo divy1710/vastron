@@ -11,6 +11,7 @@ import {
   BarChart3,
   FileText,
   Settings,
+  DatabaseBackup,
   LogOut,
   Home,
   ChevronRight,
@@ -34,6 +35,7 @@ export const SuperAdminLayout: React.FC = () => {
     { name: t('nav.superAdminTabs.users'), to: '/super-admin/users', icon: Users },
     { name: t('nav.superAdminTabs.roles'), to: '/super-admin/roles', icon: Shield },
     { name: t('nav.superAdminTabs.analytics'), to: '/super-admin/analytics', icon: BarChart3 },
+    { name: 'Backup & Restore', to: '/super-admin/backup', icon: DatabaseBackup },
     { name: t('nav.superAdminTabs.auditLogs'), to: '/super-admin/audit-logs', icon: FileText },
     { name: t('nav.superAdminTabs.settings'), to: '/super-admin/settings', icon: Settings },
   ];
