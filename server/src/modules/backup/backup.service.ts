@@ -38,6 +38,7 @@ const ALLOWED_ENTRIES = new Set([
   'data/users.json',
   'data/yarns.json',
   'data/fabrics.json',
+  'data/fabric_costings.json',
   'data/beams.json',
   'data/beam_histories.json',
   'data/machines.json',
@@ -146,6 +147,7 @@ export class BackupService {
       rawUsers,
       yarns,
       fabrics,
+      fabricCostings,
       beams,
       beamHistories,
       machines,
@@ -176,6 +178,7 @@ export class BackupService {
       hasModule('users') ? prisma.user.findMany({ where: { factoryId } }) : Promise.resolve([]),
       hasModule('yarn') ? prisma.yarn.findMany({ where: { factoryId } }) : Promise.resolve([]),
       hasModule('fabric') ? prisma.fabric.findMany({ where: { factoryId } }) : Promise.resolve([]),
+      hasModule('fabric') ? prisma.fabricCosting.findMany({ where: { factoryId } }) : Promise.resolve([]),
       hasModule('beam') ? prisma.beam.findMany({ where: { factoryId } }) : Promise.resolve([]),
       hasModule('beam') ? prisma.beamLoadingHistory.findMany({ where: { factoryId } }) : Promise.resolve([]),
       hasModule('machine') ? prisma.machine.findMany({ where: { factoryId } }) : Promise.resolve([]),
@@ -266,13 +269,22 @@ export class BackupService {
     }
 
     if (hasModule('fabric')) {
-      fileEntries.push({
-        file: 'data/fabrics.json',
-        name: 'Fabric Master',
-        module: 'fabric',
-        json: JSON.stringify(fabrics.map(withLegacyId), null, 2),
-        count: fabrics.length,
-      });
+      fileEntries.push(
+        {
+          file: 'data/fabrics.json',
+          name: 'Fabric Master',
+          module: 'fabric',
+          json: JSON.stringify(fabrics.map(withLegacyId), null, 2),
+          count: fabrics.length,
+        },
+        {
+          file: 'data/fabric_costings.json',
+          name: 'Fabric Costing & Yarn Requirements',
+          module: 'fabric',
+          json: JSON.stringify(fabricCostings.map(withLegacyId), null, 2),
+          count: fabricCostings.length,
+        },
+      );
     }
 
     if (hasModule('beam')) {
@@ -552,7 +564,7 @@ export class BackupService {
     if (file === 'data/factory.json') return 'factory';
     if (file === 'data/users.json') return 'users';
     if (file === 'data/yarns.json') return 'yarn';
-    if (file === 'data/fabrics.json') return 'fabric';
+    if (file === 'data/fabrics.json' || file === 'data/fabric_costings.json') return 'fabric';
     if (file.startsWith('data/beam')) return 'beam';
     if (file === 'data/machines.json') return 'machine';
     if (file === 'data/production_sheets.json') return 'production';
@@ -653,6 +665,7 @@ export class BackupService {
       'data/users.json': 'users',
       'data/yarns.json': 'yarns',
       'data/fabrics.json': 'fabrics',
+      'data/fabric_costings.json': 'fabricCostings',
       'data/beams.json': 'beams',
       'data/beam_histories.json': 'beamHistories',
       'data/machines.json': 'machines',
@@ -1505,6 +1518,41 @@ export class BackupService {
     };
   }
 
+  private mapFabricCostingCreate(fc: any, factoryId: string, actorUserId: string) {
+    return {
+      ...stripIdFields(fc),
+      factoryId,
+      fabricId: String(fc.fabricId || ''),
+      fabricNameSnapshot: String(fc.fabricNameSnapshot || ''),
+      fabricCodeSnapshot: String(fc.fabricCodeSnapshot || ''),
+      warpYarnId: String(fc.warpYarnId || ''),
+      warpYarnNameSnapshot: String(fc.warpYarnNameSnapshot || ''),
+      weftYarnId: String(fc.weftYarnId || ''),
+      weftYarnNameSnapshot: String(fc.weftYarnNameSnapshot || ''),
+      warpDenier: toNum(fc.warpDenier),
+      weftDenier: toNum(fc.weftDenier),
+      warpRate: toNum(fc.warpRate),
+      weftRate: toNum(fc.weftRate),
+      warpShortagePercent: toNum(fc.warpShortagePercent),
+      weftWastagePercent: toNum(fc.weftWastagePercent),
+      ends: Number(fc.ends || 0),
+      panno: toNum(fc.panno),
+      pick: toNum(fc.pick),
+      calculationLength: toNum(fc.calculationLength),
+      warpKg: toNum(fc.warpKg),
+      weftKg: toNum(fc.weftKg),
+      warpCost: toNum(fc.warpCost),
+      weftCost: toNum(fc.weftCost),
+      totalYarnKg: toNum(fc.totalYarnKg),
+      totalYarnCost: toNum(fc.totalYarnCost),
+      costPerMeter: toNum(fc.costPerMeter),
+      notes: fc.notes ?? null,
+      createdBy: fc.createdBy ? String(fc.createdBy) : actorUserId,
+      createdByName: fc.createdByName ?? null,
+      createdAt: toDate(fc.createdAt),
+    };
+  }
+
   private mapFabricDefectReportCreate(rep: any, factoryId: string, actorUserId: string) {
     const entries = Array.isArray(rep.entries) ? rep.entries : [];
     return {
@@ -1607,8 +1655,13 @@ export class BackupService {
             await tx.beamLoadingHistory.deleteMany({ where: { factoryId: targetFactoryId } });
             await tx.beam.deleteMany({ where: { factoryId: targetFactoryId } });
           }
-          if (hasMod('fabric')) await tx.fabric.deleteMany({ where: { factoryId: targetFactoryId } });
-          if (hasMod('yarn')) await tx.yarn.deleteMany({ where: { factoryId: targetFactoryId } });
+          if (hasMod('fabric')) {
+            await tx.fabricCosting.deleteMany({ where: { factoryId: targetFactoryId } });
+            await tx.fabric.deleteMany({ where: { factoryId: targetFactoryId } });
+          }
+          if (hasMod('yarn')) {
+            await tx.yarn.deleteMany({ where: { factoryId: targetFactoryId } });
+          }
 
           if (hasMod('payroll')) {
             await tx.salaryPayment.deleteMany({ where: { factoryId: targetFactoryId } });
@@ -1700,6 +1753,36 @@ export class BackupService {
               await tx.fabric.create({ data: this.mapFabricCreate(f, targetFactoryId, actorUserId) });
             }
             counts.fabrics = incomingFabrics.length;
+
+            const incomingCostings: any[] = readJson('data/fabric_costings.json') || [];
+            if (incomingCostings.length > 0) {
+              const validFabricIds = new Set(
+                (await tx.fabric.findMany({ where: { factoryId: targetFactoryId }, select: { id: true } })).map(
+                  (x) => x.id,
+                ),
+              );
+              const validYarnIds = new Set(
+                (await tx.yarn.findMany({ where: { factoryId: targetFactoryId }, select: { id: true } })).map(
+                  (x) => x.id,
+                ),
+              );
+              let insertedCostings = 0;
+              for (const fc of incomingCostings) {
+                const mapped = this.mapFabricCostingCreate(fc, targetFactoryId, actorUserId);
+                if (
+                  !validFabricIds.has(mapped.fabricId) ||
+                  !validYarnIds.has(mapped.warpYarnId) ||
+                  !validYarnIds.has(mapped.weftYarnId)
+                ) {
+                  continue;
+                }
+                await tx.fabricCosting.create({ data: mapped });
+                insertedCostings++;
+              }
+              counts.fabricCostings = insertedCostings;
+            } else {
+              counts.fabricCostings = 0;
+            }
           }
 
           if (hasMod('beam')) {
@@ -2015,6 +2098,46 @@ export class BackupService {
             inserted.fabrics++;
           } catch {
             conflicts.fabrics++;
+          }
+        }
+      }
+
+      initCounter('fabricCostings');
+      const incomingCostings: any[] = readJson('data/fabric_costings.json') || [];
+      if (incomingCostings.length > 0) {
+        const validFabricIds = new Set(
+          (await prisma.fabric.findMany({ where: { factoryId: targetFactoryId }, select: { id: true } })).map(
+            (x) => x.id,
+          ),
+        );
+        const validYarnIds = new Set(
+          (await prisma.yarn.findMany({ where: { factoryId: targetFactoryId }, select: { id: true } })).map(
+            (x) => x.id,
+          ),
+        );
+        for (const fc of incomingCostings) {
+          const id = fc._id ? String(fc._id) : fc.id ? String(fc.id) : undefined;
+          const existing = id
+            ? await prisma.fabricCosting.findFirst({ where: { factoryId: targetFactoryId, id } })
+            : null;
+          if (existing) {
+            skipped.fabricCostings++;
+          } else {
+            try {
+              const mapped = this.mapFabricCostingCreate(fc, targetFactoryId, actorUserId);
+              if (
+                !validFabricIds.has(mapped.fabricId) ||
+                !validYarnIds.has(mapped.warpYarnId) ||
+                !validYarnIds.has(mapped.weftYarnId)
+              ) {
+                conflicts.fabricCostings++;
+                continue;
+              }
+              await prisma.fabricCosting.create({ data: mapped });
+              inserted.fabricCostings++;
+            } catch {
+              conflicts.fabricCostings++;
+            }
           }
         }
       }
