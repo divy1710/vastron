@@ -12,6 +12,7 @@ import {
   Loader2,
   Calendar,
   Languages,
+  RotateCcw,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTheme } from '@/context/ThemeContext';
@@ -75,6 +76,8 @@ export const ProductionSheetPage: React.FC = () => {
   const [saving, setSaving] = useState<boolean>(false);
   const [completing, setCompleting] = useState<boolean>(false);
   const [reopening, setReopening] = useState<boolean>(false);
+  const [resetting, setResetting] = useState<boolean>(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState<boolean>(false);
   const [exportingPdf, setExportingPdf] = useState<boolean>(false);
   const [exportLanguage, setExportLanguage] = useState<'en' | 'gu'>(language === 'gu' ? 'gu' : 'en');
   const [viewMode, setViewMode] = useState<ViewMode>('table');
@@ -385,6 +388,24 @@ export const ProductionSheetPage: React.FC = () => {
       toast.error(msg);
     } finally {
       setReopening(false);
+    }
+  };
+
+  // ── Reset Sheet for Selected Date & Shift ───────────────────────────────────
+  const handleConfirmResetSheet = async () => {
+    setResetting(true);
+    try {
+      if (currentSheet) {
+        await ProductionService.deleteSheet(currentSheet.id);
+      }
+      setConfirmResetOpen(false);
+      await loadSheetData();
+      toast.success(`Production sheet reset for ${selectedDate} (${selectedShift}).`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to reset production sheet';
+      toast.error(msg);
+    } finally {
+      setResetting(false);
     }
   };
 
@@ -903,7 +924,24 @@ export const ProductionSheetPage: React.FC = () => {
                   )}
                 </div>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {/* Reset Sheet Button */}
+                  {canEdit && (currentSheet ? !isCompleted || canReopen : isDirty) && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmResetOpen(true)}
+                      disabled={saving || completing || reopening || resetting}
+                      className={`inline-flex min-h-10 items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold transition-colors disabled:opacity-50 ${
+                        isLight
+                          ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'
+                          : 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                      } ${FOCUS}`}
+                    >
+                      {resetting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
+                      Reset Sheet
+                    </button>
+                  )}
+
                   {/* Reopen Button for Admin/Manager when completed */}
                   {isCompleted && canReopen && (
                     <button
@@ -960,6 +998,66 @@ export const ProductionSheetPage: React.FC = () => {
           </>
         )}
       </main>
+
+      {/* ── Reset Sheet Confirmation Modal ── */}
+      {confirmResetOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs"
+          onClick={() => !resetting && setConfirmResetOpen(false)}
+        >
+          <div
+            className={`w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4 ${
+              isLight ? 'bg-white border-[#E6E0D8] text-[#30251F]' : 'bg-slate-900 border-slate-800 text-slate-100'
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-full bg-rose-500/15 text-rose-500">
+                <RotateCcw size={20} />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold">Reset Production Sheet</h3>
+                <p className={`text-xs font-mono ${isLight ? 'text-[#92714F]' : 'text-emerald-400'}`}>
+                  {formatFriendlyDate(selectedDate)} • {selectedShift} SHIFT
+                </p>
+              </div>
+            </div>
+
+            <p className={`text-xs leading-relaxed ${isLight ? 'text-[#6B5B52]' : 'text-slate-300'}`}>
+              {currentSheet
+                ? 'Are you sure you want to reset this production sheet? All recorded entries for this date and shift will be cleared, and any deducted beam meters will be restored.'
+                : 'Are you sure you want to clear your unsaved changes and reset this sheet to 0 meters?'}
+            </p>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={resetting}
+                onClick={() => setConfirmResetOpen(false)}
+                className={`px-4 py-2 rounded-lg border text-xs font-semibold ${
+                  isLight
+                    ? 'border-[#D8CEC3] bg-white text-[#6B5B52] hover:bg-[#FAF8F5]'
+                    : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={resetting}
+                onClick={handleConfirmResetSheet}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold disabled:opacity-60"
+              >
+                {resetting ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} />}
+                <span>Reset Sheet</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <GlobalFooter className="mt-12" />
     </div>
   );

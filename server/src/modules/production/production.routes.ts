@@ -10,6 +10,7 @@ import {
   completeSheet,
   reopenSheet,
   listSheets,
+  deleteSheet,
 } from './production.controller';
 import {
   saveProductionSheetSchema,
@@ -52,6 +53,13 @@ router.post(
   '/:id/reopen',
   authorize(UserRole.SUPER_ADMIN, UserRole.FACTORY_ADMIN, UserRole.MANAGER),
   reopenSheet,
+);
+
+// ── Reset / Delete Sheet ──────────────────────────────────────────────────────
+router.delete(
+  '/:id',
+  authorize(UserRole.SUPER_ADMIN, UserRole.FACTORY_ADMIN, UserRole.MANAGER, UserRole.OPERATOR),
+  deleteSheet,
 );
 
 export default router;

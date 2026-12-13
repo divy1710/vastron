@@ -598,4 +598,58 @@ export class ProductionService {
       pagination: { page, limit, totalItems, totalPages },
     };
   }
+
+  static async deleteSheet(
+    id: string,
+    actor: IUser,
+    explicitFactoryId?: string,
+  ): Promise<void> {
+    if (!isValidId(id)) {
+      throw new ApiError(400, 'Invalid Production Sheet ID format');
+    }
+
+    const factoryId = this.resolveFactoryId(actor, explicitFactoryId);
+    const sheet = await prisma.productionSheet.findFirst({
+      where: { id, factoryId },
+      include: { entries: true },
+    });
+    if (!sheet) {
+      throw new ApiError(404, 'Production sheet not found');
+    }
+
+    if (sheet.status === ProductionSheetStatus.COMPLETED) {
+      if (actor.role === UserRole.VIEWER || actor.role === UserRole.OPERATOR) {
+        throw new ApiError(
+          403,
+          'Completed production sheet is locked. Only an administrator or manager can reset it.',
+        );
+      }
+    }
+
+    const restoreMap = new Map<string, number>();
+    for (const entry of sheet.entries) {
+      const deducted = toNum(entry.beamDeductedMeters);
+      if (entry.beamId && deducted > 0) {
+        restoreMap.set(entry.beamId, (restoreMap.get(entry.beamId) ?? 0) + deducted);
+      }
+    }
+
+    await prisma.$transaction(async (tx) => {
+      for (const [bId, restoreAmt] of restoreMap.entries()) {
+        const beam = await tx.beam.findUnique({
+          where: { id: bId },
+          select: { id: true, remainingLengthMeters: true },
+        });
+        if (beam) {
+          const nextRemaining = Number((toNum(beam.remainingLengthMeters) + restoreAmt).toFixed(4));
+          await tx.beam.update({
+            where: { id: bId },
+            data: { remainingLengthMeters: nextRemaining },
+          });
+        }
+      }
+
+      await tx.productionSheet.delete({ where: { id: sheet.id } });
+    });
+  }
 }

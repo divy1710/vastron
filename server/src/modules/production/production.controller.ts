@@ -133,3 +133,22 @@ export const listSheets = async (
     next(err);
   }
 };
+
+export const deleteSheet = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    if (!req.user) {
+      return next(new ApiError(401, 'Authentication required'));
+    }
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const explicitFactoryId = req.query.factoryId as string | undefined;
+
+    await ProductionService.deleteSheet(id, req.user, explicitFactoryId);
+    res.status(200).json(new ApiResponse('Production sheet reset successfully', null));
+  } catch (err) {
+    next(err);
+  }
+};
