@@ -245,8 +245,9 @@ export function createBasePdfReport(options: BaseReportOptions): {
   // 4. Extra filters if any (e.g. Machine, Threshold)
   if (options.extraFilters && options.extraFilters.length > 0) {
     const extraText = options.extraFilters.map((f) => `${f.label}: ${f.value}`).join('   |   ');
-    doc.text(extraText, 14, curY);
-    curY += 4;
+    const extraLines = doc.splitTextToSize(extraText, pageWidth - 28) as string[];
+    doc.text(extraLines, 14, curY);
+    curY += extraLines.length * 4.2 + 1;
   }
 
   // 5. Divider
@@ -282,7 +283,7 @@ export function drawMetricCards(
   const availableWidth = pageWidth - marginX * 2;
   const gap = 3;
   const cardWidth = (availableWidth - gap * (cols - 1)) / cols;
-  const cardHeight = 20;
+  const cardHeight = 23;
 
   let currentY = startY;
 
@@ -293,6 +294,7 @@ export function drawMetricCards(
       const card = cards[index]!;
       const cardX = marginX + c * (cardWidth + gap);
       const cardY = currentY + r * (cardHeight + gap);
+      const innerWidth = cardWidth - 6;
 
       // Card Background & Border
       doc.setFillColor(248, 250, 252); // slate-50
@@ -300,24 +302,27 @@ export function drawMetricCards(
       doc.setDrawColor(190, 198, 208);
       doc.roundedRect(cardX, cardY, cardWidth, cardHeight, 1.5, 1.5, 'S');
 
-      // Label
-      doc.setFontSize(8.5);
+      // Label (wrapped cleanly inside card width)
+      doc.setFontSize(7.5);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(61, 49, 42);
-      doc.text(card.label.toUpperCase(), cardX + 3.5, cardY + 5.2);
+      const labelLines = doc.splitTextToSize(card.label.toUpperCase(), innerWidth) as string[];
+      doc.text(labelLines.slice(0, 2), cardX + 3, cardY + 4.8);
 
-      // Value (16-18px eq -> 13pt bold)
-      doc.setFontSize(13);
+      const valueY = labelLines.length > 1 ? cardY + 14.2 : cardY + 13;
+
+      // Value (16-18px eq -> 12.5pt bold)
+      doc.setFontSize(12.5);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(24, 20, 18);
-      doc.text(card.value, cardX + 3.5, cardY + 12);
+      doc.text(card.value, cardX + 3, valueY, { maxWidth: innerWidth });
 
       // Subtext
       if (card.subtext) {
-        doc.setFontSize(8);
+        doc.setFontSize(7.8);
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(48, 37, 31);
-        doc.text(card.subtext, cardX + 3.5, cardY + 17);
+        doc.text(card.subtext, cardX + 3, cardY + 19.5, { maxWidth: innerWidth });
       }
     }
   }
@@ -353,24 +358,30 @@ export function drawSmartInsightsBox(
   const boxWidth = pageWidth - marginX * 2;
 
   for (const ins of insights) {
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    const wrappedDesc = doc.splitTextToSize(ins.description, boxWidth - 8) as string[];
+    const boxHeight = Math.max(15, 10 + wrappedDesc.length * 4.2 + 2);
+
     // Check page overflow
-    if (y + 16 > doc.internal.pageSize.getHeight() - 20) {
+    if (y + boxHeight > doc.internal.pageSize.getHeight() - 18) {
       doc.addPage();
       y = 15;
     }
 
     doc.setFillColor(240, 249, 255); // sky-50
     doc.setDrawColor(186, 230, 253); // sky-200
-    doc.roundedRect(marginX, y, boxWidth, 14, 1.5, 1.5, 'FD');
+    doc.roundedRect(marginX, y, boxWidth, boxHeight, 1.5, 1.5, 'FD');
 
     // Title & Metric
     doc.setFontSize(10);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(12, 74, 110); // high-contrast dark sky
-    doc.text(`* ${ins.title}`, marginX + 3.5, y + 5.5);
+    const titleMaxWidth = ins.metric ? boxWidth - 45 : boxWidth - 8;
+    doc.text(`* ${ins.title}`, marginX + 3.5, y + 5.5, { maxWidth: titleMaxWidth });
 
     if (ins.metric) {
-      doc.setFontSize(10);
+      doc.setFontSize(9.5);
       doc.text(`[${ins.metric}]`, marginX + boxWidth - 3.5, y + 5.5, { align: 'right' });
     }
 
@@ -378,10 +389,9 @@ export function drawSmartInsightsBox(
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(24, 20, 18);
-    const wrappedDesc = doc.splitTextToSize(ins.description, boxWidth - 8);
     doc.text(wrappedDesc, marginX + 3.5, y + 10.5);
 
-    y += 16;
+    y += boxHeight + 2.5;
   }
 
   return y + 2;
@@ -404,17 +414,36 @@ export function embedChartImage(
 
   const marginX = 14;
   const availableWidth = pageWidth - marginX * 2;
-  const chartHeight = 65; // mm
+  const maxChartHeight = 76; // mm
 
-  if (y + chartHeight > pageHeight - 20) {
+  let drawW = availableWidth;
+  let drawH = 65;
+  try {
+    const props = doc.getImageProperties(chartDataUrl);
+    if (props?.width && props?.height) {
+      const aspect = props.width / props.height;
+      drawW = availableWidth;
+      drawH = drawW / aspect;
+      if (drawH > maxChartHeight) {
+        drawH = maxChartHeight;
+        drawW = drawH * aspect;
+      }
+    }
+  } catch {
+    drawW = availableWidth;
+    drawH = 65;
+  }
+
+  if (y + drawH > pageHeight - 20) {
     doc.addPage();
     y = 15;
     y = drawSectionHeading(doc, chartTitle, y);
   }
 
   try {
-    doc.addImage(chartDataUrl, 'PNG', marginX, y, availableWidth, chartHeight);
-    return y + chartHeight + 6;
+    const drawX = marginX + (availableWidth - drawW) / 2;
+    doc.addImage(chartDataUrl, 'PNG', drawX, y, drawW, drawH);
+    return y + drawH + 6;
   } catch (err) {
     console.warn('Failed to embed chart image:', err);
     return y;

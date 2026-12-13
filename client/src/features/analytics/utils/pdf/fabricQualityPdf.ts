@@ -6,6 +6,7 @@ import type {
 import {
   createBasePdfReport,
   drawMetricCards,
+  drawSectionHeading,
   embedChartImage,
   applyPdfPageNumbersAndFooters,
   type MetricCardItem,
@@ -96,10 +97,7 @@ export function exportFabricQualityPdf({
       curY = 15;
     }
 
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(30, 41, 59);
-    doc.text('FABRIC QUALITY PERFORMANCE TABLE', 14, curY);
+    curY = drawSectionHeading(doc, 'Fabric Quality Performance Table', curY);
 
     const tableRows = itemsToRender.map((item) => [
       item.fabricName,
@@ -111,7 +109,7 @@ export function exportFabricQualityPdf({
     ]);
 
     autoTable(doc, {
-      startY: curY + 4,
+      startY: curY,
       head: [
         [
           'Fabric Quality Name',
@@ -129,20 +127,23 @@ export function exportFabricQualityPdf({
         textColor: [255, 255, 255],
         fontStyle: 'bold',
         fontSize: 9.5,
+        halign: 'center',
         cellPadding: 3,
       },
       styles: {
         fontSize: 9.5,
         cellPadding: 2.8,
+        halign: 'center',
+        valign: 'middle',
         textColor: [24, 20, 18],
       },
       columnStyles: {
-        0: { cellWidth: 55, fontStyle: 'bold' },
-        1: { cellWidth: 30 },
-        2: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
-        3: { cellWidth: 28, halign: 'right' },
+        0: { cellWidth: 58, fontStyle: 'bold', halign: 'center' },
+        1: { cellWidth: 26, halign: 'center' },
+        2: { cellWidth: 30, halign: 'center', fontStyle: 'bold' },
+        3: { cellWidth: 22, halign: 'center' },
         4: { cellWidth: 20, halign: 'center' },
-        5: { cellWidth: 'auto', halign: 'right' },
+        5: { cellWidth: 26, halign: 'center' },
       },
       alternateRowStyles: {
         fillColor: [248, 250, 252],
