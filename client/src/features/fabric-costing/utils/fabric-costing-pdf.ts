@@ -33,13 +33,13 @@ export function exportFabricCostingPdf(
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15);
+  doc.setFontSize(16);
   doc.text('VASTRON - FABRIC COSTING REPORT', margin + 5, 21);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
+  doc.setFontSize(9.5);
   doc.setTextColor(247, 245, 240);
-  doc.text('WARP & WEFT YARN CONSUMPTION & COST BREAKDOWN', margin + 5, 27);
+  doc.text('WARP & WEFT YARN CONSUMPTION & COST BREAKDOWN', margin + 5, 27.5);
 
   if (factoryName) {
     doc.setFont('helvetica', 'bold');
@@ -57,22 +57,22 @@ export function exportFabricCostingPdf(
   doc.setLineWidth(0.3);
   doc.roundedRect(margin, cursorY, contentWidth, 26, 2, 2, 'FD');
 
-  doc.setTextColor(48, 37, 31); // #30251F
+  doc.setTextColor(24, 20, 18); // high-contrast dark
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.text('Fabric Specifications', margin + 4, cursorY + 6.5);
+  doc.setFontSize(12);
+  doc.text('Fabric Specifications', margin + 4, cursorY + 7);
 
-  doc.setFontSize(8.5);
+  doc.setFontSize(9.5);
   const col1X = margin + 4;
   const col2X = margin + 68;
   const col3X = margin + 132;
 
   const drawSpec = (x: number, y: number, label: string, value: string) => {
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(146, 113, 79); // #92714F
+    doc.setTextColor(61, 49, 42);
     doc.text(`${label}:`, x, y);
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(48, 37, 31);
+    doc.setTextColor(24, 20, 18);
     doc.text(value, x + doc.getTextWidth(`${label}: `) + 1, y);
   };
 
@@ -95,21 +95,21 @@ export function exportFabricCostingPdf(
       fillColor: [73, 55, 43],
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 8.5,
+      fontSize: 9.5,
       halign: 'left',
-      cellPadding: 3,
+      cellPadding: 3.5,
     },
     bodyStyles: {
-      textColor: [48, 37, 31],
-      fontSize: 8.5,
-      cellPadding: 3,
+      textColor: [24, 20, 18],
+      fontSize: 9.5,
+      cellPadding: 3.5,
     },
     footStyles: {
       fillColor: [247, 245, 240],
-      textColor: [73, 55, 43],
+      textColor: [24, 20, 18],
       fontStyle: 'bold',
-      fontSize: 8.5,
-      cellPadding: 3,
+      fontSize: 9.5,
+      cellPadding: 3.5,
     },
     columnStyles: {
       0: { fontStyle: 'bold', cellWidth: 22 },
@@ -250,8 +250,8 @@ export function exportFabricCostingPdf(
 
   // ── Page Footer ─────────────────────────────────────────────────────────────
   const pageHeight = doc.internal.pageSize.getHeight();
-  doc.setFontSize(7.5);
-  doc.setTextColor(146, 113, 79);
+  doc.setFontSize(9);
+  doc.setTextColor(48, 37, 31);
   doc.text('VASTRON Textile ERP · Software by DevoTech Solutions', margin, pageHeight - 10);
   doc.text(`Generated ${formatDateDDMMYY(new Date())}`, pageWidth - margin, pageHeight - 10, {
     align: 'right',

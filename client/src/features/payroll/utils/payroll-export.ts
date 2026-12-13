@@ -120,9 +120,9 @@ function applyPayrollPdfFooter(doc: jsPDF): void {
   const pageHeight = doc.internal.pageSize.getHeight();
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
-    doc.setFontSize(7.5);
+    doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(148, 163, 184);
+    doc.setTextColor(48, 37, 31);
     doc.setDrawColor(226, 232, 240);
     doc.setLineWidth(0.3);
     doc.line(14, pageHeight - 8, pageWidth - 14, pageHeight - 8);
@@ -162,13 +162,13 @@ export async function exportIndividualAttendancePDF(
   const textX = logoX + logoSize + 4; // 34mm
 
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(14);
+  doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
   doc.text(`VASTRON — ${(factoryName || 'TEXTILE MANAGEMENT').toUpperCase()}`, textX, 12);
 
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(148, 163, 184);
+  doc.setTextColor(48, 37, 31);
   doc.text('Software by DevoTech Solutions', textX, 16);
 
   doc.setFontSize(9);
@@ -222,7 +222,7 @@ export async function exportIndividualAttendancePDF(
     doc.circle(photoBoxX + photoBoxW / 2, photoBoxY + photoBoxH / 2 - 2, 8, 'F');
     doc.setFontSize(9.5);
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(100, 116, 139);
+    doc.setTextColor(61, 49, 42);
     const initials = (report.employee.name || 'E')
       .split(' ')
       .filter(Boolean)
@@ -233,7 +233,7 @@ export async function exportIndividualAttendancePDF(
     doc.text(initials, photoBoxX + photoBoxW / 2, photoBoxY + photoBoxH / 2 + 1.2, { align: 'center' });
     doc.setFontSize(6.5);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(148, 163, 184);
+    doc.setTextColor(48, 37, 31);
     doc.text('Profile Photo', photoBoxX + photoBoxW / 2, photoBoxY + photoBoxH - 2.5, { align: 'center' });
   }
 
@@ -248,14 +248,14 @@ export async function exportIndividualAttendancePDF(
 
   // Row 1 (y = 48)
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(61, 49, 42);
   doc.text('Role:', 18, 48);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(30, 41, 59);
   doc.text(ROLE_DISPLAY_NAMES[report.employee.role] || report.employee.role, 30, 48);
 
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(61, 49, 42);
   doc.text('Mobile:', 86, 48);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(30, 41, 59);
@@ -263,14 +263,14 @@ export async function exportIndividualAttendancePDF(
 
   // Row 2 (y = 54.5)
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(61, 49, 42);
   doc.text('Joining Date:', 18, 54.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(30, 41, 59);
   doc.text(report.employee.joiningDate || 'N/A', 40, 54.5);
 
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(61, 49, 42);
   doc.text('Salary Scheme:', 86, 54.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(30, 41, 59);
@@ -282,7 +282,7 @@ export async function exportIndividualAttendancePDF(
 
   // Row 3 (y = 61)
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(61, 49, 42);
   doc.text('Status:', 18, 61);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(16, 185, 129); // green-600
@@ -293,7 +293,7 @@ export async function exportIndividualAttendancePDF(
       ? `Rs. ${report.employee.salaryConfig.perMachineRate || 0} / machine`
       : `Rs. ${report.employee.salaryConfig.dailyRate || 0} / day`;
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(61, 49, 42);
   doc.text('Scheme Rate:', 86, 61);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(30, 41, 59);
@@ -316,9 +316,9 @@ export async function exportIndividualAttendancePDF(
     doc.setDrawColor(203, 213, 225);
     doc.roundedRect(x, startY, colW, 15, 1.5, 1.5, 'FD');
 
-    doc.setFontSize(7.5);
+    doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(100, 116, 139);
+    doc.setTextColor(61, 49, 42);
     doc.text(kpi.label, x + 4, startY + 5);
 
     doc.setFontSize(10.5);
@@ -360,8 +360,8 @@ export async function exportIndividualAttendancePDF(
     styles: {
       font: 'helvetica',
       fontStyle: 'normal',
-      fontSize: 7.5,
-      cellPadding: 2,
+      fontSize: 9.2,
+      cellPadding: 2.8,
       overflow: 'linebreak',
       valign: 'middle',
     },
@@ -463,13 +463,13 @@ export async function exportIndividualSalarySlipPDF(
   const textX = logoX + logoSize + 4; // 34mm
 
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(14);
+  doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
   doc.text(`VASTRON — ${(factoryName || 'TEXTILE MANAGEMENT').toUpperCase()}`, textX, 12);
 
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(148, 163, 184);
+  doc.setTextColor(48, 37, 31);
   doc.text('Software by DevoTech Solutions', textX, 16);
 
   doc.setFontSize(9);
@@ -523,7 +523,7 @@ export async function exportIndividualSalarySlipPDF(
     doc.circle(photoBoxX + photoBoxW / 2, photoBoxY + photoBoxH / 2 - 2, 8, 'F');
     doc.setFontSize(9.5);
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(100, 116, 139);
+    doc.setTextColor(61, 49, 42);
     const initials = (item.name || 'E')
       .split(' ')
       .filter(Boolean)
@@ -534,7 +534,7 @@ export async function exportIndividualSalarySlipPDF(
     doc.text(initials, photoBoxX + photoBoxW / 2, photoBoxY + photoBoxH / 2 + 1.2, { align: 'center' });
     doc.setFontSize(6.5);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(148, 163, 184);
+    doc.setTextColor(48, 37, 31);
     doc.text('Profile Photo', photoBoxX + photoBoxW / 2, photoBoxY + photoBoxH - 2.5, { align: 'center' });
   }
 
@@ -548,14 +548,14 @@ export async function exportIndividualSalarySlipPDF(
 
   // Row 1 (y = 48)
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(61, 49, 42);
   doc.text('Role:', 18, 48);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(30, 41, 59);
   doc.text(ROLE_DISPLAY_NAMES[item.role] || item.role, 30, 48);
 
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(61, 49, 42);
   doc.text('Employment:', 86, 48);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(16, 185, 129);
@@ -563,7 +563,7 @@ export async function exportIndividualSalarySlipPDF(
 
   // Row 2 (y = 54.5)
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(61, 49, 42);
   doc.text('Salary Scheme:', 18, 54.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(30, 41, 59);
@@ -574,7 +574,7 @@ export async function exportIndividualSalarySlipPDF(
       ? `Rs. ${item.salaryConfig.perMachineRate || 0} / machine`
       : `Rs. ${item.salaryConfig.dailyRate || 0} / day`;
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(61, 49, 42);
   doc.text('Scheme Rate:', 86, 54.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(30, 41, 59);
@@ -582,7 +582,7 @@ export async function exportIndividualSalarySlipPDF(
 
   // Row 3 (y = 61)
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(61, 49, 42);
   doc.text('Gross Mode:', 18, 61);
   doc.setFont('helvetica', 'bold');
   if (item.salary.isGrossOverridden) {
@@ -625,12 +625,12 @@ export async function exportIndividualSalarySlipPDF(
     doc.setDrawColor(203, 213, 225);
     doc.roundedRect(x, startY, colW, 15, 1.5, 1.5, 'FD');
 
-    doc.setFontSize(7.5);
+    doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(100, 116, 139);
+    doc.setTextColor(61, 49, 42);
     doc.text(card.label, x + 4, startY + 5);
 
-    doc.setFontSize(10.5);
+    doc.setFontSize(12.5);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(card.color[0], card.color[1], card.color[2]);
     doc.text(card.val, x + 4, startY + 11.5);
@@ -717,8 +717,8 @@ export async function exportIndividualSalarySlipPDF(
     body: breakdownRows,
     theme: 'grid',
     styles: {
-      fontSize: 8.5,
-      cellPadding: 2.5,
+      fontSize: 9.5,
+      cellPadding: 3,
       overflow: 'linebreak',
     },
     columnStyles: {
@@ -751,7 +751,7 @@ export async function exportIndividualSalarySlipPDF(
 
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(61, 49, 42);
   doc.text('Payment Status:', 18, curY + 12);
 
   doc.setFontSize(9);
@@ -767,7 +767,7 @@ export async function exportIndividualSalarySlipPDF(
 
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(61, 49, 42);
   doc.text('Total Paid:', 90, curY + 12);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(30, 41, 59);
@@ -775,7 +775,7 @@ export async function exportIndividualSalarySlipPDF(
 
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(61, 49, 42);
   doc.text('Balance Due:', 148, curY + 12);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(remainingBalance > 0 ? 225 : 16, remainingBalance > 0 ? 29 : 185, remainingBalance > 0 ? 72 : 129);
@@ -823,7 +823,7 @@ export async function exportIndividualSalarySlipPDF(
   // Note on Upad
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'italic');
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(61, 49, 42);
   doc.text(
     `* Total Upad taken during month: Rs. ${item.salary.upadPaidInPeriod.toLocaleString(
       'en-IN',
@@ -931,13 +931,13 @@ export async function exportSalaryReportPDF(
   const textX = logoX + logoSize + 4; // 34mm
 
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(14);
+  doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
   doc.text(`VASTRON — ${(factoryName || 'TEXTILE MANAGEMENT').toUpperCase()}`, textX, 11);
 
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(148, 163, 184);
+  doc.setTextColor(48, 37, 31);
   doc.text('Software by DevoTech Solutions', textX, 15);
 
   doc.setFontSize(9);
@@ -965,7 +965,7 @@ export async function exportSalaryReportPDF(
 
     doc.setFontSize(7);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(100, 116, 139);
+    doc.setTextColor(61, 49, 42);
     doc.text(kpi.label, x + 4, startY + 5);
 
     doc.setFontSize(10);
@@ -1009,8 +1009,8 @@ export async function exportSalaryReportPDF(
     body: tableData,
     theme: 'grid',
     styles: {
-      fontSize: 8,
-      cellPadding: 2,
+      fontSize: 9.2,
+      cellPadding: 2.8,
     },
     headStyles: {
       fillColor: [30, 41, 59],
@@ -1030,7 +1030,7 @@ export async function exportSalaryReportPDF(
   const finalY = (doc as any).lastAutoTable?.finalY || 180;
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'italic');
-  doc.setTextColor(148, 163, 184);
+  doc.setTextColor(48, 37, 31);
   doc.text('* Indicates Gross Earned was manually overridden by authorized supervisor.', 14, finalY + 6);
 
   applyPayrollPdfFooter(doc);

@@ -27,9 +27,9 @@ export async function exportProductionSheetPdf({
     return;
   }
 
-  // ── English PDF via jsPDF + autoTable ───────────────────────────────────────
+  // ── English PDF via jsPDF + autoTable (Executive Brown & Ivory Theme) ────────
   const doc = new jsPDF({
-    orientation: 'landscape',
+    orientation: 'portrait',
     unit: 'mm',
     format: 'a4',
   });
@@ -37,12 +37,31 @@ export async function exportProductionSheetPdf({
   // Apply VASTRON background watermark to every page
   applyWatermarkToPdf(doc);
 
-  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageWidth = doc.internal.pageSize.getWidth(); // 210mm
+  const pageHeight = doc.internal.pageSize.getHeight(); // 297mm
+  const margin = 12;
+  const contentWidth = pageWidth - margin * 2;
 
-  // Company Logo
-  const logoX = 14;
-  const logoY = 9.5;
-  const logoSize = 12;
+  // ── Top Warm Ivory Header Backdrop + Subtle Curved Accent (No Yarn) ─────────
+  doc.setFillColor(250, 248, 245); // #FAF8F5
+  doc.rect(0, 0, pageWidth, 40, 'F');
+
+  // Subtle decorative warm bronze & espresso curved ribbons at top-right
+  doc.setFillColor(235, 224, 211); // soft warm tan
+  doc.ellipse(pageWidth - 15, 4, 52, 18, 'F');
+  doc.setFillColor(146, 113, 79); // #92714F Muted Bronze
+  doc.ellipse(pageWidth - 8, -2, 38, 12, 'F');
+  doc.setFillColor(73, 55, 43); // #49372B Espresso Brown
+  doc.ellipse(pageWidth - 2, -4, 24, 9, 'F');
+
+  // Re-draw subtle ivory base strip under header text so text is always crisp
+  doc.setFillColor(250, 248, 245);
+  doc.rect(0, 12, pageWidth - 36, 28, 'F');
+
+  // Company Logo Badge
+  const logoX = margin;
+  const logoY = 8;
+  const logoSize = 15;
 
   let drawnImage = false;
   if (factoryLogo && typeof factoryLogo === 'string' && factoryLogo.startsWith('data:image')) {
@@ -57,55 +76,88 @@ export async function exportProductionSheetPdf({
   }
 
   if (!drawnImage) {
-    doc.setFillColor(29, 78, 216);
-    doc.roundedRect(logoX, logoY, logoSize, logoSize, 2.5, 2.5, 'F');
-    doc.setDrawColor(255, 255, 255);
-    doc.setLineWidth(0.55);
-
-    const s = logoSize;
-    doc.line(logoX + s * 0.25, logoY + s * 0.38, logoX + s * 0.75, logoY + s * 0.38);
-    doc.line(logoX + s * 0.25, logoY + s * 0.5, logoX + s * 0.75, logoY + s * 0.5);
-    doc.line(logoX + s * 0.25, logoY + s * 0.62, logoX + s * 0.75, logoY + s * 0.62);
-    doc.line(logoX + s * 0.38, logoY + s * 0.26, logoX + s * 0.38, logoY + s * 0.74);
-    doc.line(logoX + s * 0.62, logoY + s * 0.26, logoX + s * 0.62, logoY + s * 0.74);
+    // Circular crimson-brown emblem matching VASTRON branding
+    doc.setFillColor(127, 29, 29);
+    doc.circle(logoX + logoSize / 2, logoY + logoSize / 2, logoSize / 2, 'F');
+    doc.setDrawColor(247, 245, 240);
+    doc.setLineWidth(0.6);
+    doc.circle(logoX + logoSize / 2, logoY + logoSize / 2, logoSize / 2 - 1.2, 'S');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text('V', logoX + logoSize / 2, logoY + logoSize / 2 + 3.5, { align: 'center' });
   }
 
-  const textX = logoX + logoSize + 3.5;
+  // Vertical divider beside logo
+  const dividerX = logoX + logoSize + 4;
+  doc.setDrawColor(176, 141, 98); // #B08D62 Warm Gold
+  doc.setLineWidth(0.5);
+  doc.line(dividerX, 7.5, dividerX, 23.5);
 
-  // Header Title
-  doc.setFontSize(15);
-  doc.setTextColor(30, 41, 59);
+  const textX = dividerX + 4.5;
+
+  // Brand + Factory Name
+  doc.setFontSize(18);
+  doc.setTextColor(48, 37, 31); // #30251F
   doc.setFont('helvetica', 'bold');
-  doc.text(`VASTRON  —  ${factoryName.toUpperCase()}`, textX, 14);
-
-  doc.setFontSize(8);
-  doc.setTextColor(100, 116, 139);
-  doc.setFont('helvetica', 'normal');
-  doc.text('Textile Manufacturing Management  |  Software by DevoTech Solutions', textX, 18);
+  doc.text('VASTRON', textX, 13.5);
 
   doc.setFontSize(10.5);
-  doc.setTextColor(71, 85, 105);
+  doc.setTextColor(73, 55, 43); // #49372B
   doc.setFont('helvetica', 'bold');
-  doc.text('SHIFT PRODUCTION & EFFICIENCY REPORT', textX, 23);
+  doc.text(`— ${factoryName.toUpperCase()}`, textX, 18.8);
 
-  // Metadata Card
+  doc.setFontSize(7.8);
+  doc.setTextColor(107, 91, 82); // #6B5B52
+  doc.setFont('helvetica', 'normal');
+  doc.text('Textile Manufacturing Management  |  Software by DevoTech Solutions', textX, 23.2);
+
+  // Espresso Brown Pill Badge for Report Title
+  const pillY = 27;
+  const pillW = 108;
+  const pillH = 7.5;
+  doc.setFillColor(73, 55, 43); // #49372B
+  doc.roundedRect(margin, pillY, pillW, pillH, 3.75, 3.75, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
-  doc.setTextColor(100, 116, 139);
+  doc.text('SHIFT PRODUCTION & EFFICIENCY REPORT', margin + pillW / 2, pillY + 5.1, {
+    align: 'center',
+  });
+
+  // ── Metadata Strip (Warm Ivory Bar) ─────────────────────────────────────────
+  const metaY = 39;
+  const metaH = 9.5;
+  doc.setFillColor(247, 245, 240); // #F7F5F0
+  doc.setDrawColor(230, 224, 216); // #E6E0D8
+  doc.setLineWidth(0.35);
+  doc.roundedRect(margin, metaY, contentWidth, metaH, 2, 2, 'FD');
+
   const dateFormatted = formatFriendlyDate(sheet.productionDate);
-  const shiftText = `${sheet.shift} SHIFT (${getShiftTimingText(sheet.shift)})`;
+  const shiftText = `${sheet.shift} SHIFT (${getShiftTimingText(sheet.shift).replace('–', '-')})`;
   const statusText = `STATUS: ${sheet.status}`;
+  const exportedText = `Exported: ${new Date().toLocaleString('en-IN')}`;
 
-  doc.text(`Date: ${dateFormatted}`, 14, 30);
-  doc.text(`Shift: ${shiftText}`, 70, 30);
-  doc.text(statusText, 180, 30);
-  doc.text(`Exported: ${new Date().toLocaleString('en-IN')}`, pageWidth - 14, 30, { align: 'right' });
+  doc.setFontSize(7.6);
+  doc.setTextColor(48, 37, 31);
+  doc.setFont('helvetica', 'bold');
+  doc.text(`Date: ${dateFormatted}`, margin + 4, metaY + 6.1);
 
-  // Divider
-  doc.setDrawColor(203, 213, 225);
-  doc.setLineWidth(0.5);
-  doc.line(14, 33, pageWidth - 14, 33);
+  doc.setDrawColor(216, 206, 195);
+  doc.line(margin + 32, metaY + 2.2, margin + 32, metaY + metaH - 2.2);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Shift: ${shiftText}`, margin + 35, metaY + 6.1);
 
-  // Table Data
+  doc.line(margin + 107, metaY + 2.2, margin + 107, metaY + metaH - 2.2);
+  doc.setFont('helvetica', 'bold');
+  doc.text(statusText, margin + 110, metaY + 6.1);
+
+  doc.line(margin + 141, metaY + 2.2, margin + 141, metaY + metaH - 2.2);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(107, 91, 82);
+  doc.text(exportedText, pageWidth - margin - 4, metaY + 6.1, { align: 'right' });
+
+  // ── Production Table ────────────────────────────────────────────────────────
   const tableRows = sheet.entries.map((entry) => [
     entry.machineNumberSnapshot,
     entry.fabricCodeSnapshot
@@ -121,7 +173,8 @@ export async function exportProductionSheetPdf({
   ]);
 
   autoTable(doc, {
-    startY: 36,
+    startY: metaY + metaH + 4,
+    margin: { left: margin, right: margin, bottom: 20 },
     head: [
       [
         'Machine',
@@ -138,126 +191,159 @@ export async function exportProductionSheetPdf({
     body: tableRows,
     theme: 'grid',
     headStyles: {
-      fillColor: [30, 41, 59],
+      fillColor: [73, 55, 43], // #49372B Espresso Brown
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 9,
-      halign: 'left',
+      fontSize: 9.5,
+      halign: 'center',
+      cellPadding: { top: 3.4, bottom: 3.4, left: 2, right: 2 },
     },
     styles: {
-      fontSize: 8.5,
-      cellPadding: 2.5,
-      textColor: [51, 65, 85],
+      fontSize: 9.2,
+      cellPadding: { top: 2.9, bottom: 2.9, left: 2, right: 2 },
+      textColor: [24, 20, 18],
+      lineColor: [208, 198, 186],
+      lineWidth: 0.3,
+      valign: 'middle',
     },
     columnStyles: {
-      0: { cellWidth: 26, fontStyle: 'bold' },
-      1: { cellWidth: 55 },
-      2: { cellWidth: 26 },
-      3: { cellWidth: 18, halign: 'right' },
-      4: { cellWidth: 18, halign: 'right' },
-      5: { cellWidth: 20 },
-      6: { cellWidth: 26, halign: 'right', fontStyle: 'bold' },
-      7: { cellWidth: 28, halign: 'right', fontStyle: 'bold' },
-      8: { cellWidth: 'auto' },
+      0: { cellWidth: 16, fontStyle: 'bold', halign: 'left' },
+      1: { cellWidth: 42, halign: 'left' },
+      2: { cellWidth: 24, halign: 'center' },
+      3: { cellWidth: 13, halign: 'center' },
+      4: { cellWidth: 12, halign: 'center' },
+      5: { cellWidth: 15, halign: 'center' },
+      6: { cellWidth: 19, halign: 'right', fontStyle: 'bold' },
+      7: { cellWidth: 19, halign: 'right', fontStyle: 'bold' },
+      8: { cellWidth: 'auto', halign: 'center' },
+    },
+    alternateRowStyles: {
+      fillColor: [250, 248, 245], // #FAF8F5
     },
     didParseCell: (data) => {
-      // Color-code Status Column: Green for RUNNING, Red for STOPPED, Amber for MAINTENANCE
       if (data.section === 'body' && data.column.index === 2) {
         const val = String(data.cell.raw || '').toUpperCase();
+        data.cell.text = [`• ${val}`];
+        data.cell.styles.fontStyle = 'bold';
+        data.cell.styles.fontSize = 7;
         if (val.includes('RUNNING')) {
-          data.cell.styles.textColor = [22, 163, 74]; // emerald-600 #16a34a
-          data.cell.styles.fontStyle = 'bold';
+          data.cell.styles.textColor = [22, 163, 74];
+          data.cell.styles.fillColor = [236, 253, 245];
         } else if (val.includes('STOPPED')) {
-          data.cell.styles.textColor = [220, 38, 38]; // red-600 #dc2626
-          data.cell.styles.fontStyle = 'bold';
+          data.cell.styles.textColor = [220, 38, 38];
+          data.cell.styles.fillColor = [254, 242, 242];
         } else if (val.includes('MAINTENANCE')) {
-          data.cell.styles.textColor = [217, 119, 6]; // amber-600 #d97706
-          data.cell.styles.fontStyle = 'bold';
+          data.cell.styles.textColor = [217, 119, 6];
+          data.cell.styles.fillColor = [255, 251, 235];
         }
       }
     },
-    alternateRowStyles: {
-      fillColor: [248, 250, 252],
-    },
   });
 
-  // Summary box calculation
-  const finalY = (doc as any).lastAutoTable?.finalY || 160;
-  const maxDocHeight = doc.internal.pageSize.getHeight();
-
+  // ── 4 Bottom Summary KPI Cards ──────────────────────────────────────────────
+  const finalY = (doc as any).lastAutoTable?.finalY || 180;
   let summaryY = finalY + 6;
-  if (summaryY + 45 > maxDocHeight) {
+  const hasNotes = Boolean(sheet.notes && sheet.notes.trim());
+  const neededHeight = hasNotes ? 44 : 26;
+
+  if (summaryY + neededHeight > pageHeight - 16) {
     doc.addPage();
-    summaryY = 15;
+    summaryY = 16;
   }
 
-  // Summary box
-  doc.setFillColor(241, 245, 249);
-  doc.roundedRect(14, summaryY, pageWidth - 28, 19, 2, 2, 'F');
-  doc.setDrawColor(203, 213, 225);
-  doc.roundedRect(14, summaryY, pageWidth - 28, 19, 2, 2, 'S');
+  const cardGap = 4;
+  const cardW = (contentWidth - cardGap * 3) / 4;
+  const cardH = 19;
 
-  doc.setFontSize(9);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(30, 41, 59);
+  const kpiCards = [
+    { label: 'Total Machines', value: String(sheet.entries.length), badge: 'M' },
+    { label: 'Running Machines', value: String(sheet.runningMachineCount), badge: 'R' },
+    {
+      label: 'Avg. Efficiency',
+      value: sheet.averageEfficiency !== null ? `${sheet.averageEfficiency.toFixed(1)}%` : '—',
+      badge: '%',
+    },
+    {
+      label: 'Total Meters',
+      value: sheet.totalProductionMeters.toLocaleString('en-IN', {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }),
+      badge: 'm',
+    },
+  ];
 
-  const col1 = 20;
-  const col2 = 80;
-  const col3 = 140;
-  const col4 = 200;
+  kpiCards.forEach((card, idx) => {
+    const x = margin + idx * (cardW + cardGap);
+    doc.setFillColor(250, 248, 245); // #FAF8F5
+    doc.setDrawColor(230, 224, 216); // #E6E0D8
+    doc.setLineWidth(0.35);
+    doc.roundedRect(x, summaryY, cardW, cardH, 2.5, 2.5, 'FD');
 
-  doc.text(`TOTAL PRODUCTION: ${sheet.totalProductionMeters.toLocaleString('en-IN')} m`, col1, summaryY + 7);
-  doc.text(
-    `AVG EFFICIENCY: ${sheet.averageEfficiency !== null ? `${sheet.averageEfficiency.toFixed(2)}%` : '—'}`,
-    col1,
-    summaryY + 14,
-  );
+    // Circular Espresso Brown icon badge
+    const cx = x + 7.5;
+    const cy = summaryY + cardH / 2;
+    doc.setFillColor(73, 55, 43); // #49372B
+    doc.circle(cx, cy, 4.5, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.text(card.badge, cx, cy + 1.1, { align: 'center' });
 
-  doc.setFont('helvetica', 'normal');
-  doc.text(`Running Looms: ${sheet.runningMachineCount}`, col2, summaryY + 7);
-  doc.text(`Stopped Looms: ${sheet.stoppedMachineCount}`, col2, summaryY + 14);
+    // Label & Value
+    doc.setTextColor(107, 91, 82);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.text(card.label, x + 14.5, summaryY + 7);
 
-  doc.text(`Maintenance Looms: ${sheet.maintenanceMachineCount}`, col3, summaryY + 7);
-  doc.text(`Total Recorded Looms: ${sheet.entries.length}`, col3, summaryY + 14);
+    doc.setTextColor(48, 37, 31);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.text(card.value, x + 14.5, summaryY + 14.5);
+  });
 
-  doc.text(`Status: ${sheet.status}`, col4, summaryY + 7);
-  if (sheet.completedAt) {
-    doc.text(`Completed: ${new Date(sheet.completedAt).toLocaleTimeString('en-IN')}`, col4, summaryY + 14);
+  // ── Optional Shift Remarks ──────────────────────────────────────────────────
+  if (hasNotes) {
+    const remarksY = summaryY + cardH + 4;
+    const remarksText = sheet.notes!.trim();
+    const splitRemarks = doc.splitTextToSize(remarksText, contentWidth - 8);
+    const remarksHeight = Math.max(13, 6.5 + splitRemarks.length * 4);
+
+    doc.setFillColor(250, 248, 245);
+    doc.setDrawColor(230, 224, 216);
+    doc.roundedRect(margin, remarksY, contentWidth, remarksHeight, 2, 2, 'FD');
+
+    doc.setFontSize(7.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(146, 113, 79);
+    doc.text('SHIFT REMARKS:', margin + 4, remarksY + 4.8);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(48, 37, 31);
+    doc.text(splitRemarks, margin + 4, remarksY + 9.2);
   }
 
-  // ── Production Sheet Remarks / Shift Log Section ─────────────────────────────
-  const remarksY = summaryY + 23;
-  const remarksText = sheet.notes && sheet.notes.trim() ? sheet.notes.trim() : 'No shift remarks recorded.';
-  const splitRemarks = doc.splitTextToSize(remarksText, pageWidth - 36);
-  const remarksHeight = Math.max(16, 7 + splitRemarks.length * 4.5);
-
-  doc.setFillColor(248, 250, 252);
-  doc.roundedRect(14, remarksY, pageWidth - 28, remarksHeight, 2, 2, 'F');
-  doc.setDrawColor(203, 213, 225);
-  doc.roundedRect(14, remarksY, pageWidth - 28, remarksHeight, 2, 2, 'S');
-
-  doc.setFontSize(8.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('PRODUCTION SHEET REMARKS / SHIFT LOG:', 18, remarksY + 5.5);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(30, 41, 59);
-  doc.text(splitRemarks, 18, remarksY + 11);
-
-  // ── Apply Footer to All Pages ──
+  // ── Apply Espresso Brown Footer Banner to All Pages ─────────────────────────
   const totalPages = doc.getNumberOfPages();
-  const pageHeight = doc.internal.pageSize.getHeight();
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
-    doc.setFontSize(8);
+    doc.setFillColor(73, 55, 43); // #49372B Espresso Brown
+    doc.rect(0, pageHeight - 12, pageWidth, 12, 'F');
+
+    doc.setFontSize(9);
+    doc.setFont('times', 'italic');
+    doc.setTextColor(247, 245, 240);
+    doc.text('Weaving Efficiency, Delivering Excellence...', margin, pageHeight - 4.8);
+
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(148, 163, 184);
-    doc.setDrawColor(226, 232, 240);
-    doc.setLineWidth(0.3);
-    doc.line(14, pageHeight - 9, pageWidth - 14, pageHeight - 9);
-    doc.text('VASTRON  |  Software by DevoTech Solutions', 14, pageHeight - 5);
-    doc.text(`Page ${i} of ${totalPages}`, pageWidth - 14, pageHeight - 5, { align: 'right' });
+    doc.setFontSize(9);
+    doc.setTextColor(247, 245, 240);
+    doc.text(
+      `Software by DevoTech Solutions  |  Page ${i} of ${totalPages}`,
+      pageWidth - margin,
+      pageHeight - 4.8,
+      { align: 'right' },
+    );
   }
 
   // Save PDF
@@ -382,8 +468,8 @@ async function exportProductionSheetPdfGujarati({
   container.style.backgroundSize = 'cover';
   container.style.backgroundPosition = 'center';
   container.style.backgroundRepeat = 'no-repeat';
-  container.style.color = '#1e293b';
-  container.style.fontFamily = "'Noto Sans Gujarati', 'Nirmala UI', sans-serif";
+  container.style.color = '#181412';
+  container.style.fontFamily = "Arial, 'Noto Sans Gujarati', sans-serif";
   container.style.letterSpacing = 'normal';
   container.style.fontStretch = 'normal';
   container.style.boxSizing = 'border-box';
@@ -408,25 +494,25 @@ async function exportProductionSheetPdfGujarati({
         const bgColor = index % 2 === 0 ? '#ffffff' : '#f8fafc';
 
         return `
-          <tr style="background-color: ${bgColor}; border-bottom: 1px solid #e2e8f0; font-size: 11px; line-height: 1.4;">
-            <td style="padding: 6px 8px; font-weight: 700; color: #0f172a;">${e.machineNumberSnapshot}</td>
-            <td style="padding: 6px 8px;">
-              <div style="font-weight: 600; color: #1e293b;">${e.fabricNameSnapshot}</div>
-              ${e.fabricCodeSnapshot ? `<div style="font-size: 9.5px; color: #0d9488; font-family: monospace;">${e.fabricCodeSnapshot}</div>` : ''}
+          <tr style="background-color: ${bgColor}; border-bottom: 1px solid #cbd5e1; font-size: 13.5px; line-height: 1.5;">
+            <td style="padding: 9px 10px; font-weight: 700; color: #181412;">${e.machineNumberSnapshot}</td>
+            <td style="padding: 9px 10px;">
+              <div style="font-weight: 600; color: #181412;">${e.fabricNameSnapshot}</div>
+              ${e.fabricCodeSnapshot ? `<div style="font-size: 11.5px; color: #0f766e; font-family: monospace;">${e.fabricCodeSnapshot}</div>` : ''}
             </td>
-            <td style="padding: 6px 8px; text-align: center; color: ${statusColor}; font-weight: 700;">
+            <td style="padding: 9px 10px; text-align: center; color: ${statusColor}; font-weight: 700;">
               ${statusLabel}
             </td>
-            <td style="padding: 6px 8px; text-align: right; font-family: monospace; font-size: 11px;">${e.rpmSnapshot}</td>
-            <td style="padding: 6px 8px; text-align: right; font-family: monospace; font-size: 11px;">${e.ppiSnapshot}</td>
-            <td style="padding: 6px 8px; text-align: center; font-size: 10.5px;">${e.efficiencyMode === 'AUTO' ? 'ઓટો' : 'મેન્યુઅલ'}</td>
-            <td style="padding: 6px 8px; text-align: right; font-weight: 700; font-family: monospace; font-size: 11px; color: #1d4ed8;">
+            <td style="padding: 9px 10px; text-align: right; font-family: monospace; font-size: 13.5px; color: #181412;">${e.rpmSnapshot}</td>
+            <td style="padding: 9px 10px; text-align: right; font-family: monospace; font-size: 13.5px; color: #181412;">${e.ppiSnapshot}</td>
+            <td style="padding: 9px 10px; text-align: center; font-size: 13px; color: #181412;">${e.efficiencyMode === 'AUTO' ? 'ઓટો' : 'મેન્યુઅલ'}</td>
+            <td style="padding: 9px 10px; text-align: right; font-weight: 700; font-family: monospace; font-size: 13.5px; color: #1d4ed8;">
               ${e.efficiencyPercent !== null ? `${e.efficiencyPercent.toFixed(1)}%` : '—'}
             </td>
-            <td style="padding: 6px 8px; text-align: right; font-weight: 700; font-family: monospace; font-size: 11px; color: #0f172a;">
+            <td style="padding: 9px 10px; text-align: right; font-weight: 700; font-family: monospace; font-size: 13.5px; color: #181412;">
               ${e.actualProductionMeters.toFixed(1)} m
             </td>
-            <td style="padding: 6px 8px; font-size: 10px; color: #64748b; line-height: 1.35;">${e.notes || '—'}</td>
+            <td style="padding: 9px 10px; font-size: 12.5px; color: #30251f; line-height: 1.4;">${e.notes || '—'}</td>
           </tr>
         `;
       })
@@ -438,15 +524,15 @@ async function exportProductionSheetPdfGujarati({
           <div style="display: flex; align-items: center;">
             ${logoHtml}
             <div>
-              <h1 style="margin: 0; font-size: 18px; font-weight: 700; color: #0f172a; line-height: 1.2;">${factoryName.toUpperCase()}</h1>
-              <div style="font-size: 12px; font-weight: 600; color: #475569; margin-top: 2px;">શિફ્ટ ઉત્પાદન અને કાર્યક્ષમતા અહેવાલ (SHIFT PRODUCTION & EFFICIENCY REPORT)</div>
+              <h1 style="margin: 0; font-size: 21px; font-weight: 700; color: #181412; line-height: 1.2;">${factoryName.toUpperCase()}</h1>
+              <div style="font-size: 15px; font-weight: 700; color: #30251f; margin-top: 3px;">શિફ્ટ ઉત્પાદન અને કાર્યક્ષમતા અહેવાલ (SHIFT PRODUCTION & EFFICIENCY REPORT)</div>
             </div>
           </div>
-          <div style="text-align: right; font-size: 11px; color: #64748b; line-height: 1.4;">
+          <div style="text-align: right; font-size: 13px; color: #30251f; line-height: 1.45;">
             <div><strong>તારીખ:</strong> ${friendlyDate}</div>
             <div><strong>શિફ્ટ:</strong> ${shiftText}</div>
             <div><strong>સ્થિતિ:</strong> <span style="font-weight: 700; color: #1d4ed8;">${statusText}</span></div>
-            <div style="font-size: 9.5px; color: #94a3b8; margin-top: 1px;">બનાવ્યા સમય: ${new Date().toLocaleString('gu-IN')}</div>
+            <div style="font-size: 11.5px; color: #49372b; margin-top: 2px;">બનાવ્યા સમય: ${new Date().toLocaleString('gu-IN')}</div>
           </div>
         </div>
       `
@@ -466,16 +552,16 @@ async function exportProductionSheetPdfGujarati({
         ? `
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px; border: 1px solid #cbd5e1; table-layout: fixed;">
           <thead>
-            <tr style="background: #1e293b; color: #ffffff; font-size: 11px; text-align: left; line-height: 1.35;">
-              <th style="padding: 7px 8px; width: 75px;">મશીન</th>
-              <th style="padding: 7px 8px; width: 230px;">ફેબ્રિક ગુણવત્તા</th>
-              <th style="padding: 7px 8px; width: 135px; text-align: center;">સ્થિતિ</th>
-              <th style="padding: 7px 8px; width: 65px; text-align: right;">RPM</th>
-              <th style="padding: 7px 8px; width: 65px; text-align: right;">PPI</th>
-              <th style="padding: 7px 8px; width: 75px; text-align: center;">મોડ</th>
-              <th style="padding: 7px 8px; width: 95px; text-align: right;">કાર્યક્ષમતા</th>
-              <th style="padding: 7px 8px; width: 110px; text-align: right;">ઉત્પાદન</th>
-              <th style="padding: 7px 8px;">નોંધ</th>
+            <tr style="background: #49372b; color: #ffffff; font-size: 13.5px; text-align: left; line-height: 1.4;">
+              <th style="padding: 9px 10px; width: 75px;">મશીન</th>
+              <th style="padding: 9px 10px; width: 225px;">ફેબ્રિક ગુણવત્તા</th>
+              <th style="padding: 9px 10px; width: 135px; text-align: center;">સ્થિતિ</th>
+              <th style="padding: 9px 10px; width: 65px; text-align: right;">RPM</th>
+              <th style="padding: 9px 10px; width: 65px; text-align: right;">PPI</th>
+              <th style="padding: 9px 10px; width: 75px; text-align: center;">મોડ</th>
+              <th style="padding: 9px 10px; width: 95px; text-align: right;">કાર્યક્ષમતા</th>
+              <th style="padding: 9px 10px; width: 110px; text-align: right;">ઉત્પાદન</th>
+              <th style="padding: 9px 10px;">નોંધ</th>
             </tr>
           </thead>
           <tbody>
@@ -524,7 +610,7 @@ async function exportProductionSheetPdfGujarati({
       : '';
 
     const footerHtml = `
-      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 9.5px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 5px; margin-top: 6px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #30251f; border-top: 1.5px solid #cbd5e1; padding-top: 7px; margin-top: 8px; font-weight: 500;">
         <div>VASTRON — Software by DevoTech Solutions</div>
         <div>પેજ ${plan.pageNumber} / ${plan.totalPages}</div>
       </div>
@@ -534,7 +620,7 @@ async function exportProductionSheetPdfGujarati({
       <style>
         @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap');
         #__sbkt_gujarati_pdf_container * {
-          font-family: 'Noto Sans Gujarati', 'Nirmala UI', sans-serif !important;
+          font-family: Arial, 'Noto Sans Gujarati', 'Nirmala UI', sans-serif !important;
           letter-spacing: normal !important;
           font-stretch: normal !important;
           box-sizing: border-box;

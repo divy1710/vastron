@@ -95,11 +95,13 @@ export function exportSingleInvoicePDF(
     headStyles: {
       fillColor: [73, 55, 43], // #49372B
       textColor: [255, 255, 255],
-      fontSize: 8,
+      fontSize: 9.5,
+      fontStyle: 'bold',
     },
     styles: {
-      fontSize: 8,
-      cellPadding: 2.5,
+      fontSize: 9.5,
+      cellPadding: 3,
+      textColor: [24, 20, 18],
     },
     columnStyles: {
       0: { cellWidth: 8 },
@@ -147,7 +149,7 @@ export function exportOutstandingReportPDF(
   const doc = new jsPDF('landscape');
   applyWatermarkToPdf(doc);
 
-  doc.setFontSize(15);
+  doc.setFontSize(16);
   doc.setTextColor(48, 37, 31);
   doc.text(factoryName.toUpperCase(), 14, 16);
 
@@ -156,7 +158,7 @@ export function exportOutstandingReportPDF(
   doc.text(title.toUpperCase(), 14, 23);
 
   doc.setFontSize(8);
-  doc.setTextColor(100, 100, 100);
+  doc.setTextColor(48, 37, 31);
   doc.text(`Generated on: ${new Date().toLocaleString()}`, 235, 16);
 
   const tableRows = invoices.map((inv, idx) => [
@@ -197,11 +199,13 @@ export function exportOutstandingReportPDF(
     headStyles: {
       fillColor: [73, 55, 43],
       textColor: [255, 255, 255],
-      fontSize: 8,
+      fontSize: 9.5,
+      fontStyle: 'bold',
     },
     styles: {
-      fontSize: 8,
-      cellPadding: 2,
+      fontSize: 9.5,
+      cellPadding: 2.8,
+      textColor: [24, 20, 18],
     },
   });
 
@@ -277,7 +281,7 @@ export function exportPartyLedgerPDF(
   const doc = new jsPDF('portrait');
   applyWatermarkToPdf(doc);
 
-  doc.setFontSize(15);
+  doc.setFontSize(16);
   doc.setTextColor(48, 37, 31);
   doc.text(factoryName.toUpperCase(), 14, 16);
 
@@ -316,11 +320,13 @@ export function exportPartyLedgerPDF(
     headStyles: {
       fillColor: [73, 55, 43],
       textColor: [255, 255, 255],
-      fontSize: 8,
+      fontSize: 9.5,
+      fontStyle: 'bold',
     },
     styles: {
-      fontSize: 8,
-      cellPadding: 2,
+      fontSize: 9.5,
+      cellPadding: 2.8,
+      textColor: [24, 20, 18],
     },
   });
 

@@ -64,7 +64,7 @@ export function exportSingleOrderPDF(
   autoTable(doc, {
     startY: 38,
     theme: 'grid',
-    styles: { fontSize: 8.5, cellPadding: 3 },
+    styles: { fontSize: 9.5, cellPadding: 3.2, textColor: [24, 20, 18] },
     headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold' },
     body: [
       [
@@ -108,14 +108,14 @@ export function exportSingleOrderPDF(
 
   // Balance Metrics Summary Table
   let currentY = (doc as any).lastAutoTable.finalY + 6;
-  doc.setFontSize(10);
+  doc.setFontSize(12);
   doc.setTextColor(30, 41, 59);
   doc.text('LIVE PIPE & BEAM BALANCES', 14, currentY);
 
   autoTable(doc, {
     startY: currentY + 3,
     theme: 'plain',
-    styles: { fontSize: 8, cellPadding: 2.5, halign: 'center' },
+    styles: { fontSize: 9.5, cellPadding: 3, halign: 'center', textColor: [24, 20, 18] },
     headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
     head: [['Pipes Required', 'Pipes Given', 'Pending Pickup', 'Beams Delivered', 'Pending Delivery', 'Pipes Returned', 'Pipes With Party']],
     body: [
@@ -133,13 +133,13 @@ export function exportSingleOrderPDF(
 
   // Empty Pipe Pickups Section
   currentY = (doc as any).lastAutoTable.finalY + 6;
-  doc.setFontSize(10);
+  doc.setFontSize(12);
   doc.text(`EMPTY PIPE PICKUPS (${pickups.length})`, 14, currentY);
 
   if (pickups.length > 0) {
     autoTable(doc, {
       startY: currentY + 3,
-      styles: { fontSize: 8, cellPadding: 2 },
+      styles: { fontSize: 9.5, cellPadding: 2.8, textColor: [24, 20, 18] },
       headStyles: { fillColor: [51, 65, 85], textColor: [255, 255, 255] },
       head: [['Date', 'Challan #', 'Tempo #', 'Qty', 'Pipe Numbers', 'Remarks']],
       body: pickups.map((p) => [
@@ -154,20 +154,20 @@ export function exportSingleOrderPDF(
     currentY = (doc as any).lastAutoTable.finalY + 6;
   } else {
     doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
+    doc.setTextColor(48, 37, 31);
     doc.text('No empty pipe pickups recorded yet.', 14, currentY + 5);
     currentY += 10;
   }
 
   // Sized Beam Deliveries Section
-  doc.setFontSize(10);
+  doc.setFontSize(12);
   doc.setTextColor(30, 41, 59);
   doc.text(`SIZED BEAM DELIVERIES (${deliveries.length})`, 14, currentY);
 
   if (deliveries.length > 0) {
     autoTable(doc, {
       startY: currentY + 3,
-      styles: { fontSize: 8, cellPadding: 2 },
+      styles: { fontSize: 9.5, cellPadding: 2.8, textColor: [24, 20, 18] },
       headStyles: { fillColor: [51, 65, 85], textColor: [255, 255, 255] },
       head: [['Date', 'Challan #', 'Tempo #', 'Beams', 'Length (m)', 'Returned Pipes', 'Remarks']],
       body: deliveries.map((d) => [
@@ -183,7 +183,7 @@ export function exportSingleOrderPDF(
     currentY = (doc as any).lastAutoTable.finalY + 6;
   } else {
     doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
+    doc.setTextColor(48, 37, 31);
     doc.text('No sized beam deliveries received yet.', 14, currentY + 5);
     currentY += 10;
   }
@@ -218,7 +218,7 @@ export function exportPipeLedgerPDF(
   doc.setTextColor(15, 23, 42);
   doc.text(factoryName.toUpperCase(), 14, 18);
 
-  doc.setFontSize(10);
+  doc.setFontSize(12);
   doc.setTextColor(71, 85, 105);
   doc.text('PIPE MOVEMENT AUDIT LEDGER', 14, 24);
   doc.text(`Generated on: ${new Date().toLocaleString()}`, 200, 24);
@@ -266,7 +266,7 @@ export function exportOrdersReportPDF(
   doc.setTextColor(15, 23, 42);
   doc.text(factoryName.toUpperCase(), 14, 18);
 
-  doc.setFontSize(10);
+  doc.setFontSize(12);
   doc.setTextColor(71, 85, 105);
   doc.text(title.toUpperCase(), 14, 24);
   doc.text(`Total Orders: ${orders.length}`, 220, 24);

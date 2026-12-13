@@ -111,21 +111,21 @@ export async function exportFabricDefectPdf({
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
+  doc.setFontSize(16);
   doc.text(L.title, 18, 18);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
+  doc.setFontSize(10);
   doc.setTextColor(245, 235, 225);
-  doc.text(`${L.subtitle}  |  ${factoryName}`, 18, 24);
+  doc.text(`${L.subtitle}  |  ${factoryName}`, 18, 24.5);
 
   // Metadata Box
   doc.setDrawColor(216, 206, 195);
   doc.setFillColor(247, 245, 240);
   doc.rect(14, 31, pageWidth - 28, 12, 'FD');
 
-  doc.setTextColor(48, 37, 31);
-  doc.setFontSize(9);
+  doc.setTextColor(24, 20, 18);
+  doc.setFontSize(9.5);
   doc.setFont('helvetica', 'bold');
   doc.text(`${L.reportDate}:`, 18, 38.5);
   doc.setFont('helvetica', 'normal');
@@ -200,22 +200,24 @@ export async function exportFabricDefectPdf({
     showFoot: 'lastPage',
     theme: 'grid',
     styles: {
-      fontSize: 8.5,
-      cellPadding: 2.5,
-      lineColor: [216, 206, 195],
+      fontSize: 9.5,
+      cellPadding: 3,
+      lineColor: [208, 198, 186],
       lineWidth: 0.25,
-      textColor: [48, 37, 31],
+      textColor: [24, 20, 18],
     },
     headStyles: {
       fillColor: [73, 55, 43],
       textColor: [255, 255, 255],
       fontStyle: 'bold',
+      fontSize: 9.5,
       halign: 'center',
     },
     footStyles: {
       fillColor: [242, 239, 235],
-      textColor: [48, 37, 31],
+      textColor: [24, 20, 18],
       fontStyle: 'bold',
+      fontSize: 9.5,
     },
     columnStyles: {
       0: { halign: 'center', cellWidth: 11 },
@@ -303,8 +305,8 @@ async function exportUnicodePdf({
     container.style.width = '1122px';
     container.style.minHeight = '793px';
     container.style.background = '#ffffff';
-    container.style.color = '#30251F';
-    container.style.fontFamily = "'Noto Sans Gujarati', 'Noto Sans Devanagari', 'Inter', sans-serif";
+    container.style.color = '#181412';
+    container.style.fontFamily = "Arial, 'Noto Sans Gujarati', 'Noto Sans Devanagari', sans-serif";
     container.style.padding = '28px 32px';
     container.style.boxSizing = 'border-box';
     container.style.display = 'flex';
@@ -319,16 +321,16 @@ async function exportUnicodePdf({
       .map(
         (e, i) => `
       <tr>
-        <td style="border:1px solid #D8CEC3;padding:6px 8px;text-align:center;">${p * ROWS_PER_PAGE + i + 1}</td>
-        <td style="border:1px solid #D8CEC3;padding:6px 8px;font-weight:700;">${escapeHtml(e.machineNumber)}</td>
-        <td style="border:1px solid #D8CEC3;padding:6px 8px;text-align:right;font-family:monospace;">${e.pipeMeter.toFixed(2)}</td>
-        <td style="border:1px solid #D8CEC3;padding:6px 8px;text-align:right;font-family:monospace;">${e.akali}</td>
-        <td style="border:1px solid #D8CEC3;padding:6px 8px;text-align:right;font-family:monospace;">${e.dhakli}</td>
-        <td style="border:1px solid #D8CEC3;padding:6px 8px;text-align:right;font-family:monospace;">${e.cheera.toFixed(2)}</td>
-        <td style="border:1px solid #D8CEC3;padding:6px 8px;text-align:right;font-family:monospace;">${e.bandpick}</td>
-        <td style="border:1px solid #D8CEC3;padding:6px 8px;text-align:right;font-family:monospace;">${e.satpick}</td>
-        <td style="border:1px solid #D8CEC3;padding:6px 8px;text-align:right;font-family:monospace;">${e.niloCut.toFixed(2)}</td>
-        <td style="border:1px solid #D8CEC3;padding:6px 8px;">${escapeHtml(e.remarks || '—')}</td>
+        <td style="border:1px solid #C8BCB0;padding:8px 9px;text-align:center;">${p * ROWS_PER_PAGE + i + 1}</td>
+        <td style="border:1px solid #C8BCB0;padding:8px 9px;font-weight:700;">${escapeHtml(e.machineNumber)}</td>
+        <td style="border:1px solid #C8BCB0;padding:8px 9px;text-align:right;font-family:monospace;">${e.pipeMeter.toFixed(2)}</td>
+        <td style="border:1px solid #C8BCB0;padding:8px 9px;text-align:right;font-family:monospace;">${e.akali}</td>
+        <td style="border:1px solid #C8BCB0;padding:8px 9px;text-align:right;font-family:monospace;">${e.dhakli}</td>
+        <td style="border:1px solid #C8BCB0;padding:8px 9px;text-align:right;font-family:monospace;">${e.cheera.toFixed(2)}</td>
+        <td style="border:1px solid #C8BCB0;padding:8px 9px;text-align:right;font-family:monospace;">${e.bandpick}</td>
+        <td style="border:1px solid #C8BCB0;padding:8px 9px;text-align:right;font-family:monospace;">${e.satpick}</td>
+        <td style="border:1px solid #C8BCB0;padding:8px 9px;text-align:right;font-family:monospace;">${e.niloCut.toFixed(2)}</td>
+        <td style="border:1px solid #C8BCB0;padding:8px 9px;">${escapeHtml(e.remarks || '—')}</td>
       </tr>`,
       )
       .join('');
@@ -364,28 +366,28 @@ async function exportUnicodePdf({
     container.innerHTML = `
       <div>
         <div style="background:#49372B;color:#ffffff;padding:12px 18px;border-radius:6px;margin-bottom:10px;">
-          <div style="font-size:18px;font-weight:700;">${L.title}</div>
-          <div style="font-size:12px;color:#F5EBE1;margin-top:2px;">${L.subtitle}  |  ${escapeHtml(factoryName)}</div>
+          <div style="font-size:21px;font-weight:700;">${L.title}</div>
+          <div style="font-size:13.5px;color:#F5EBE1;margin-top:3px;">${L.subtitle}  |  ${escapeHtml(factoryName)}</div>
         </div>
-        <div style="background:#F7F5F0;border:1px solid #D8CEC3;padding:8px 14px;border-radius:4px;margin-bottom:12px;display:flex;gap:28px;font-size:12px;">
+        <div style="background:#F7F5F0;border:1px solid #C8BCB0;padding:10px 14px;border-radius:4px;margin-bottom:12px;display:flex;gap:28px;font-size:13.5px;color:#181412;">
           <div><strong>${L.reportDate}:</strong> ${formattedDate}</div>
           ${report.inspectorName ? `<div><strong>${L.inspectorName}:</strong> ${escapeHtml(report.inspectorName)}</div>` : ''}
           <div><strong>${L.totalPipes}:</strong> ${report.totals.totalPipes}</div>
           <div><strong>${L.totalMeter}:</strong> ${report.totals.totalPipeMeter.toFixed(2)} m</div>
         </div>
-        <table style="width:100%;border-collapse:collapse;font-size:11.5px;">
+        <table style="width:100%;border-collapse:collapse;font-size:13.5px;color:#181412;">
           <thead>
             <tr style="background:#49372B;color:#ffffff;">
-              <th style="border:1px solid #49372B;padding:7px 8px;text-align:center;width:36px;">${L.sr}</th>
-              <th style="border:1px solid #49372B;padding:7px 8px;text-align:left;">${L.machineNo}</th>
-              <th style="border:1px solid #49372B;padding:7px 8px;text-align:right;">${L.pipeMeter}</th>
-              <th style="border:1px solid #49372B;padding:7px 8px;text-align:right;">${L.akali}</th>
-              <th style="border:1px solid #49372B;padding:7px 8px;text-align:right;">${L.dhakli}</th>
-              <th style="border:1px solid #49372B;padding:7px 8px;text-align:right;">${L.cheera}</th>
-              <th style="border:1px solid #49372B;padding:7px 8px;text-align:right;">${L.bandpick}</th>
-              <th style="border:1px solid #49372B;padding:7px 8px;text-align:right;">${L.satpick}</th>
-              <th style="border:1px solid #49372B;padding:7px 8px;text-align:right;">${L.niloCut}</th>
-              <th style="border:1px solid #49372B;padding:7px 8px;text-align:left;">${L.remarks}</th>
+              <th style="border:1px solid #49372B;padding:9px 9px;text-align:center;width:36px;">${L.sr}</th>
+              <th style="border:1px solid #49372B;padding:9px 9px;text-align:left;">${L.machineNo}</th>
+              <th style="border:1px solid #49372B;padding:9px 9px;text-align:right;">${L.pipeMeter}</th>
+              <th style="border:1px solid #49372B;padding:9px 9px;text-align:right;">${L.akali}</th>
+              <th style="border:1px solid #49372B;padding:9px 9px;text-align:right;">${L.dhakli}</th>
+              <th style="border:1px solid #49372B;padding:9px 9px;text-align:right;">${L.cheera}</th>
+              <th style="border:1px solid #49372B;padding:9px 9px;text-align:right;">${L.bandpick}</th>
+              <th style="border:1px solid #49372B;padding:9px 9px;text-align:right;">${L.satpick}</th>
+              <th style="border:1px solid #49372B;padding:9px 9px;text-align:right;">${L.niloCut}</th>
+              <th style="border:1px solid #49372B;padding:9px 9px;text-align:left;">${L.remarks}</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -393,7 +395,7 @@ async function exportUnicodePdf({
         </table>
         ${signHtml}
       </div>
-      <div style="display:flex;justify-content:space-between;font-size:10px;color:#92714F;border-top:1px solid #E6E0D8;padding-top:6px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#30251F;border-top:1px solid #C8BCB0;padding-top:7px;font-weight:500;">
         <span>VASTRON | ${escapeHtml(factoryName)} | ${L.generatedOn} ${formatDateDDMMYY(new Date().toISOString())}</span>
         <span>${L.pageOf(p + 1, totalPages)}</span>
       </div>

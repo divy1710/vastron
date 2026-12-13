@@ -200,28 +200,28 @@ export function createBasePdfReport(options: BaseReportOptions): {
 
   const textX = logoX + logoSize + 3.5;
 
-  // 1. Factory Title & Brand Header
-  doc.setFontSize(14);
-  doc.setTextColor(15, 23, 42); // slate-900
+  // 1. Factory Title & Brand Header (20-22px eq -> 16pt bold, high-contrast dark text)
+  doc.setFontSize(16);
+  doc.setTextColor(24, 20, 18); // high-contrast dark ink
   doc.setFont('helvetica', 'bold');
   doc.text(`VASTRON  —  ${factory}`, textX, 14);
 
   // 1b. Official Branding Line
-  doc.setFontSize(7.5);
-  doc.setTextColor(100, 116, 139);
+  doc.setFontSize(9);
+  doc.setTextColor(61, 49, 42); // high-contrast dark bronze-charcoal
   doc.setFont('helvetica', 'normal');
-  doc.text('Textile Manufacturing Management  |  Software by DevoTech Solutions', textX, 18);
+  doc.text('Textile Manufacturing Management  |  Software by DevoTech Solutions', textX, 19);
 
-  // 2. Report Subheading
-  doc.setFontSize(10);
-  doc.setTextColor(71, 85, 105); // slate-600
+  // 2. Report Subheading (16-18px eq -> 12.5pt bold)
+  doc.setFontSize(12.5);
+  doc.setTextColor(48, 37, 31);
   doc.setFont('helvetica', 'bold');
-  doc.text(options.title.toUpperCase(), textX, 23);
+  doc.text(options.title.toUpperCase(), textX, 24.5);
 
   // 3. Metadata row
-  doc.setFontSize(8.5);
+  doc.setFontSize(9.5);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139); // slate-500
+  doc.setTextColor(48, 37, 31);
 
   const dateRangeText = `Period: ${formatFriendlyDate(options.startDate)} – ${formatFriendlyDate(options.endDate)}`;
   const shiftText = `Shift: ${formatShiftLabel(options.shift)}`;
@@ -282,7 +282,7 @@ export function drawMetricCards(
   const availableWidth = pageWidth - marginX * 2;
   const gap = 3;
   const cardWidth = (availableWidth - gap * (cols - 1)) / cols;
-  const cardHeight = 17;
+  const cardHeight = 20;
 
   let currentY = startY;
 
@@ -297,27 +297,27 @@ export function drawMetricCards(
       // Card Background & Border
       doc.setFillColor(248, 250, 252); // slate-50
       doc.roundedRect(cardX, cardY, cardWidth, cardHeight, 1.5, 1.5, 'F');
-      doc.setDrawColor(226, 232, 240); // slate-200
+      doc.setDrawColor(190, 198, 208);
       doc.roundedRect(cardX, cardY, cardWidth, cardHeight, 1.5, 1.5, 'S');
 
       // Label
-      doc.setFontSize(7.5);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(100, 116, 139); // slate-500
-      doc.text(card.label.toUpperCase(), cardX + 3, cardY + 4.5);
-
-      // Value
-      doc.setFontSize(10.5);
+      doc.setFontSize(8.5);
       doc.setFont('helvetica', 'bold');
-      doc.setTextColor(15, 23, 42); // slate-900
-      doc.text(card.value, cardX + 3, cardY + 10.5);
+      doc.setTextColor(61, 49, 42);
+      doc.text(card.label.toUpperCase(), cardX + 3.5, cardY + 5.2);
+
+      // Value (16-18px eq -> 13pt bold)
+      doc.setFontSize(13);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(24, 20, 18);
+      doc.text(card.value, cardX + 3.5, cardY + 12);
 
       // Subtext
       if (card.subtext) {
-        doc.setFontSize(6.5);
+        doc.setFontSize(8);
         doc.setFont('helvetica', 'normal');
-        doc.setTextColor(71, 85, 105);
-        doc.text(card.subtext, cardX + 3, cardY + 14.5);
+        doc.setTextColor(48, 37, 31);
+        doc.text(card.subtext, cardX + 3.5, cardY + 17);
       }
     }
   }
@@ -329,11 +329,11 @@ export function drawMetricCards(
  * Draws a section heading
  */
 export function drawSectionHeading(doc: jsPDF, title: string, y: number): number {
-  doc.setFontSize(10);
+  doc.setFontSize(12.5);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(30, 41, 59); // slate-800
+  doc.setTextColor(24, 20, 18);
   doc.text(title.toUpperCase(), 14, y);
-  return y + 4;
+  return y + 5.5;
 }
 
 /**
@@ -364,22 +364,22 @@ export function drawSmartInsightsBox(
     doc.roundedRect(marginX, y, boxWidth, 14, 1.5, 1.5, 'FD');
 
     // Title & Metric
-    doc.setFontSize(8.5);
+    doc.setFontSize(10);
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(3, 105, 161); // sky-700
-    doc.text(`* ${ins.title}`, marginX + 3, y + 5);
+    doc.setTextColor(12, 74, 110); // high-contrast dark sky
+    doc.text(`* ${ins.title}`, marginX + 3.5, y + 5.5);
 
     if (ins.metric) {
-      doc.setFontSize(8.5);
-      doc.text(`[${ins.metric}]`, marginX + boxWidth - 3, y + 5, { align: 'right' });
+      doc.setFontSize(10);
+      doc.text(`[${ins.metric}]`, marginX + boxWidth - 3.5, y + 5.5, { align: 'right' });
     }
 
     // Description
-    doc.setFontSize(7.5);
+    doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(51, 65, 85); // slate-700
+    doc.setTextColor(24, 20, 18);
     const wrappedDesc = doc.splitTextToSize(ins.description, boxWidth - 8);
-    doc.text(wrappedDesc, marginX + 3, y + 9.5);
+    doc.text(wrappedDesc, marginX + 3.5, y + 10.5);
 
     y += 16;
   }
@@ -431,13 +431,13 @@ export function applyPdfPageNumbersAndFooters(doc: jsPDF): void {
 
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
-    doc.setFontSize(8);
+    doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(148, 163, 184); // slate-400
+    doc.setTextColor(48, 37, 31); // high-contrast dark footer
 
     // Footer divider
-    doc.setDrawColor(226, 232, 240);
-    doc.setLineWidth(0.3);
+    doc.setDrawColor(190, 180, 168);
+    doc.setLineWidth(0.35);
     doc.line(14, pageHeight - 11, pageWidth - 14, pageHeight - 11);
 
     // Left note (Brand & Mandatory Credit)

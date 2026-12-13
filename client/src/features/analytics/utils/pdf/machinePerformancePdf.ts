@@ -127,12 +127,13 @@ export function exportMachinePerformancePdf({
         fillColor: [30, 41, 59],
         textColor: [255, 255, 255],
         fontStyle: 'bold',
-        fontSize: 8,
+        fontSize: 9.5,
+        cellPadding: 3,
       },
       styles: {
-        fontSize: 7.5,
-        cellPadding: 1.8,
-        textColor: [51, 65, 85],
+        fontSize: 9.5,
+        cellPadding: 2.8,
+        textColor: [24, 20, 18],
       },
       columnStyles: {
         0: { cellWidth: 18, halign: 'center', fontStyle: 'bold' },

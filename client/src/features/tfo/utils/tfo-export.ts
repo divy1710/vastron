@@ -60,7 +60,7 @@ export function exportSingleDeliveryPDF(
 
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(148, 163, 184);
+  doc.setTextColor(48, 37, 31);
   doc.text('Software by DevoTech Solutions', 14, 14.5);
 
   doc.setFontSize(8.5);
@@ -192,7 +192,7 @@ export function exportSingleDeliveryPDF(
       fillColor: [8, 145, 178], // cyan-600
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 8.5,
+      fontSize: 9.5,
     },
     columnStyles: {
       0: { cellWidth: 12, halign: 'center' },
@@ -202,8 +202,9 @@ export function exportSingleDeliveryPDF(
       4: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
     },
     styles: {
-      fontSize: 8,
-      cellPadding: 2.8,
+      fontSize: 9.5,
+      cellPadding: 3,
+      textColor: [24, 20, 18],
     },
     didParseCell: (data) => {
       // Highlight the total row
@@ -340,7 +341,7 @@ export function exportSingleDeliveryPDF(
 
   // Bottom Footer
   doc.setFontSize(7.5);
-  doc.setTextColor(148, 163, 184);
+  doc.setTextColor(48, 37, 31);
   doc.text(
     `Printed on: ${new Date().toLocaleString()} | VASTRON | Software by DevoTech Solutions`,
     14,
@@ -383,7 +384,7 @@ export function exportSingleReceiptPDF(
 
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(148, 163, 184);
+  doc.setTextColor(48, 37, 31);
   doc.text('Software by DevoTech Solutions', 14, 14.5);
 
   doc.setFontSize(8.5);
@@ -512,7 +513,7 @@ export function exportSingleReceiptPDF(
       fillColor: [16, 185, 129], // emerald-500
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 8.5,
+      fontSize: 9.5,
     },
     columnStyles: {
       0: { cellWidth: 10, halign: 'center' },
@@ -524,8 +525,9 @@ export function exportSingleReceiptPDF(
       6: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
     },
     styles: {
-      fontSize: 8,
-      cellPadding: 2.5,
+      fontSize: 9.2,
+      cellPadding: 2.8,
+      textColor: [24, 20, 18],
     },
     didParseCell: (data) => {
       // Highlight the total row
@@ -588,7 +590,7 @@ export function exportSingleReceiptPDF(
 
   // Bottom Footer
   doc.setFontSize(7.5);
-  doc.setTextColor(148, 163, 184);
+  doc.setTextColor(48, 37, 31);
   doc.text(
     `Printed on: ${new Date().toLocaleString()} | VASTRON | Software by DevoTech Solutions`,
     14,
@@ -676,7 +678,7 @@ export function exportTfoReceiptsPDF(
     startY: 32,
     theme: 'grid',
     headStyles: { fillColor: [16, 185, 129] },
-    styles: { fontSize: 8 },
+    styles: { fontSize: 9.2, cellPadding: 2.8, textColor: [24, 20, 18] },
   });
 
   doc.save(fileName);
@@ -763,7 +765,7 @@ export function exportTfoPartySummaryPDF(
     startY: 32,
     theme: 'grid',
     headStyles: { fillColor: [14, 116, 144] },
-    styles: { fontSize: 8 },
+    styles: { fontSize: 9.2, cellPadding: 2.8, textColor: [24, 20, 18] },
   });
 
   doc.save(fileName);
@@ -859,7 +861,7 @@ export function exportTfoDeliveriesPDF(
     startY: 32,
     theme: 'grid',
     headStyles: { fillColor: [15, 118, 110] },
-    styles: { fontSize: 8 },
+    styles: { fontSize: 9.2, cellPadding: 2.8, textColor: [24, 20, 18] },
   });
 
   doc.save(fileName);
@@ -998,7 +1000,7 @@ export function exportTfoStockBalancesPDF(
 
   doc.setFontSize(7);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(148, 163, 184);
+  doc.setTextColor(48, 37, 31);
   doc.text('Software by DevoTech Solutions', 14, 13);
 
   doc.setFontSize(8);
@@ -1229,12 +1231,13 @@ export function exportTfoStockBalancesPDF(
       fillColor: [8, 145, 178], // cyan-600
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 7.5,
+      fontSize: 9.2,
     },
     columnStyles: deliveryColStyles,
     styles: {
-      fontSize: 7,
-      cellPadding: 1.8,
+      fontSize: 9,
+      cellPadding: 2.6,
+      textColor: [24, 20, 18],
     },
     didParseCell: (data) => {
       if (data.row.index === deliveryBody.length - 1) {
@@ -1352,12 +1355,13 @@ export function exportTfoStockBalancesPDF(
         fillColor: [15, 118, 110], // teal-700
         textColor: [255, 255, 255],
         fontStyle: 'bold',
-        fontSize: 7.5,
+        fontSize: 9.2,
       },
       columnStyles: qualityColStyles,
       styles: {
-        fontSize: 7,
-        cellPadding: 2,
+        fontSize: 9,
+        cellPadding: 2.6,
+        textColor: [24, 20, 18],
       },
       didParseCell: (data) => {
         if (data.row.index === qualityBody.length - 1) {
@@ -1433,7 +1437,7 @@ export function exportTfoStockBalancesPDF(
         fillColor: [22, 101, 52], // emerald-800
         textColor: [255, 255, 255],
         fontStyle: 'bold',
-        fontSize: 7.5,
+        fontSize: 9.2,
       },
       columnStyles: {
         0: { cellWidth: 12, halign: 'center' },
@@ -1445,8 +1449,9 @@ export function exportTfoStockBalancesPDF(
         6: { cellWidth: 95, halign: 'left' },
       },
       styles: {
-        fontSize: 7,
-        cellPadding: 2,
+        fontSize: 9,
+        cellPadding: 2.6,
+        textColor: [24, 20, 18],
       },
       didParseCell: (data) => {
         if (data.row.index === tpmBody.length - 1) {
@@ -1463,7 +1468,7 @@ export function exportTfoStockBalancesPDF(
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
     doc.setFontSize(7.5);
-    doc.setTextColor(148, 163, 184);
+    doc.setTextColor(48, 37, 31);
     doc.text(
       `Printed on: ${new Date().toLocaleString()} | VASTRON | Software by DevoTech Solutions`,
       14,

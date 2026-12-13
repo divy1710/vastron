@@ -154,12 +154,13 @@ export function exportMachineAnalyticsPdf({
         fillColor: [30, 41, 59], // slate-800
         textColor: [255, 255, 255],
         fontStyle: 'bold',
-        fontSize: 8.5,
+        fontSize: 9.5,
+        cellPadding: 3,
       },
       styles: {
-        fontSize: 8,
-        cellPadding: 2,
-        textColor: [51, 65, 85],
+        fontSize: 9.5,
+        cellPadding: 2.8,
+        textColor: [24, 20, 18],
       },
       columnStyles: {
         0: { cellWidth: 30, fontStyle: 'bold' },
