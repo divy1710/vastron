@@ -524,7 +524,10 @@
     "net": "Net",
     "twoPercentLess": "2% Less",
     "brokerName": "Broker Name",
-    "brokerPlaceholder": "Enter broker name (optional)",
+    "brokerPlaceholder": "Select or add broker (optional)",
+    "searchOrAddBroker": "Search broker or type new name...",
+    "noBrokerMatch": "No matching broker found",
+    "addBrokerNamed": "Add \"{{name}}\" to Broker list",
     "originalMessage": "Original WhatsApp Soda Message",
     "originalMessagePlaceholder": "Paste the exact WhatsApp Soda message received from the broker here...",
     "originalMessageHint": "Saved verbatim without any formatting or modification",
@@ -542,7 +545,12 @@
     "allStatuses": "All Delivery Status",
     "deliveryStatus": "Delivery Status",
     "statusDelivered": "Delivered",
+    "statusPartial": "Partial Delivery",
     "statusNotDelivered": "Not Delivered",
+    "deliveredChallans": "Delivered Challans",
+    "deliveredAmount": "Delivered Meters (Mtrs)",
+    "remaining": "Remaining",
+    "updateDeliveryStatus": "Update Delivery Status",
     "statusUpdatedSuccess": "Delivery status updated successfully",
     "sortDateDesc": "Newest Date First",
     "sortDateAsc": "Oldest Date First",
@@ -577,7 +585,10 @@
       "rateInvalid": "Rate must be 0 or greater",
       "gstInvalid": "GST % must be between 0 and 100",
       "challanAmountInvalid": "Challan Meters must be 0 or greater",
-      "challansInvalid": "Number of Challans must be at least 1"
+      "challansInvalid": "Number of Challans must be at least 1",
+      "deliveredChallansInvalid": "Delivered challans must be between 0 and total challans",
+      "deliveredAmountInvalid": "Delivered meters must be between 0 and total meters",
+      "partialRequired": "Enter delivered challans or meters for partial delivery"
     }
   },
   "fabricDefect": {

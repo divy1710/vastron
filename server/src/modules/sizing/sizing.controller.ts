@@ -9,7 +9,9 @@ import {
   createSizingOrderSchema,
   updateSizingOrderSchema,
   createSizingPipePickupSchema,
+  updateSizingPipePickupSchema,
   createSizingDeliverySchema,
+  updateSizingDeliverySchema,
 } from './sizing.validation';
 
 export class SizingController {
@@ -230,6 +232,23 @@ export class SizingController {
     }
   };
 
+  static updatePickup = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const factoryId = SizingController.getFactoryId(req);
+      const userId = SizingController.getUserId(req);
+      const pickupId = String(req.params.id);
+      const parsed = updateSizingPipePickupSchema.parse(req.body);
+      const pickup = await sizingService.updatePickup(factoryId, userId, pickupId, parsed);
+      res.status(200).json({
+        success: true,
+        data: pickup,
+        message: 'Empty pipe pickup updated successfully',
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+
   // ─── Sized Beam Deliveries ──────────────────────────────────────────────────
   static createDelivery = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -241,6 +260,23 @@ export class SizingController {
         success: true,
         data: delivery,
         message: 'Sized beam delivery recorded successfully',
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  static updateDelivery = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const factoryId = SizingController.getFactoryId(req);
+      const userId = SizingController.getUserId(req);
+      const deliveryId = String(req.params.id);
+      const parsed = updateSizingDeliverySchema.parse(req.body);
+      const delivery = await sizingService.updateDelivery(factoryId, userId, deliveryId, parsed);
+      res.status(200).json({
+        success: true,
+        data: delivery,
+        message: 'Sized beam delivery updated successfully',
       });
     } catch (err) {
       next(err);

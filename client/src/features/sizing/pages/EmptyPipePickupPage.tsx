@@ -6,6 +6,7 @@ import {
   X,
   AlertCircle,
   Disc,
+  Pencil,
 } from 'lucide-react';
 import { SizingService } from '../services/sizing.service';
 import type { SizingPipePickup, SizingOrder } from '../types/sizing.types';
@@ -25,6 +26,7 @@ export const EmptyPipePickupPage: React.FC = () => {
 
   // Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingPickupId, setEditingPickupId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -72,6 +74,7 @@ export const EmptyPipePickupPage: React.FC = () => {
   };
 
   const openCreateModal = () => {
+    setEditingPickupId(null);
     setFormError(null);
     const activeOrder = orders.find(
       (o) => o.status !== 'COMPLETED' && o.status !== 'CANCELLED',
@@ -84,6 +87,29 @@ export const EmptyPipePickupPage: React.FC = () => {
       pipeInput: '',
       pipeNumbers: [],
       remarks: '',
+      allowOverIssue: false,
+    });
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (pickup: SizingPipePickup) => {
+    setEditingPickupId(pickup._id);
+    setFormError(null);
+    const oid =
+      typeof pickup.orderId === 'object' && pickup.orderId !== null
+        ? (pickup.orderId as any)._id || (pickup.orderId as any).id
+        : String(pickup.orderId || '');
+    const pipes = pickup.pipeNumbers || [];
+    setFormData({
+      orderId: oid,
+      pickupDate: pickup.pickupDate
+        ? new Date(pickup.pickupDate).toISOString().slice(0, 10)
+        : new Date().toISOString().slice(0, 10),
+      challanNumber: pickup.challanNumber || '',
+      tempoNumber: pickup.tempoNumber || '',
+      pipeInput: pipes.join(', '),
+      pipeNumbers: pipes,
+      remarks: pickup.remarks || '',
       allowOverIssue: false,
     });
     setIsModalOpen(true);
@@ -136,20 +162,36 @@ export const EmptyPipePickupPage: React.FC = () => {
 
     setSubmitting(true);
     try {
-      await SizingService.createPickup({
-        orderId: formData.orderId,
-        pickupDate: formData.pickupDate,
-        challanNumber: formData.challanNumber.trim(),
-        tempoNumber: formData.tempoNumber.trim().toUpperCase(),
-        pipeNumbers: formData.pipeNumbers,
-        remarks: formData.remarks.trim(),
-        allowOverIssue: formData.allowOverIssue,
-      });
+      if (editingPickupId) {
+        await SizingService.updatePickup(editingPickupId, {
+          pickupDate: formData.pickupDate,
+          challanNumber: formData.challanNumber.trim(),
+          tempoNumber: formData.tempoNumber.trim().toUpperCase(),
+          pipeNumbers: formData.pipeNumbers,
+          remarks: formData.remarks.trim(),
+          allowOverIssue: formData.allowOverIssue,
+        });
+      } else {
+        await SizingService.createPickup({
+          orderId: formData.orderId,
+          pickupDate: formData.pickupDate,
+          challanNumber: formData.challanNumber.trim(),
+          tempoNumber: formData.tempoNumber.trim().toUpperCase(),
+          pipeNumbers: formData.pipeNumbers,
+          remarks: formData.remarks.trim(),
+          allowOverIssue: formData.allowOverIssue,
+        });
+      }
 
       setIsModalOpen(false);
+      setEditingPickupId(null);
       fetchData();
     } catch (err: any) {
-      setFormError(err?.response?.data?.message || err.message || 'Failed to record empty pipe pickup');
+      setFormError(
+        err?.response?.data?.message ||
+          err.message ||
+          (editingPickupId ? 'Failed to update empty pipe pickup' : 'Failed to record empty pipe pickup'),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -272,6 +314,17 @@ export const EmptyPipePickupPage: React.FC = () => {
                   </div>
 
                   {p.remarks && <p className="text-[11px] text-slate-400 italic">{p.remarks}</p>}
+
+                  <div className="pt-2 border-t border-slate-800 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(p)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-700 text-xs font-semibold text-slate-300 hover:text-sky-300 hover:bg-slate-800 transition-colors cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      Edit
+                    </button>
+                  </div>
                 </div>
               );
             })}
@@ -291,6 +344,7 @@ export const EmptyPipePickupPage: React.FC = () => {
                 <th className="px-4 py-3 text-center">Qty</th>
                 <th className="px-4 py-3">Pipe Numbers</th>
                 <th className="px-4 py-3">Remarks</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
@@ -344,6 +398,16 @@ export const EmptyPipePickupPage: React.FC = () => {
                         </div>
                       </td>
                       <td className="px-4 py-3 text-slate-400 text-[11px]">{p.remarks || '—'}</td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(p)}
+                          title="Edit Pipe Pickup"
+                          className="p-1.5 rounded border border-slate-800 text-slate-400 hover:text-sky-300 hover:bg-slate-800 transition-colors cursor-pointer"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                      </td>
                     </tr>
                   );
                 })
@@ -361,7 +425,7 @@ export const EmptyPipePickupPage: React.FC = () => {
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800">
               <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                 <Truck className="w-4 h-4 text-sky-400" />
-                Record Empty Pipe Pickup
+                {editingPickupId ? 'Edit Empty Pipe Pickup' : 'Record Empty Pipe Pickup'}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -386,6 +450,7 @@ export const EmptyPipePickupPage: React.FC = () => {
                 </label>
                 <select
                   required
+                  disabled={Boolean(editingPickupId)}
                   value={formData.orderId}
                   onChange={(e) => setFormData({ ...formData, orderId: e.target.value })}
                   className="w-full px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-md text-xs text-white focus:outline-none focus:ring-1 focus:ring-sky-400"
@@ -547,7 +612,13 @@ export const EmptyPipePickupPage: React.FC = () => {
                   disabled={submitting}
                   className="px-5 py-1.5 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-500 rounded-md transition-colors disabled:opacity-50"
                 >
-                  {submitting ? 'Recording...' : 'Record Empty Pipe Pickup'}
+                  {submitting
+                    ? editingPickupId
+                      ? 'Saving Changes...'
+                      : 'Recording...'
+                    : editingPickupId
+                      ? 'Save Changes'
+                      : 'Record Empty Pipe Pickup'}
                 </button>
               </div>
             </form>

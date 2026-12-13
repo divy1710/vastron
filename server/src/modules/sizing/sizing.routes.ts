@@ -52,10 +52,12 @@ router.patch('/orders/:id', authorize(...WRITE_ROLES), SizingController.updateOr
 // ─── Pipe Pickups ─────────────────────────────────────────────────────────────
 router.post('/pickups', authorize(...WRITE_ROLES), SizingController.createPickup);
 router.get('/pickups', authorize(...ALL_ROLES), SizingController.getPickups);
+router.patch('/pickups/:id', authorize(...WRITE_ROLES), SizingController.updatePickup);
 
 // ─── Deliveries ───────────────────────────────────────────────────────────────
 router.post('/deliveries', authorize(...WRITE_ROLES), SizingController.createDelivery);
 router.get('/deliveries', authorize(...ALL_ROLES), SizingController.getDeliveries);
+router.patch('/deliveries/:id', authorize(...WRITE_ROLES), SizingController.updateDelivery);
 
 // ─── Pipe Movement Ledger & Balances ──────────────────────────────────────────
 router.get('/pipe-ledger', authorize(...ALL_ROLES), SizingController.getPipeMovements);

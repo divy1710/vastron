@@ -7,6 +7,7 @@ import {
   AlertCircle,
   Disc,
   Lock,
+  Pencil,
 } from 'lucide-react';
 import { SizingService } from '../services/sizing.service';
 import type { SizingDelivery, SizingOrder } from '../types/sizing.types';
@@ -26,6 +27,7 @@ export const SizedBeamDeliveryPage: React.FC = () => {
 
   // Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingDeliveryId, setEditingDeliveryId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -110,6 +112,7 @@ export const SizedBeamDeliveryPage: React.FC = () => {
   };
 
   const openCreateModal = () => {
+    setEditingDeliveryId(null);
     setFormError(null);
     const activeOrder = orders.find(
       (o) => o.status !== 'COMPLETED' && o.status !== 'CANCELLED',
@@ -132,6 +135,44 @@ export const SizedBeamDeliveryPage: React.FC = () => {
       setAvailablePipes([]);
     }
     setIsModalOpen(true);
+  };
+
+  const openEditModal = async (delivery: SizingDelivery) => {
+    setEditingDeliveryId(delivery._id);
+    setFormError(null);
+    const oid =
+      typeof delivery.orderId === 'object' && delivery.orderId !== null
+        ? (delivery.orderId as any)._id || (delivery.orderId as any).id
+        : String(delivery.orderId || '');
+    const returned = delivery.pipeNumbersReturned || [];
+    setFormData({
+      orderId: oid,
+      deliveryDate: delivery.deliveryDate
+        ? new Date(delivery.deliveryDate).toISOString().slice(0, 10)
+        : new Date().toISOString().slice(0, 10),
+      deliveryChallanNumber: delivery.deliveryChallanNumber || '',
+      tempoNumber: delivery.tempoNumber || '',
+      numberOfBeamsDelivered: delivery.numberOfBeamsDelivered ?? 0,
+      pipeNumbersReturned: returned,
+      remarks: delivery.remarks || '',
+      allowOverDelivery: false,
+    });
+    setPipeSearchTerm('');
+    setIsModalOpen(true);
+    if (oid) {
+      setLoadingPipes(true);
+      try {
+        const outstanding = await SizingService.getOutstandingPipesForOrder(oid);
+        const merged = Array.from(new Set([...(Array.isArray(outstanding) ? outstanding : []), ...returned]));
+        setAvailablePipes(merged);
+      } catch {
+        setAvailablePipes(returned);
+      } finally {
+        setLoadingPipes(false);
+      }
+    } else {
+      setAvailablePipes(returned);
+    }
   };
 
   const togglePipe = (pipe: string) => {
@@ -195,6 +236,11 @@ export const SizedBeamDeliveryPage: React.FC = () => {
     ? Math.max(0, selectedOrder.numberOfBeams - selectedOrder.totalBeamsDelivered)
     : 0;
 
+  const editingDelivery = editingDeliveryId
+    ? deliveries.find((d) => d._id === editingDeliveryId)
+    : undefined;
+  const effectivePendingBeams = pendingBeams + (editingDelivery?.numberOfBeamsDelivered || 0);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -223,9 +269,9 @@ export const SizedBeamDeliveryPage: React.FC = () => {
       return;
     }
 
-    if (selectedOrder && beamsCount > pendingBeams && !formData.allowOverDelivery) {
+    if (selectedOrder && beamsCount > effectivePendingBeams && !formData.allowOverDelivery) {
       setFormError(
-        `Delivered beams (${beamsCount}) exceeds pending beams (${pendingBeams}) for Order ${selectedOrder.orderNumber}. Check "Authorize Over-Delivery" below to proceed.`,
+        `Delivered beams (${beamsCount}) exceeds pending beams (${effectivePendingBeams}) for Order ${selectedOrder.orderNumber}. Check "Authorize Over-Delivery" below to proceed.`,
       );
       return;
     }
@@ -237,21 +283,38 @@ export const SizedBeamDeliveryPage: React.FC = () => {
           ? formData.pipeNumbersReturned.length
           : beamsCount;
 
-      await SizingService.createDelivery({
-        orderId: formData.orderId,
-        deliveryDate: formData.deliveryDate,
-        deliveryChallanNumber: formData.deliveryChallanNumber.trim(),
-        tempoNumber: formData.tempoNumber.trim().toUpperCase(),
-        numberOfBeamsDelivered: finalBeamsDelivered,
-        pipeNumbersReturned: formData.pipeNumbersReturned,
-        remarks: formData.remarks.trim(),
-        allowOverDelivery: formData.allowOverDelivery,
-      });
+      if (editingDeliveryId) {
+        await SizingService.updateDelivery(editingDeliveryId, {
+          deliveryDate: formData.deliveryDate,
+          deliveryChallanNumber: formData.deliveryChallanNumber.trim(),
+          tempoNumber: formData.tempoNumber.trim().toUpperCase(),
+          numberOfBeamsDelivered: finalBeamsDelivered,
+          pipeNumbersReturned: formData.pipeNumbersReturned,
+          remarks: formData.remarks.trim(),
+          allowOverDelivery: formData.allowOverDelivery,
+        });
+      } else {
+        await SizingService.createDelivery({
+          orderId: formData.orderId,
+          deliveryDate: formData.deliveryDate,
+          deliveryChallanNumber: formData.deliveryChallanNumber.trim(),
+          tempoNumber: formData.tempoNumber.trim().toUpperCase(),
+          numberOfBeamsDelivered: finalBeamsDelivered,
+          pipeNumbersReturned: formData.pipeNumbersReturned,
+          remarks: formData.remarks.trim(),
+          allowOverDelivery: formData.allowOverDelivery,
+        });
+      }
 
       setIsModalOpen(false);
+      setEditingDeliveryId(null);
       fetchData();
     } catch (err: any) {
-      setFormError(err?.response?.data?.message || err.message || 'Failed to record delivery');
+      setFormError(
+        err?.response?.data?.message ||
+          err.message ||
+          (editingDeliveryId ? 'Failed to update delivery' : 'Failed to record delivery'),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -383,6 +446,17 @@ export const SizedBeamDeliveryPage: React.FC = () => {
                   )}
 
                   {d.remarks && <p className="text-[11px] text-slate-400 italic">{d.remarks}</p>}
+
+                  <div className="pt-2 border-t border-slate-800 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => void openEditModal(d)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-700 text-xs font-semibold text-slate-300 hover:text-emerald-300 hover:bg-slate-800 transition-colors cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      Edit
+                    </button>
+                  </div>
                 </div>
               );
             })}
@@ -403,6 +477,7 @@ export const SizedBeamDeliveryPage: React.FC = () => {
                 <th className="px-4 py-3 text-right">Length (Mtr)</th>
                 <th className="px-4 py-3">Pipes Returned</th>
                 <th className="px-4 py-3">Remarks</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
@@ -465,6 +540,16 @@ export const SizedBeamDeliveryPage: React.FC = () => {
                         )}
                       </td>
                       <td className="px-4 py-3 text-slate-400 text-[11px]">{d.remarks || '—'}</td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => void openEditModal(d)}
+                          title="Edit Delivery"
+                          className="p-1.5 rounded border border-slate-800 text-slate-400 hover:text-emerald-300 hover:bg-slate-800 transition-colors cursor-pointer"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                      </td>
                     </tr>
                   );
                 })
@@ -482,7 +567,7 @@ export const SizedBeamDeliveryPage: React.FC = () => {
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800">
               <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                 <PackageCheck className="w-4 h-4 text-emerald-400" />
-                Record Sized Beam Delivery
+                {editingDeliveryId ? 'Edit Sized Beam Delivery' : 'Record Sized Beam Delivery'}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -829,7 +914,13 @@ export const SizedBeamDeliveryPage: React.FC = () => {
                   disabled={submitting}
                   className="px-5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-md transition-colors disabled:opacity-50"
                 >
-                  {submitting ? 'Recording...' : 'Record Sized Beam Delivery'}
+                  {submitting
+                    ? editingDeliveryId
+                      ? 'Saving Changes...'
+                      : 'Recording...'
+                    : editingDeliveryId
+                      ? 'Save Changes'
+                      : 'Record Sized Beam Delivery'}
                 </button>
               </div>
             </form>

@@ -16,6 +16,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { GreyDeliveryService } from '../services/grey-delivery.service';
 import { SearchablePartySelect } from './SearchablePartySelect';
+import { SearchableBrokerSelect } from './SearchableBrokerSelect';
 import { QuickCreatePartyModal } from './QuickCreatePartyModal';
 import type {
   GreySoda,
@@ -30,6 +31,7 @@ interface SodaFormModalProps {
   onClose: () => void;
   onSaved: (soda: GreySoda) => void;
   onPartyCreated?: (party: GreyPartyOption) => void;
+  onBrokerAdded?: (brokerName: string) => void;
   parties: GreyPartyOption[];
   brokers: string[];
   editingSoda?: GreySoda | null;
@@ -58,6 +60,7 @@ export const SodaFormModal: React.FC<SodaFormModalProps> = ({
   onClose,
   onSaved,
   onPartyCreated,
+  onBrokerAdded,
   parties,
   brokers,
   editingSoda,
@@ -83,6 +86,8 @@ export const SodaFormModal: React.FC<SodaFormModalProps> = ({
   const [numberOfChallans, setNumberOfChallans] = useState<string>('1');
   const [paymentTerms, setPaymentTerms] = useState<SodaPaymentTerms>('NET');
   const [deliveryStatus, setDeliveryStatus] = useState<SodaDeliveryStatus>('PENDING');
+  const [deliveredChallans, setDeliveredChallans] = useState<string>('0');
+  const [deliveredAmount, setDeliveredAmount] = useState<string>('0');
 
   const [brokerName, setBrokerName] = useState<string>('');
   const [originalSodaMessage, setOriginalSodaMessage] = useState<string>('');
@@ -118,6 +123,8 @@ export const SodaFormModal: React.FC<SodaFormModalProps> = ({
       setNumberOfChallans(String(editingSoda.numberOfChallans ?? 1));
       setPaymentTerms(editingSoda.paymentTerms || 'NET');
       setDeliveryStatus(editingSoda.deliveryStatus || 'PENDING');
+      setDeliveredChallans(String(editingSoda.deliveredChallans ?? 0));
+      setDeliveredAmount(String(editingSoda.deliveredAmount ?? 0));
       setBrokerName(editingSoda.brokerName || '');
       setOriginalSodaMessage(editingSoda.originalSodaMessage ?? '');
     } else {
@@ -135,6 +142,8 @@ export const SodaFormModal: React.FC<SodaFormModalProps> = ({
       setNumberOfChallans('1');
       setPaymentTerms('NET');
       setDeliveryStatus('PENDING');
+      setDeliveredChallans('0');
+      setDeliveredAmount('0');
       setBrokerName('');
       setOriginalSodaMessage('');
     }
@@ -220,6 +229,29 @@ export const SodaFormModal: React.FC<SodaFormModalProps> = ({
       errs.numberOfChallans = t('greyDelivery.validation.challansInvalid');
     }
 
+    if (deliveryStatus === 'PARTIAL') {
+      const delChallansNum = Number(deliveredChallans || '0');
+      const delAmountNum = parseFloat(deliveredAmount || '0');
+      if (
+        Number.isNaN(delChallansNum) ||
+        !Number.isInteger(delChallansNum) ||
+        delChallansNum < 0 ||
+        (!Number.isNaN(challansCount) && delChallansNum > challansCount)
+      ) {
+        errs.deliveredChallans = t('greyDelivery.validation.deliveredChallansInvalid');
+      }
+      if (
+        Number.isNaN(delAmountNum) ||
+        delAmountNum < 0 ||
+        delAmountNum > totalChallanAmount
+      ) {
+        errs.deliveredAmount = t('greyDelivery.validation.deliveredAmountInvalid');
+      }
+      if (!errs.deliveredChallans && !errs.deliveredAmount && delChallansNum <= 0 && delAmountNum <= 0) {
+        errs.deliveredChallans = t('greyDelivery.validation.partialRequired');
+      }
+    }
+
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -250,6 +282,18 @@ export const SodaFormModal: React.FC<SodaFormModalProps> = ({
         numberOfChallans: parseInt(numberOfChallans, 10),
         paymentTerms,
         deliveryStatus,
+        deliveredChallans:
+          deliveryStatus === 'DELIVERED'
+            ? parseInt(numberOfChallans, 10)
+            : deliveryStatus === 'PARTIAL'
+              ? parseInt(deliveredChallans || '0', 10)
+              : 0,
+        deliveredAmount:
+          deliveryStatus === 'DELIVERED'
+            ? totalChallanAmount
+            : deliveryStatus === 'PARTIAL'
+              ? parseFloat(deliveredAmount || '0')
+              : 0,
         brokerName: brokerName.trim(),
         originalSodaMessage,
       };
@@ -360,14 +404,16 @@ export const SodaFormModal: React.FC<SodaFormModalProps> = ({
                 <label className={`block text-xs font-semibold mb-1 ${isLight ? 'text-[#49372B]' : 'text-slate-300'}`}>
                   {t('greyDelivery.deliveryStatus')}
                 </label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       setDeliveryStatus('PENDING');
+                      setDeliveredChallans('0');
+                      setDeliveredAmount('0');
                       setIsDirty(true);
                     }}
-                    className={`py-2 px-3 rounded-lg border text-xs font-semibold transition-colors ${
+                    className={`py-2 px-2 rounded-lg border text-xs font-semibold transition-colors ${
                       deliveryStatus === 'PENDING'
                         ? isLight
                           ? 'bg-[#FFFBEB] border-[#F59E0B] text-[#B45309]'
@@ -382,10 +428,30 @@ export const SodaFormModal: React.FC<SodaFormModalProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setDeliveryStatus('DELIVERED');
+                      setDeliveryStatus('PARTIAL');
                       setIsDirty(true);
                     }}
-                    className={`py-2 px-3 rounded-lg border text-xs font-semibold transition-colors ${
+                    className={`py-2 px-2 rounded-lg border text-xs font-semibold transition-colors ${
+                      deliveryStatus === 'PARTIAL'
+                        ? isLight
+                          ? 'bg-sky-50 border-sky-500 text-sky-800'
+                          : 'bg-sky-500/20 border-sky-500 text-sky-300'
+                        : isLight
+                          ? 'bg-[#FAF8F5] border-[#D8CEC3] text-[#6B5B52]'
+                          : 'bg-slate-900 border-slate-700 text-slate-400'
+                    }`}
+                  >
+                    {t('greyDelivery.statusPartial')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeliveryStatus('DELIVERED');
+                      setDeliveredChallans(numberOfChallans || '0');
+                      setDeliveredAmount(String(totalChallanAmount));
+                      setIsDirty(true);
+                    }}
+                    className={`py-2 px-2 rounded-lg border text-xs font-semibold transition-colors ${
                       deliveryStatus === 'DELIVERED'
                         ? isLight
                           ? 'bg-[#ECFDF5] border-[#10B981] text-[#047857]'
@@ -398,6 +464,92 @@ export const SodaFormModal: React.FC<SodaFormModalProps> = ({
                     {t('greyDelivery.statusDelivered')}
                   </button>
                 </div>
+
+                {deliveryStatus === 'PARTIAL' && (
+                  <div
+                    className={`mt-3 p-3 rounded-lg border space-y-2.5 ${
+                      isLight
+                        ? 'bg-sky-50/70 border-sky-200'
+                        : 'bg-sky-950/30 border-sky-500/30'
+                    }`}
+                  >
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className={`block text-[11px] font-semibold mb-1 ${isLight ? 'text-[#49372B]' : 'text-slate-300'}`}>
+                          {t('greyDelivery.deliveredChallans')}
+                        </label>
+                        <input
+                          type="number"
+                          step="1"
+                          min="0"
+                          max={numberOfChallans || undefined}
+                          placeholder="8"
+                          value={deliveredChallans}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setDeliveredChallans(val);
+                            const count = parseInt(val || '0', 10);
+                            const perChallan = parseFloat(challanAmount || '0');
+                            if (!Number.isNaN(count) && !Number.isNaN(perChallan) && count >= 0 && perChallan >= 0) {
+                              setDeliveredAmount(String(Math.round(count * perChallan * 100) / 100));
+                            }
+                            setIsDirty(true);
+                            if (errors.deliveredChallans) setErrors((p) => ({ ...p, deliveredChallans: '' }));
+                          }}
+                          className={`${inputClass(Boolean(errors.deliveredChallans))} font-mono`}
+                          disabled={submitting}
+                        />
+                        {errors.deliveredChallans && (
+                          <p className="text-[11px] text-rose-500 mt-1 flex items-center gap-1">
+                            <AlertCircle size={11} /> {errors.deliveredChallans}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className={`block text-[11px] font-semibold mb-1 ${isLight ? 'text-[#49372B]' : 'text-slate-300'}`}>
+                          {t('greyDelivery.deliveredAmount')}
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          max={totalChallanAmount || undefined}
+                          placeholder="20000"
+                          value={deliveredAmount}
+                          onChange={(e) => {
+                            setDeliveredAmount(e.target.value);
+                            setIsDirty(true);
+                            if (errors.deliveredAmount) setErrors((p) => ({ ...p, deliveredAmount: '' }));
+                          }}
+                          className={`${inputClass(Boolean(errors.deliveredAmount))} font-mono`}
+                          disabled={submitting}
+                        />
+                        {errors.deliveredAmount && (
+                          <p className="text-[11px] text-rose-500 mt-1 flex items-center gap-1">
+                            <AlertCircle size={11} /> {errors.deliveredAmount}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className={`text-[11px] font-mono flex flex-wrap items-center justify-between gap-2 pt-1 border-t ${isLight ? 'border-sky-200/80 text-sky-900' : 'border-sky-500/20 text-sky-300'}`}>
+                      <span>
+                        {t('greyDelivery.remaining')}:{' '}
+                        <strong>
+                          {Math.max(0, (parseInt(numberOfChallans || '0', 10) || 0) - (parseInt(deliveredChallans || '0', 10) || 0))}
+                        </strong>{' '}
+                        {t('greyDelivery.numberOfChallans')}
+                      </span>
+                      <span>
+                        <strong>
+                          {Math.max(0, Math.round((totalChallanAmount - (parseFloat(deliveredAmount || '0') || 0)) * 100) / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                        </strong>{' '}
+                        Mtrs
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {editingSoda && (
@@ -794,25 +946,19 @@ export const SodaFormModal: React.FC<SodaFormModalProps> = ({
               <label className={`block text-xs font-semibold mb-1 ${isLight ? 'text-[#49372B]' : 'text-slate-300'}`}>
                 {t('greyDelivery.brokerName')}
               </label>
-              <input
-                type="text"
-                list="grey-delivery-broker-suggestions"
+              <SearchableBrokerSelect
+                brokers={brokers}
                 value={brokerName}
-                onChange={(e) => {
-                  setBrokerName(e.target.value);
+                onChange={(val) => {
+                  setBrokerName(val);
                   setIsDirty(true);
                 }}
+                onAddNewBroker={(newName) => {
+                  onBrokerAdded?.(newName);
+                }}
                 placeholder={t('greyDelivery.brokerPlaceholder')}
-                className={inputClass()}
                 disabled={submitting}
               />
-              {brokers.length > 0 && (
-                <datalist id="grey-delivery-broker-suggestions">
-                  {brokers.map((b) => (
-                    <option key={b} value={b} />
-                  ))}
-                </datalist>
-              )}
             </div>
           </div>
 

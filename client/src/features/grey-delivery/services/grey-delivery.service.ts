@@ -3,6 +3,7 @@ import type {
   GreySoda,
   GreySodaFormPayload,
   GreyPartyOption,
+  SodaDeliveryStatus,
 } from '../types/grey-delivery.types';
 
 interface ApiResponse<T> {
@@ -51,7 +52,7 @@ export const GreyDeliveryService = {
     billPartyId?: string;
     deliveryToPartyId?: string;
     brokerName?: string;
-    deliveryStatus?: 'PENDING' | 'DELIVERED';
+    deliveryStatus?: SodaDeliveryStatus;
     sortBy?: 'sodaDate' | 'totalChallanAmount' | 'createdAt';
     sortOrder?: 'asc' | 'desc';
     page?: number;
@@ -86,9 +87,16 @@ export const GreyDeliveryService = {
     await apiClient.delete(`/grey-delivery/sodas/${id}`);
   },
 
-  async updateDeliveryStatus(id: string, deliveryStatus: 'PENDING' | 'DELIVERED'): Promise<GreySoda> {
+  async updateDeliveryStatus(
+    id: string,
+    deliveryStatus: SodaDeliveryStatus,
+    deliveredChallans?: number,
+    deliveredAmount?: number,
+  ): Promise<GreySoda> {
     const res = await apiClient.patch<ApiResponse<GreySoda>>(`/grey-delivery/sodas/${id}/status`, {
       deliveryStatus,
+      ...(deliveredChallans !== undefined ? { deliveredChallans } : {}),
+      ...(deliveredAmount !== undefined ? { deliveredAmount } : {}),
     });
     return res.data.data;
   },

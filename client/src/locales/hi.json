@@ -524,7 +524,10 @@
     "net": "नेट (Net)",
     "twoPercentLess": "2% लेस (2% Less)",
     "brokerName": "ब्रोकर का नाम",
-    "brokerPlaceholder": "ब्रोकर का नाम दर्ज करें (वैकल्पिक)",
+    "brokerPlaceholder": "ब्रोकर चुनें या नया नाम जोड़ें (वैकल्पिक)",
+    "searchOrAddBroker": "ब्रोकर खोजें या नया नाम लिखें...",
+    "noBrokerMatch": "कोई मेल खाता ब्रोकर नहीं मिला",
+    "addBrokerNamed": "\"{{name}}\" को ब्रोकर सूची में जोड़ें",
     "originalMessage": "मूल व्हाट्सएप सोदा संदेश",
     "originalMessagePlaceholder": "ब्रोकर से प्राप्त मूल व्हाट्सएप सोदा संदेश यहाँ पेस्ट करें...",
     "originalMessageHint": "बिना किसी बदलाव के मूल रूप में सहेजा जाएगा",
@@ -542,7 +545,12 @@
     "allStatuses": "सभी डिलीवरी स्थिति",
     "deliveryStatus": "डिलीवरी स्थिति",
     "statusDelivered": "डिलीवर हो गया",
+    "statusPartial": "आंशिक डिलीवरी",
     "statusNotDelivered": "डिलीवर नहीं हुआ",
+    "deliveredChallans": "डिलीवर चालान",
+    "deliveredAmount": "डिलीवर मीटर (Mtrs)",
+    "remaining": "शेष",
+    "updateDeliveryStatus": "डिलीवरी स्थिति अपडेट करें",
     "statusUpdatedSuccess": "डिलीवरी स्थिति सफलतापूर्वक अपडेट हुई",
     "sortDateDesc": "नवीनतम दिनांक पहले",
     "sortDateAsc": "पुरानी दिनांक पहले",
@@ -577,7 +585,10 @@
       "rateInvalid": "दर 0 या उससे अधिक होनी चाहिए",
       "gstInvalid": "GST % 0 से 100 के बीच होना चाहिए",
       "challanAmountInvalid": "चालान मीटर 0 या उससे अधिक होना चाहिए",
-      "challansInvalid": "चालान की संख्या कम से कम 1 होनी चाहिए"
+      "challansInvalid": "चालान की संख्या कम से कम 1 होनी चाहिए",
+      "deliveredChallansInvalid": "डिलीवर चालान 0 और कुल चालान के बीच होने चाहिए",
+      "deliveredAmountInvalid": "डिलीवर मीटर 0 और कुल मीटर के बीच होने चाहिए",
+      "partialRequired": "आंशिक डिलीवरी के लिए डिलीवर चालान या मीटर दर्ज करें"
     }
   },
   "fabricDefect": {

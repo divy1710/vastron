@@ -46,6 +46,10 @@ export const createSizingPipePickupSchema = z.object({
   allowOverIssue: z.boolean().optional().default(false),
 });
 
+export const updateSizingPipePickupSchema = createSizingPipePickupSchema
+  .omit({ orderId: true })
+  .partial();
+
 export const createSizingDeliverySchema = z.object({
   orderId: z.string().regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid Sizing Order ID'),
   deliveryDate: z.string().refine((val) => !isNaN(Date.parse(val)), {
@@ -59,6 +63,10 @@ export const createSizingDeliverySchema = z.object({
   remarks: z.string().trim().max(500).optional().or(z.literal('')),
   allowOverDelivery: z.boolean().optional().default(false),
 });
+
+export const updateSizingDeliverySchema = createSizingDeliverySchema
+  .omit({ orderId: true })
+  .partial();
 
 export const adjustPipeMovementSchema = z.object({
   pipeNumber: z.string().trim().min(1, 'Pipe number is required'),

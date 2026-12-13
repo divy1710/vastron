@@ -248,6 +248,7 @@ enum SodaPaymentTerms {
 
 enum SodaDeliveryStatus {
   PENDING
+  PARTIAL
   DELIVERED
 }
 
@@ -1342,6 +1343,8 @@ model GreySoda {
   totalChallanAmount  Decimal             @db.Decimal(14, 2)
   paymentTerms        SodaPaymentTerms    @default(NET)
   deliveryStatus      SodaDeliveryStatus  @default(PENDING)
+  deliveredChallans   Int                 @default(0)
+  deliveredAmount     Decimal             @default(0) @db.Decimal(14, 2)
   brokerName          String              @default("")
   originalSodaMessage String              @default("")
   createdBy           String?

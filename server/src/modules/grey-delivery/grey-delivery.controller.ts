@@ -91,7 +91,7 @@ export class GreyDeliveryController {
         billPartyId: req.query['billPartyId'] as string | undefined,
         deliveryToPartyId: req.query['deliveryToPartyId'] as string | undefined,
         brokerName: req.query['brokerName'] as string | undefined,
-        deliveryStatus: req.query['deliveryStatus'] as 'PENDING' | 'DELIVERED' | undefined,
+        deliveryStatus: req.query['deliveryStatus'] as 'PENDING' | 'PARTIAL' | 'DELIVERED' | undefined,
         sortBy: req.query['sortBy'] as 'sodaDate' | 'totalChallanAmount' | 'createdAt' | undefined,
         sortOrder: req.query['sortOrder'] as 'asc' | 'desc' | undefined,
         page: req.query['page'] ? Number(req.query['page']) : 1,
@@ -146,6 +146,8 @@ export class GreyDeliveryController {
         factoryId,
         req.params['id'] as string,
         parsed.deliveryStatus,
+        parsed.deliveredChallans,
+        parsed.deliveredAmount,
         req.user?.id,
         req.user?.name,
       );

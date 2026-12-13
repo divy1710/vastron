@@ -18,6 +18,25 @@ export function fromPrismaPaymentTerms(terms: SodaPaymentTerms): ApiSodaPaymentT
 }
 
 export function toGreySodaDTO(s: PrismaGreySoda) {
+  const totalChallanAmount = toNum(s.totalChallanAmount);
+  const rawDeliveredChallans = s.deliveredChallans ?? 0;
+  const rawDeliveredAmount = toNum(s.deliveredAmount);
+
+  // Backwards-compatible fallback for legacy DELIVERED rows before partial delivery fields existed
+  const deliveredChallans =
+    s.deliveryStatus === SodaDeliveryStatus.DELIVERED &&
+    rawDeliveredChallans === 0 &&
+    rawDeliveredAmount === 0
+      ? s.numberOfChallans
+      : rawDeliveredChallans;
+
+  const deliveredAmount =
+    s.deliveryStatus === SodaDeliveryStatus.DELIVERED &&
+    rawDeliveredChallans === 0 &&
+    rawDeliveredAmount === 0
+      ? totalChallanAmount
+      : rawDeliveredAmount;
+
   return {
     id: s.id,
     _id: s.id,
@@ -37,9 +56,11 @@ export function toGreySodaDTO(s: PrismaGreySoda) {
     gstPercentage: toNum(s.gstPercentage),
     challanAmount: toNum(s.challanAmount),
     numberOfChallans: s.numberOfChallans,
-    totalChallanAmount: toNum(s.totalChallanAmount),
+    totalChallanAmount,
     paymentTerms: fromPrismaPaymentTerms(s.paymentTerms),
     deliveryStatus: s.deliveryStatus,
+    deliveredChallans,
+    deliveredAmount,
     brokerName: s.brokerName,
     originalSodaMessage: s.originalSodaMessage,
     createdBy: s.createdBy ?? undefined,

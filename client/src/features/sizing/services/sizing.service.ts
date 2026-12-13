@@ -133,6 +133,21 @@ export const SizingService = {
     return res.data.data;
   },
 
+  async updatePickup(
+    id: string,
+    data: {
+      pickupDate?: string;
+      challanNumber?: string;
+      tempoNumber?: string;
+      pipeNumbers?: string[];
+      remarks?: string;
+      allowOverIssue?: boolean;
+    },
+  ): Promise<SizingPipePickup> {
+    const res = await apiClient.patch<ApiResponse<SizingPipePickup>>(`/sizing/pickups/${id}`, data);
+    return res.data.data;
+  },
+
   async getPickups(params?: {
     orderId?: string;
     partyId?: string;
@@ -159,6 +174,23 @@ export const SizingService = {
     allowOverDelivery?: boolean;
   }): Promise<SizingDelivery> {
     const res = await apiClient.post<ApiResponse<SizingDelivery>>('/sizing/deliveries', data);
+    return res.data.data;
+  },
+
+  async updateDelivery(
+    id: string,
+    data: {
+      deliveryDate?: string;
+      deliveryChallanNumber?: string;
+      tempoNumber?: string;
+      numberOfBeamsDelivered?: number;
+      pipeNumbersReturned?: string[];
+      lengthReceivedMeters?: number;
+      remarks?: string;
+      allowOverDelivery?: boolean;
+    },
+  ): Promise<SizingDelivery> {
+    const res = await apiClient.patch<ApiResponse<SizingDelivery>>(`/sizing/deliveries/${id}`, data);
     return res.data.data;
   },
 

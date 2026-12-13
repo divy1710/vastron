@@ -524,7 +524,10 @@
     "net": "નેટ (Net)",
     "twoPercentLess": "2% લેસ (2% Less)",
     "brokerName": "દલાલનું નામ",
-    "brokerPlaceholder": "દલાલનું નામ દાખલ કરો (વૈકલ્પિક)",
+    "brokerPlaceholder": "દલાલ પસંદ કરો અથવા નવું નામ ઉમેરો (વૈકલ્પિક)",
+    "searchOrAddBroker": "દલાલ શોધો અથવા નવું નામ લખો...",
+    "noBrokerMatch": "કોઈ મેળ ખાતા દલાલ મળ્યા નથી",
+    "addBrokerNamed": "\"{{name}}\" દલાલ યાદીમાં ઉમેરો",
     "originalMessage": "મૂળ વોટ્સએપ સોદા મેસેજ",
     "originalMessagePlaceholder": "દલાલ તરફથી મળેલો મૂળ વોટ્સએપ સોદા મેસેજ અહીં પેસ્ટ કરો...",
     "originalMessageHint": "કોઈપણ ફેરફાર વગર મૂળ સ્વરૂપમાં સાચવવામાં આવશે",
@@ -542,7 +545,12 @@
     "allStatuses": "બધી ડિલિવરી સ્થિતિ",
     "deliveryStatus": "ડિલિવરી સ્થિતિ",
     "statusDelivered": "ડિલિવર થઈ ગયું",
+    "statusPartial": "આંશિક ડિલિવરી",
     "statusNotDelivered": "ડિલિવરી બાકી",
+    "deliveredChallans": "ડિલિવર થયેલ ચલણ",
+    "deliveredAmount": "ડિલિવર થયેલ મીટર (Mtrs)",
+    "remaining": "બાકી",
+    "updateDeliveryStatus": "ડિલિવરી સ્થિતિ અપડેટ કરો",
     "statusUpdatedSuccess": "ડિલિવરી સ્થિતિ સફળતાપૂર્વક અપડેટ થઈ",
     "sortDateDesc": "નવી તારીખ પહેલા",
     "sortDateAsc": "જૂની તારીખ પહેલા",
@@ -577,7 +585,10 @@
       "rateInvalid": "ભાવ 0 અથવા તેનાથી વધુ હોવો જોઈએ",
       "gstInvalid": "GST % 0 થી 100 ની વચ્ચે હોવો જોઈએ",
       "challanAmountInvalid": "ચલણ મીટર 0 અથવા તેનાથી વધુ હોવું જોઈએ",
-      "challansInvalid": "ચલણની સંખ્યા ઓછામાં ઓછી 1 હોવી જોઈએ"
+      "challansInvalid": "ચલણની સંખ્યા ઓછામાં ઓછી 1 હોવી જોઈએ",
+      "deliveredChallansInvalid": "ડિલિવર થયેલ ચલણ 0 અને કુલ ચલણની વચ્ચે હોવા જોઈએ",
+      "deliveredAmountInvalid": "ડિલિવર થયેલ મીટર 0 અને કુલ મીટરની વચ્ચે હોવા જોઈએ",
+      "partialRequired": "આંશિક ડિલિવરી માટે ડિલિવર થયેલ ચલણ અથવા મીટર દાખલ કરો"
     }
   },
   "fabricDefect": {

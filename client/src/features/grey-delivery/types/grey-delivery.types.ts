@@ -2,7 +2,7 @@ import type { TradeParty } from '@/features/sales-purchase/types/sales-purchase.
 
 export type DeliveryAddressType = 'SAME_AS_BILL_PARTY' | 'DIFFERENT';
 export type SodaPaymentTerms = 'NET' | '2_PERCENT_LESS';
-export type SodaDeliveryStatus = 'PENDING' | 'DELIVERED';
+export type SodaDeliveryStatus = 'PENDING' | 'PARTIAL' | 'DELIVERED';
 
 export interface GreySoda {
   _id: string;
@@ -29,6 +29,8 @@ export interface GreySoda {
   totalChallanAmount: number;
   paymentTerms: SodaPaymentTerms;
   deliveryStatus: SodaDeliveryStatus;
+  deliveredChallans: number;
+  deliveredAmount: number;
 
   brokerName: string;
   originalSodaMessage: string;
@@ -55,6 +57,8 @@ export interface GreySodaFormPayload {
   numberOfChallans: number;
   paymentTerms: SodaPaymentTerms;
   deliveryStatus?: SodaDeliveryStatus;
+  deliveredChallans?: number;
+  deliveredAmount?: number;
   brokerName: string;
   originalSodaMessage: string;
 }

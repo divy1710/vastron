@@ -9,6 +9,7 @@ import {
   X,
   AlertCircle,
   MessageSquare,
+  Pencil,
 } from 'lucide-react';
 import { SizingService } from '../services/sizing.service';
 import { exportSingleOrderPDF } from '../utils/sizing-export';
@@ -36,8 +37,9 @@ export const SizingOrdersPage: React.FC = () => {
   const [pendingDeliveryOnly, setPendingDeliveryOnly] = useState(false);
   const [pendingPickupOnly, setPendingPickupOnly] = useState(false);
 
-  // Create Order Modal State
+  // Create / Edit Order Modal State
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
   const [nextOrderNum, setNextOrderNum] = useState('');
   const [formData, setFormData] = useState({
     partyId: '',
@@ -89,6 +91,7 @@ export const SizingOrdersPage: React.FC = () => {
   };
 
   const openCreateModal = async () => {
+    setEditingOrderId(null);
     setFormError(null);
     try {
       const nextNum = await SizingService.getNextOrderNumber();
@@ -111,6 +114,33 @@ export const SizingOrdersPage: React.FC = () => {
     } catch (err: any) {
       alert('Failed to initialize order number');
     }
+  };
+
+  const openEditModal = (order: SizingOrder) => {
+    setEditingOrderId(order._id);
+    setFormError(null);
+    const pid =
+      typeof order.partyId === 'object' && order.partyId !== null
+        ? (order.partyId as any)._id || (order.partyId as any).id
+        : String(order.partyId || '');
+    setNextOrderNum(order.orderNumber);
+    setFormData({
+      partyId: pid,
+      orderDate: order.orderDate
+        ? new Date(order.orderDate).toISOString().slice(0, 10)
+        : new Date().toISOString().slice(0, 10),
+      gstNumber: order.gstNumber || '',
+      itemName: order.itemName || '',
+      pipeSize: order.pipeSize || '',
+      ends: String(order.ends ?? ''),
+      width: order.width || '',
+      numberOfBeams: String(order.numberOfBeams ?? ''),
+      lengthMeters: String(order.lengthMeters ?? ''),
+      rate: String(order.rate ?? ''),
+      remarks: order.remarks || '',
+      originalMessage: order.originalMessage || '',
+    });
+    setIsCreateModalOpen(true);
   };
 
   const handlePartySelectChange = (partyId: string) => {
@@ -161,25 +191,45 @@ export const SizingOrdersPage: React.FC = () => {
 
     setSubmitting(true);
     try {
-      await SizingService.createOrder({
-        partyId: formData.partyId,
-        orderDate: formData.orderDate,
-        gstNumber: formData.gstNumber,
-        itemName: formData.itemName.trim(),
-        pipeSize: formData.pipeSize.trim(),
-        ends: Number(formData.ends),
-        width: formData.width.trim(),
-        numberOfBeams: Number(formData.numberOfBeams),
-        lengthMeters: Number(formData.lengthMeters),
-        rate: Number(formData.rate),
-        remarks: formData.remarks.trim(),
-        originalMessage: formData.originalMessage,
-      });
+      if (editingOrderId) {
+        await SizingService.updateOrder(editingOrderId, {
+          gstNumber: formData.gstNumber,
+          itemName: formData.itemName.trim(),
+          pipeSize: formData.pipeSize.trim(),
+          ends: Number(formData.ends),
+          width: formData.width.trim(),
+          numberOfBeams: Number(formData.numberOfBeams),
+          lengthMeters: Number(formData.lengthMeters),
+          rate: Number(formData.rate),
+          remarks: formData.remarks.trim(),
+          originalMessage: formData.originalMessage,
+        });
+      } else {
+        await SizingService.createOrder({
+          partyId: formData.partyId,
+          orderDate: formData.orderDate,
+          gstNumber: formData.gstNumber,
+          itemName: formData.itemName.trim(),
+          pipeSize: formData.pipeSize.trim(),
+          ends: Number(formData.ends),
+          width: formData.width.trim(),
+          numberOfBeams: Number(formData.numberOfBeams),
+          lengthMeters: Number(formData.lengthMeters),
+          rate: Number(formData.rate),
+          remarks: formData.remarks.trim(),
+          originalMessage: formData.originalMessage,
+        });
+      }
 
       setIsCreateModalOpen(false);
+      setEditingOrderId(null);
       fetchData();
     } catch (err: any) {
-      setFormError(err?.response?.data?.message || err.message || 'Failed to create sizing order');
+      setFormError(
+        err?.response?.data?.message ||
+          err.message ||
+          (editingOrderId ? 'Failed to update sizing order' : 'Failed to create sizing order'),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -448,6 +498,16 @@ export const SizingOrdersPage: React.FC = () => {
                       <Eye className="w-4 h-4" />
                     </Link>
                     <button
+                      type="button"
+                      onClick={() => openEditModal(order)}
+                      title="Edit Sizing Order"
+                      className={`p-1.5 rounded border transition-colors ${
+                        isLight ? 'border-[#E6E0D8] text-[#49372B] hover:bg-[#F2EFEB]' : 'border-slate-800 text-slate-400 hover:text-amber-300 hover:bg-slate-800'
+                      }`}
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
                       onClick={() => exportSingleOrderPDF(order)}
                       title="Download Soda Challan PDF"
                       className={`p-1.5 rounded border transition-colors ${
@@ -589,6 +649,18 @@ export const SizingOrdersPage: React.FC = () => {
                             <Eye className="w-4 h-4" />
                           </Link>
                           <button
+                            type="button"
+                            onClick={() => openEditModal(order)}
+                            title="Edit Sizing Order"
+                            className={`p-1.5 rounded border transition-colors ${
+                              isLight
+                                ? 'border-[#E6E0D8] text-[#49372B] hover:text-[#30251F] hover:bg-[#F2EFEB]'
+                                : 'border-slate-800 text-slate-400 hover:text-amber-300 hover:bg-slate-800'
+                            }`}
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
                             onClick={() => exportSingleOrderPDF(order)}
                             title="Download Soda Challan PDF"
                             className={`p-1.5 rounded border transition-colors ${
@@ -626,7 +698,7 @@ export const SizingOrdersPage: React.FC = () => {
                 isLight ? 'text-[#30251F]' : 'text-white'
               }`}>
                 <FileText className={`w-5 h-5 ${isLight ? 'text-[#49372B]' : 'text-indigo-400'}`} />
-                Create New Sizing Order (Soda)
+                {editingOrderId ? `Edit Sizing Order (${nextOrderNum})` : 'Create New Sizing Order (Soda)'}
               </h3>
               <button
                 onClick={() => setIsCreateModalOpen(false)}
@@ -968,7 +1040,13 @@ export const SizingOrdersPage: React.FC = () => {
                       : 'bg-indigo-600 hover:bg-indigo-500 text-white'
                   }`}
                 >
-                  {submitting ? 'Creating Order...' : 'Create Sizing Order'}
+                  {submitting
+                    ? editingOrderId
+                      ? 'Saving Changes...'
+                      : 'Creating Order...'
+                    : editingOrderId
+                      ? 'Save Changes'
+                      : 'Create Sizing Order'}
                 </button>
               </div>
             </form>

@@ -86,14 +86,20 @@ export const SodaDetailModal: React.FC<SodaDetailModalProps> = ({
                       ? isLight
                         ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#047857]'
                         : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                      : isLight
-                        ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]'
-                        : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                      : soda.deliveryStatus === 'PARTIAL'
+                        ? isLight
+                          ? 'bg-sky-50 border-sky-200 text-sky-800'
+                          : 'bg-sky-500/15 border-sky-500/30 text-sky-300'
+                        : isLight
+                          ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]'
+                          : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
                   }`}
                 >
                   {soda.deliveryStatus === 'DELIVERED'
                     ? t('greyDelivery.statusDelivered')
-                    : t('greyDelivery.statusNotDelivered')}
+                    : soda.deliveryStatus === 'PARTIAL'
+                      ? t('greyDelivery.statusPartial')
+                      : t('greyDelivery.statusNotDelivered')}
                 </span>
               </div>
               <p className={`text-xs mt-0.5 ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>
@@ -217,6 +223,34 @@ export const SodaDetailModal: React.FC<SodaDetailModalProps> = ({
                 </div>
               </div>
             </div>
+
+            {soda.deliveryStatus === 'PARTIAL' && (
+              <div
+                className={`mt-3 pt-3 border-t grid grid-cols-1 sm:grid-cols-3 gap-3 ${
+                  isLight ? 'border-[#E6E0D8]' : 'border-slate-800'
+                }`}
+              >
+                <div>
+                  <div className={labelClass}>{t('greyDelivery.deliveredChallans')}</div>
+                  <div className={`text-sm font-bold font-mono ${isLight ? 'text-sky-700' : 'text-sky-400'}`}>
+                    {soda.deliveredChallans} / {soda.numberOfChallans}
+                  </div>
+                </div>
+                <div>
+                  <div className={labelClass}>{t('greyDelivery.deliveredAmount')}</div>
+                  <div className={`text-sm font-bold font-mono ${isLight ? 'text-sky-700' : 'text-sky-400'}`}>
+                    {Number(soda.deliveredAmount).toLocaleString('en-IN')} Mtrs
+                  </div>
+                </div>
+                <div>
+                  <div className={labelClass}>{t('greyDelivery.remaining')}</div>
+                  <div className={`text-sm font-bold font-mono ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
+                    {Math.max(0, soda.numberOfChallans - soda.deliveredChallans)} Challans ·{' '}
+                    {Math.max(0, Math.round((Number(soda.totalChallanAmount) - Number(soda.deliveredAmount)) * 100) / 100).toLocaleString('en-IN')} Mtrs
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Broker */}

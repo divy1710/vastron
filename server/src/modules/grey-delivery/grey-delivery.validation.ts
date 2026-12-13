@@ -16,33 +16,83 @@ const greySodaBaseSchema = z.object({
     .int('Number of challans must be a whole number')
     .min(1, 'Number of challans must be at least 1'),
   paymentTerms: z.enum(['NET', '2_PERCENT_LESS']).default('NET'),
-  deliveryStatus: z.enum(['PENDING', 'DELIVERED']).optional().default('PENDING'),
+  deliveryStatus: z.enum(['PENDING', 'PARTIAL', 'DELIVERED']).optional().default('PENDING'),
+  deliveredChallans: z.coerce
+    .number()
+    .int('Delivered challans must be a whole number')
+    .min(0, 'Delivered challans cannot be negative')
+    .optional(),
+  deliveredAmount: z.coerce
+    .number()
+    .min(0, 'Delivered meters cannot be negative')
+    .optional(),
   brokerName: z.string().trim().max(150, 'Broker name cannot exceed 150 characters').optional().default(''),
   // Intentionally NOT trimmed to preserve exact WhatsApp message formatting
   originalSodaMessage: z.string().max(15000, 'Original message is too long').optional().default(''),
 });
 
-export const createGreySodaSchema = greySodaBaseSchema.refine(
-  (data) => data.deliveryAddressType !== 'DIFFERENT' || data.deliveryAddress.trim().length > 0,
-  {
-    message: 'Delivery address is required when choosing a different delivery address',
-    path: ['deliveryAddress'],
-  },
-);
+function validateGreySodaDelivery(
+  data: z.infer<typeof greySodaBaseSchema>,
+  ctx: z.RefinementCtx,
+) {
+  if (data.deliveryAddressType === 'DIFFERENT' && data.deliveryAddress.trim().length === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Delivery address is required when choosing a different delivery address',
+      path: ['deliveryAddress'],
+    });
+  }
 
-export const updateGreySodaSchema = greySodaBaseSchema.refine(
-  (data) => data.deliveryAddressType !== 'DIFFERENT' || data.deliveryAddress.trim().length > 0,
-  {
-    message: 'Delivery address is required when choosing a different delivery address',
-    path: ['deliveryAddress'],
-  },
-);
+  if (data.deliveryStatus === 'PARTIAL') {
+    const totalAmount = Math.round(data.challanAmount * data.numberOfChallans * 100) / 100;
+    const delChallans = data.deliveredChallans ?? 0;
+    const delAmount =
+      data.deliveredAmount !== undefined
+        ? Math.round(data.deliveredAmount * 100) / 100
+        : Math.round(delChallans * data.challanAmount * 100) / 100;
+
+    if (delChallans > data.numberOfChallans) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Delivered challans cannot exceed total number of challans',
+        path: ['deliveredChallans'],
+      });
+    }
+    if (delAmount > totalAmount) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Delivered meters cannot exceed total meters',
+        path: ['deliveredAmount'],
+      });
+    }
+    if (delChallans <= 0 && delAmount <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Enter delivered challans or meters for partial delivery',
+        path: ['deliveredChallans'],
+      });
+    }
+  }
+}
+
+export const createGreySodaSchema = greySodaBaseSchema.superRefine(validateGreySodaDelivery);
+
+export const updateGreySodaSchema = greySodaBaseSchema.superRefine(validateGreySodaDelivery);
 
 export type CreateGreySodaInput = z.infer<typeof createGreySodaSchema>;
 export type UpdateGreySodaInput = z.infer<typeof updateGreySodaSchema>;
 
 export const updateGreySodaStatusSchema = z.object({
-  deliveryStatus: z.enum(['PENDING', 'DELIVERED']),
+  deliveryStatus: z.enum(['PENDING', 'PARTIAL', 'DELIVERED']),
+  deliveredChallans: z.coerce
+    .number()
+    .int('Delivered challans must be a whole number')
+    .min(0, 'Delivered challans cannot be negative')
+    .optional(),
+  deliveredAmount: z.coerce
+    .number()
+    .min(0, 'Delivered meters cannot be negative')
+    .optional(),
 });
 
 export const createGreyPartySchema = z.object({

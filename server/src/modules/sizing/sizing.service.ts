@@ -806,6 +806,199 @@ export class SizingService {
     return toPickupDTO(pickup);
   }
 
+  private async recomputeOrderBalances(
+    tx: Prisma.TransactionClient,
+    orderId: string,
+    userId: string,
+  ) {
+    const order = await tx.sizingOrder.findUnique({ where: { id: orderId } });
+    if (!order) return;
+
+    const [pickups, deliveries] = await Promise.all([
+      tx.sizingPipePickup.findMany({ where: { orderId } }),
+      tx.sizingDelivery.findMany({ where: { orderId } }),
+    ]);
+
+    const totalPipesIssued = pickups.reduce((sum, p) => sum + p.numberOfPipes, 0);
+    const totalBeamsDelivered = deliveries.reduce((sum, d) => sum + d.numberOfBeamsDelivered, 0);
+    const totalLengthDelivered = deliveries.reduce(
+      (sum, d) => sum + toNum(d.lengthReceivedMeters),
+      0,
+    );
+    const totalPipesReturned = deliveries.reduce(
+      (sum, d) => sum + (d.pipeNumbersReturned?.length || 0),
+      0,
+    );
+
+    let nextStatus = order.status;
+    if (order.status !== SizingOrderStatus.CANCELLED) {
+      const pipesWithParty = Math.max(0, totalPipesIssued - totalPipesReturned);
+      const beamsPending = Math.max(0, order.numberOfBeams - totalBeamsDelivered);
+      if (totalBeamsDelivered > 0) {
+        nextStatus =
+          beamsPending <= 0 && pipesWithParty <= 0
+            ? SizingOrderStatus.COMPLETED
+            : SizingOrderStatus.PARTIAL_DELIVERY;
+      } else if (order.totalPipesOrdered > 0 && totalPipesIssued >= order.totalPipesOrdered) {
+        nextStatus = SizingOrderStatus.PIPES_ISSUED;
+      } else if (totalPipesIssued > 0) {
+        nextStatus = SizingOrderStatus.PARTIAL_PICKUP;
+      } else {
+        nextStatus = SizingOrderStatus.PENDING_PICKUP;
+      }
+    }
+
+    await tx.sizingOrder.update({
+      where: { id: orderId },
+      data: {
+        totalPipesIssued,
+        totalBeamsDelivered,
+        totalLengthDelivered,
+        totalPipesReturned,
+        status: nextStatus,
+        updatedBy: userId,
+      },
+    });
+  }
+
+  async updatePickup(
+    factoryId: string,
+    userId: string,
+    pickupId: string,
+    data: {
+      pickupDate?: string | Date;
+      challanNumber?: string;
+      tempoNumber?: string;
+      pipeNumbers?: string[];
+      remarks?: string;
+      allowOverIssue?: boolean;
+    },
+  ) {
+    if (!isValidId(pickupId)) throw ApiError.badRequest('Invalid Pipe Pickup ID');
+    const existing = await prisma.sizingPipePickup.findFirst({
+      where: { id: pickupId, factoryId },
+    });
+    if (!existing) throw ApiError.notFound('Pipe pickup record not found');
+
+    const order = await prisma.sizingOrder.findFirst({
+      where: { id: existing.orderId, factoryId },
+    });
+    if (!order) throw ApiError.notFound('Parent sizing order not found');
+    if (order.status === SizingOrderStatus.CANCELLED) {
+      throw ApiError.badRequest('Cannot edit pickup for a cancelled sizing order');
+    }
+
+    let uniquePipes = existing.pipeNumbers;
+    if (data.pipeNumbers !== undefined) {
+      const rawPipes = data.pipeNumbers.map((p) => p.trim().toUpperCase()).filter(Boolean);
+      if (rawPipes.length === 0) {
+        throw ApiError.badRequest('At least one valid pipe number must be entered');
+      }
+      uniquePipes = Array.from(new Set(rawPipes));
+      if (uniquePipes.length !== rawPipes.length) {
+        throw ApiError.badRequest('Duplicate pipe numbers entered in the same pickup.');
+      }
+
+      const oldSet = new Set(existing.pipeNumbers);
+      const newSet = new Set(uniquePipes);
+      const addedPipes = uniquePipes.filter((p) => !oldSet.has(p));
+      const removedPipes = existing.pipeNumbers.filter((p) => !newSet.has(p));
+
+      const projectedIssued = order.totalPipesIssued - existing.numberOfPipes + uniquePipes.length;
+      if (projectedIssued > order.totalPipesOrdered && !data.allowOverIssue) {
+        throw ApiError.badRequest(
+          `Cannot update pickup to ${uniquePipes.length} pipes. Total issued (${projectedIssued}) would exceed ordered (${order.totalPipesOrdered}).`,
+        );
+      }
+
+      if (addedPipes.length > 0) {
+        const latestAdded = await prisma.pipeMovementLedger.findMany({
+          where: { factoryId, pipeNumber: { in: addedPipes } },
+          distinct: ['pipeNumber'],
+          orderBy: [{ pipeNumber: 'asc' }, { movementDate: 'desc' }, { createdAt: 'desc' }],
+        });
+        for (const m of latestAdded) {
+          if (m.movementType === PipeMovementType.ISSUED) {
+            throw ApiError.badRequest(
+              `Pipe "${m.pipeNumber}" is already issued to "${m.partyName}" under Order ${m.orderNumber}.`,
+            );
+          }
+        }
+      }
+
+      if (removedPipes.length > 0) {
+        const returnedCheck = await prisma.sizingDelivery.findFirst({
+          where: {
+            factoryId,
+            orderId: order.id,
+            pipeNumbersReturned: { hasSome: removedPipes },
+          },
+        });
+        if (returnedCheck) {
+          throw ApiError.badRequest(
+            `Cannot remove pipe(s) already recorded as returned in Delivery Challan ${returnedCheck.deliveryChallanNumber}.`,
+          );
+        }
+      }
+    }
+
+    const pickupDate = data.pickupDate ? new Date(data.pickupDate) : existing.pickupDate;
+    const challanNumber = data.challanNumber
+      ? data.challanNumber.trim().toUpperCase()
+      : existing.challanNumber;
+    const tempoNumber = data.tempoNumber
+      ? data.tempoNumber.trim().toUpperCase()
+      : existing.tempoNumber;
+    const remarks = data.remarks !== undefined ? data.remarks.trim() || null : existing.remarks;
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const saved = await tx.sizingPipePickup.update({
+        where: { id: existing.id },
+        data: {
+          pickupDate,
+          challanNumber,
+          tempoNumber,
+          pipeNumbers: uniquePipes,
+          numberOfPipes: uniquePipes.length,
+          remarks,
+          updatedBy: userId,
+        },
+      });
+
+      await tx.pipeMovementLedger.deleteMany({
+        where: {
+          factoryId,
+          referenceType: PipeMovementReferenceType.PICKUP,
+          referenceId: existing.id,
+        },
+      });
+
+      await tx.pipeMovementLedger.createMany({
+        data: uniquePipes.map((pipe) => ({
+          factoryId,
+          pipeNumber: pipe,
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          partyId: order.partyId,
+          partyName: order.partyNameSnapshot,
+          movementType: PipeMovementType.ISSUED,
+          movementDate: pickupDate,
+          challanNumber,
+          tempoNumber,
+          referenceType: PipeMovementReferenceType.PICKUP,
+          referenceId: existing.id,
+          notes: `Empty pipe picked up for sizing order ${order.orderNumber}`,
+          createdBy: userId,
+        })),
+      });
+
+      await this.recomputeOrderBalances(tx, order.id, userId);
+      return saved;
+    });
+
+    return toPickupDTO(updated);
+  }
+
   async getPickups(
     factoryId: string,
     query: {
@@ -1020,6 +1213,168 @@ export class SizingService {
     });
 
     return toDeliveryDTO(delivery);
+  }
+
+  async updateDelivery(
+    factoryId: string,
+    userId: string,
+    deliveryId: string,
+    data: {
+      deliveryDate?: string | Date;
+      deliveryChallanNumber?: string;
+      tempoNumber?: string;
+      numberOfBeamsDelivered?: number;
+      pipeNumbersReturned?: string[];
+      lengthReceivedMeters?: number;
+      remarks?: string;
+      allowOverDelivery?: boolean;
+    },
+  ) {
+    if (!isValidId(deliveryId)) throw ApiError.badRequest('Invalid Sizing Delivery ID');
+    const existing = await prisma.sizingDelivery.findFirst({
+      where: { id: deliveryId, factoryId },
+    });
+    if (!existing) throw ApiError.notFound('Sized beam delivery record not found');
+
+    const order = await prisma.sizingOrder.findFirst({
+      where: { id: existing.orderId, factoryId },
+    });
+    if (!order) throw ApiError.notFound('Parent sizing order not found');
+    if (order.status === SizingOrderStatus.CANCELLED) {
+      throw ApiError.badRequest('Cannot edit delivery for a cancelled sizing order');
+    }
+
+    const deliveryChallanNumber = data.deliveryChallanNumber
+      ? data.deliveryChallanNumber.trim().toUpperCase()
+      : existing.deliveryChallanNumber;
+
+    if (deliveryChallanNumber !== existing.deliveryChallanNumber) {
+      const dup = await prisma.sizingDelivery.findFirst({
+        where: {
+          factoryId,
+          orderId: order.id,
+          deliveryChallanNumber,
+          id: { not: existing.id },
+        },
+      });
+      if (dup) {
+        throw ApiError.conflict(
+          `Delivery Challan "${deliveryChallanNumber}" already exists for Order ${order.orderNumber}.`,
+        );
+      }
+    }
+
+    let uniqueReturnedPipes = existing.pipeNumbersReturned || [];
+    if (data.pipeNumbersReturned !== undefined) {
+      const rawReturned = data.pipeNumbersReturned.map((p) => p.trim().toUpperCase()).filter(Boolean);
+      uniqueReturnedPipes = Array.from(new Set(rawReturned));
+      if (uniqueReturnedPipes.length !== rawReturned.length) {
+        throw ApiError.badRequest('Duplicate pipe numbers entered in returned pipe list.');
+      }
+
+      const oldSet = new Set(existing.pipeNumbersReturned || []);
+      const addedPipes = uniqueReturnedPipes.filter((p) => !oldSet.has(p));
+      if (addedPipes.length > 0) {
+        const latestByPipe = await prisma.pipeMovementLedger.findMany({
+          where: { factoryId, pipeNumber: { in: addedPipes } },
+          distinct: ['pipeNumber'],
+          orderBy: [{ pipeNumber: 'asc' }, { movementDate: 'desc' }, { createdAt: 'desc' }],
+        });
+        const latestMap = new Map(latestByPipe.map((m) => [m.pipeNumber, m]));
+        for (const pipe of addedPipes) {
+          const lastMovement = latestMap.get(pipe);
+          if (!lastMovement || lastMovement.movementType !== PipeMovementType.ISSUED) {
+            throw ApiError.badRequest(
+              `Pipe "${pipe}" is not currently issued to any party and cannot be returned.`,
+            );
+          }
+          if (lastMovement.orderId !== order.id) {
+            throw ApiError.badRequest(
+              `Pipe "${pipe}" belongs to Order "${lastMovement.orderNumber}", not Order "${order.orderNumber}".`,
+            );
+          }
+        }
+      }
+    }
+
+    const numberOfBeamsDelivered =
+      uniqueReturnedPipes.length > 0
+        ? uniqueReturnedPipes.length
+        : data.numberOfBeamsDelivered !== undefined
+          ? Number(data.numberOfBeamsDelivered)
+          : existing.numberOfBeamsDelivered;
+
+    if (numberOfBeamsDelivered < 0) {
+      throw ApiError.badRequest('Number of beams delivered cannot be negative');
+    }
+
+    const projectedDelivered =
+      order.totalBeamsDelivered - existing.numberOfBeamsDelivered + numberOfBeamsDelivered;
+    if (projectedDelivered > order.numberOfBeams && !data.allowOverDelivery) {
+      throw ApiError.badRequest(
+        `Cannot update delivery to ${numberOfBeamsDelivered} beams. Total delivered (${projectedDelivered}) would exceed ordered (${order.numberOfBeams}).`,
+      );
+    }
+
+    const deliveryDate = data.deliveryDate ? new Date(data.deliveryDate) : existing.deliveryDate;
+    const tempoNumber = data.tempoNumber
+      ? data.tempoNumber.trim().toUpperCase()
+      : existing.tempoNumber;
+    const lengthReceivedMeters =
+      data.lengthReceivedMeters !== undefined
+        ? data.lengthReceivedMeters
+        : toNum(existing.lengthReceivedMeters);
+    const remarks = data.remarks !== undefined ? data.remarks.trim() || null : existing.remarks;
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const saved = await tx.sizingDelivery.update({
+        where: { id: existing.id },
+        data: {
+          deliveryDate,
+          deliveryChallanNumber,
+          tempoNumber,
+          numberOfBeamsDelivered,
+          pipeNumbersReturned: uniqueReturnedPipes,
+          lengthReceivedMeters,
+          remarks,
+          updatedBy: userId,
+        },
+      });
+
+      await tx.pipeMovementLedger.deleteMany({
+        where: {
+          factoryId,
+          referenceType: PipeMovementReferenceType.DELIVERY,
+          referenceId: existing.id,
+        },
+      });
+
+      if (uniqueReturnedPipes.length > 0) {
+        await tx.pipeMovementLedger.createMany({
+          data: uniqueReturnedPipes.map((pipe) => ({
+            factoryId,
+            pipeNumber: pipe,
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            partyId: order.partyId,
+            partyName: order.partyNameSnapshot,
+            movementType: PipeMovementType.RETURNED,
+            movementDate: deliveryDate,
+            challanNumber: deliveryChallanNumber,
+            tempoNumber,
+            referenceType: PipeMovementReferenceType.DELIVERY,
+            referenceId: existing.id,
+            notes: `Pipe returned with sized beam delivery ${deliveryChallanNumber} for order ${order.orderNumber}`,
+            createdBy: userId,
+          })),
+        });
+      }
+
+      await this.recomputeOrderBalances(tx, order.id, userId);
+      return saved;
+    });
+
+    return toDeliveryDTO(updated);
   }
 
   async getDeliveries(

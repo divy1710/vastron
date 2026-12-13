@@ -21,7 +21,7 @@ import { ViewModeToggle, type ViewMode } from '@/components/common/ViewModeToggl
 import { GreyDeliveryService } from '../services/grey-delivery.service';
 import { SodaFormModal } from '../components/SodaFormModal';
 import { SodaDetailModal } from '../components/SodaDetailModal';
-import type { GreySoda, GreyPartyOption } from '../types/grey-delivery.types';
+import type { GreySoda, GreyPartyOption, SodaDeliveryStatus } from '../types/grey-delivery.types';
 
 export const GreySodaPage: React.FC = () => {
   const { user } = useAuth();
@@ -65,6 +65,13 @@ export const GreySodaPage: React.FC = () => {
   const [deletingSoda, setDeletingSoda] = useState<GreySoda | null>(null);
   const [deleting, setDeleting] = useState<boolean>(false);
 
+  // Quick Delivery Status Modal
+  const [statusEditingSoda, setStatusEditingSoda] = useState<GreySoda | null>(null);
+  const [quickStatus, setQuickStatus] = useState<SodaDeliveryStatus>('PENDING');
+  const [quickDeliveredChallans, setQuickDeliveredChallans] = useState<string>('0');
+  const [quickDeliveredAmount, setQuickDeliveredAmount] = useState<string>('0');
+  const [savingStatus, setSavingStatus] = useState<boolean>(false);
+
   const fetchMeta = useCallback(async () => {
     try {
       const [partyList, brokerList] = await Promise.all([
@@ -93,8 +100,10 @@ export const GreySodaPage: React.FC = () => {
         deliveryToPartyId: deliveryToPartyId || undefined,
         brokerName: brokerName || undefined,
         deliveryStatus:
-          deliveryStatusFilter === 'PENDING' || deliveryStatusFilter === 'DELIVERED'
-            ? deliveryStatusFilter
+          deliveryStatusFilter === 'PENDING' ||
+          deliveryStatusFilter === 'PARTIAL' ||
+          deliveryStatusFilter === 'DELIVERED'
+            ? (deliveryStatusFilter as SodaDeliveryStatus)
             : undefined,
         sortBy,
         sortOrder,
@@ -109,7 +118,7 @@ export const GreySodaPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [search, startDate, endDate, billPartyId, deliveryToPartyId, brokerName, sortOption, page, t]);
+  }, [search, startDate, endDate, billPartyId, deliveryToPartyId, brokerName, deliveryStatusFilter, sortOption, page, t]);
 
   useEffect(() => {
     void fetchMeta();
@@ -155,15 +164,64 @@ export const GreySodaPage: React.FC = () => {
     }
   };
 
-  const handleToggleStatus = async (soda: GreySoda) => {
+  const openStatusModal = (soda: GreySoda) => {
     if (!canWrite) return;
-    const nextStatus = soda.deliveryStatus === 'DELIVERED' ? 'PENDING' : 'DELIVERED';
+    setStatusEditingSoda(soda);
+    setQuickStatus(soda.deliveryStatus || 'PENDING');
+    setQuickDeliveredChallans(String(soda.deliveredChallans ?? 0));
+    setQuickDeliveredAmount(String(soda.deliveredAmount ?? 0));
+  };
+
+  const handleSaveQuickStatus = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!statusEditingSoda) return;
+
+    let delChallans = 0;
+    let delAmount = 0;
+
+    if (quickStatus === 'DELIVERED') {
+      delChallans = statusEditingSoda.numberOfChallans;
+      delAmount = Number(statusEditingSoda.totalChallanAmount);
+    } else if (quickStatus === 'PARTIAL') {
+      delChallans = parseInt(quickDeliveredChallans || '0', 10);
+      delAmount = parseFloat(quickDeliveredAmount || '0');
+      if (
+        Number.isNaN(delChallans) ||
+        delChallans < 0 ||
+        delChallans > statusEditingSoda.numberOfChallans
+      ) {
+        toast.error(t('greyDelivery.validation.deliveredChallansInvalid'));
+        return;
+      }
+      if (
+        Number.isNaN(delAmount) ||
+        delAmount < 0 ||
+        delAmount > Number(statusEditingSoda.totalChallanAmount)
+      ) {
+        toast.error(t('greyDelivery.validation.deliveredAmountInvalid'));
+        return;
+      }
+      if (delChallans <= 0 && delAmount <= 0) {
+        toast.error(t('greyDelivery.validation.partialRequired'));
+        return;
+      }
+    }
+
+    setSavingStatus(true);
     try {
-      const updated = await GreyDeliveryService.updateDeliveryStatus(soda._id, nextStatus);
-      setSodas((prev) => prev.map((s) => (s._id === soda._id ? updated : s)));
+      const updated = await GreyDeliveryService.updateDeliveryStatus(
+        statusEditingSoda._id,
+        quickStatus,
+        delChallans,
+        delAmount,
+      );
+      setSodas((prev) => prev.map((s) => (s._id === statusEditingSoda._id ? updated : s)));
       toast.success(t('greyDelivery.statusUpdatedSuccess'));
+      setStatusEditingSoda(null);
     } catch (err: any) {
       toast.error(err.response?.data?.message || t('common.error'));
+    } finally {
+      setSavingStatus(false);
     }
   };
 
@@ -347,6 +405,7 @@ export const GreySodaPage: React.FC = () => {
             >
               <option value="">{t('greyDelivery.allStatuses')}</option>
               <option value="PENDING">{t('greyDelivery.statusNotDelivered')}</option>
+              <option value="PARTIAL">{t('greyDelivery.statusPartial')}</option>
               <option value="DELIVERED">{t('greyDelivery.statusDelivered')}</option>
             </select>
 
@@ -429,20 +488,26 @@ export const GreySodaPage: React.FC = () => {
                       <button
                         type="button"
                         disabled={!canWrite}
-                        onClick={() => handleToggleStatus(soda)}
+                        onClick={() => openStatusModal(soda)}
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors ${
                           soda.deliveryStatus === 'DELIVERED'
                             ? isLight
                               ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                               : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                            : isLight
-                              ? 'bg-amber-50 border-amber-300 text-amber-900'
-                              : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                            : soda.deliveryStatus === 'PARTIAL'
+                              ? isLight
+                                ? 'bg-sky-50 border-sky-300 text-sky-800'
+                                : 'bg-sky-500/15 border-sky-500/30 text-sky-300'
+                              : isLight
+                                ? 'bg-amber-50 border-amber-300 text-amber-900'
+                                : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
                         }`}
                       >
                         {soda.deliveryStatus === 'DELIVERED'
                           ? t('greyDelivery.statusDelivered')
-                          : t('greyDelivery.statusNotDelivered')}
+                          : soda.deliveryStatus === 'PARTIAL'
+                            ? `${t('greyDelivery.statusPartial')} (${soda.deliveredChallans}/${soda.numberOfChallans})`
+                            : t('greyDelivery.statusNotDelivered')}
                       </button>
                     </div>
 
@@ -472,15 +537,24 @@ export const GreySodaPage: React.FC = () => {
                         <span className={`block text-[10px] font-sans uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>
                           Challans
                         </span>
-                        <span className="font-semibold">{soda.numberOfChallans}</span>
+                        <span className="font-semibold">
+                          {soda.deliveryStatus === 'PARTIAL'
+                            ? `${soda.deliveredChallans} / ${soda.numberOfChallans}`
+                            : soda.numberOfChallans}
+                        </span>
                       </div>
                       <div>
                         <span className={`block text-[10px] font-sans uppercase ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>
                           Total
                         </span>
-                        <span className={`font-bold ${isLight ? 'text-[#49372B]' : 'text-emerald-400'}`}>
+                        <span className={`font-bold block ${isLight ? 'text-[#49372B]' : 'text-emerald-400'}`}>
                           {Number(soda.totalChallanAmount).toLocaleString('en-IN')} Mtrs
                         </span>
+                        {soda.deliveryStatus === 'PARTIAL' && (
+                          <span className={`block text-[10px] font-semibold ${isLight ? 'text-sky-700' : 'text-sky-400'}`}>
+                            Del: {Number(soda.deliveredAmount).toLocaleString('en-IN')} Mtrs
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -636,10 +710,21 @@ export const GreySodaPage: React.FC = () => {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-center font-mono font-semibold">
-                        {soda.numberOfChallans}
+                        {soda.deliveryStatus === 'PARTIAL' ? (
+                          <span className={isLight ? 'text-sky-700' : 'text-sky-400'}>
+                            {soda.deliveredChallans} / {soda.numberOfChallans}
+                          </span>
+                        ) : (
+                          soda.numberOfChallans
+                        )}
                       </td>
                       <td className={`px-4 py-3 text-right font-mono font-bold whitespace-nowrap ${isLight ? 'text-[#49372B]' : 'text-emerald-400'}`}>
-                        {Number(soda.totalChallanAmount).toLocaleString('en-IN')} Mtrs
+                        <div>{Number(soda.totalChallanAmount).toLocaleString('en-IN')} Mtrs</div>
+                        {soda.deliveryStatus === 'PARTIAL' && (
+                          <div className={`text-[10px] font-semibold ${isLight ? 'text-sky-700' : 'text-sky-400'}`}>
+                            Del: {Number(soda.deliveredAmount).toLocaleString('en-IN')} Mtrs
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-center whitespace-nowrap">
                         <span
@@ -663,21 +748,27 @@ export const GreySodaPage: React.FC = () => {
                         <button
                           type="button"
                           disabled={!canWrite}
-                          onClick={() => void handleToggleStatus(soda)}
+                          onClick={() => openStatusModal(soda)}
                           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold border transition-colors ${
                             soda.deliveryStatus === 'DELIVERED'
                               ? isLight
                                 ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#047857] hover:bg-[#D1FAE5]'
                                 : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25'
-                              : isLight
-                                ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309] hover:bg-[#FEF3C7]'
-                                : 'bg-amber-500/15 border-amber-500/30 text-amber-300 hover:bg-amber-500/25'
+                              : soda.deliveryStatus === 'PARTIAL'
+                                ? isLight
+                                  ? 'bg-sky-50 border-sky-200 text-sky-800 hover:bg-sky-100'
+                                  : 'bg-sky-500/15 border-sky-500/30 text-sky-300 hover:bg-sky-500/25'
+                                : isLight
+                                  ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309] hover:bg-[#FEF3C7]'
+                                  : 'bg-amber-500/15 border-amber-500/30 text-amber-300 hover:bg-amber-500/25'
                           } ${canWrite ? 'cursor-pointer' : 'cursor-default'}`}
-                          title={canWrite ? 'Click to toggle Delivered / Not Delivered' : undefined}
+                          title={canWrite ? t('greyDelivery.updateDeliveryStatus') : undefined}
                         >
                           {soda.deliveryStatus === 'DELIVERED'
                             ? t('greyDelivery.statusDelivered')
-                            : t('greyDelivery.statusNotDelivered')}
+                            : soda.deliveryStatus === 'PARTIAL'
+                              ? `${t('greyDelivery.statusPartial')} (${soda.deliveredChallans}/${soda.numberOfChallans})`
+                              : t('greyDelivery.statusNotDelivered')}
                         </button>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap font-mono text-[11px]">
@@ -787,6 +878,12 @@ export const GreySodaPage: React.FC = () => {
             return [...prev, newParty].sort((a, b) => a.name.localeCompare(b.name));
           });
         }}
+        onBrokerAdded={(newBroker) => {
+          setBrokers((prev) => {
+            if (prev.some((b) => b.toLowerCase() === newBroker.toLowerCase())) return prev;
+            return [...prev, newBroker].sort((a, b) => a.localeCompare(b));
+          });
+        }}
         parties={parties}
         brokers={brokers}
         editingSoda={editingSoda}
@@ -802,6 +899,171 @@ export const GreySodaPage: React.FC = () => {
           setFormOpen(true);
         }}
       />
+
+      {/* Quick Delivery Status Update Modal */}
+      {statusEditingSoda && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
+          <form
+            onSubmit={handleSaveQuickStatus}
+            className={`w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4 ${
+              isLight ? 'bg-white border-[#E6E0D8]' : 'bg-slate-900 border-slate-800'
+            }`}
+          >
+            <div>
+              <h3 className={`text-sm font-bold ${isLight ? 'text-[#30251F]' : 'text-white'}`}>
+                {t('greyDelivery.updateDeliveryStatus')}
+              </h3>
+              <p className={`text-xs font-mono mt-0.5 ${isLight ? 'text-[#92714F]' : 'text-[#B08D62]'}`}>
+                {statusEditingSoda.sodaNumber} • {statusEditingSoda.numberOfChallans} Challans ({Number(statusEditingSoda.totalChallanAmount).toLocaleString('en-IN')} Mtrs)
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {(['PENDING', 'PARTIAL', 'DELIVERED'] as SodaDeliveryStatus[]).map((st) => {
+                const active = quickStatus === st;
+                const activeClasses =
+                  st === 'DELIVERED'
+                    ? isLight
+                      ? 'bg-[#ECFDF5] border-[#10B981] text-[#047857]'
+                      : 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
+                    : st === 'PARTIAL'
+                      ? isLight
+                        ? 'bg-sky-50 border-sky-500 text-sky-800'
+                        : 'bg-sky-500/20 border-sky-500 text-sky-300'
+                      : isLight
+                        ? 'bg-[#FFFBEB] border-[#F59E0B] text-[#B45309]'
+                        : 'bg-amber-500/20 border-amber-500 text-amber-300';
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => {
+                      setQuickStatus(st);
+                      if (st === 'PENDING') {
+                        setQuickDeliveredChallans('0');
+                        setQuickDeliveredAmount('0');
+                      } else if (st === 'DELIVERED') {
+                        setQuickDeliveredChallans(String(statusEditingSoda.numberOfChallans));
+                        setQuickDeliveredAmount(String(statusEditingSoda.totalChallanAmount));
+                      }
+                    }}
+                    className={`py-2 px-2 rounded-lg border text-xs font-semibold transition-colors ${
+                      active
+                        ? activeClasses
+                        : isLight
+                          ? 'bg-[#FAF8F5] border-[#D8CEC3] text-[#6B5B52]'
+                          : 'bg-slate-800 border-slate-700 text-slate-400'
+                    }`}
+                  >
+                    {st === 'DELIVERED'
+                      ? t('greyDelivery.statusDelivered')
+                      : st === 'PARTIAL'
+                        ? t('greyDelivery.statusPartial')
+                        : t('greyDelivery.statusNotDelivered')}
+                  </button>
+                );
+              })}
+            </div>
+
+            {quickStatus === 'PARTIAL' && (
+              <div
+                className={`p-3 rounded-lg border space-y-3 ${
+                  isLight ? 'bg-sky-50/70 border-sky-200' : 'bg-sky-950/30 border-sky-500/30'
+                }`}
+              >
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={`block text-[11px] font-semibold mb-1 ${isLight ? 'text-[#49372B]' : 'text-slate-300'}`}>
+                      {t('greyDelivery.deliveredChallans')}
+                    </label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="0"
+                      max={statusEditingSoda.numberOfChallans}
+                      value={quickDeliveredChallans}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setQuickDeliveredChallans(val);
+                        const count = parseInt(val || '0', 10);
+                        const perChallan = Number(statusEditingSoda.challanAmount) || 0;
+                        if (!Number.isNaN(count) && count >= 0) {
+                          setQuickDeliveredAmount(String(Math.round(count * perChallan * 100) / 100));
+                        }
+                      }}
+                      className={`w-full text-xs rounded-lg border px-2.5 py-2 font-mono focus:outline-none ${
+                        isLight
+                          ? 'bg-white border-[#D8CEC3] text-[#30251F] focus:border-[#49372B]'
+                          : 'bg-slate-900 border-slate-700 text-white focus:border-[#B08D62]'
+                      }`}
+                      disabled={savingStatus}
+                    />
+                  </div>
+                  <div>
+                    <label className={`block text-[11px] font-semibold mb-1 ${isLight ? 'text-[#49372B]' : 'text-slate-300'}`}>
+                      {t('greyDelivery.deliveredAmount')}
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max={Number(statusEditingSoda.totalChallanAmount)}
+                      value={quickDeliveredAmount}
+                      onChange={(e) => setQuickDeliveredAmount(e.target.value)}
+                      className={`w-full text-xs rounded-lg border px-2.5 py-2 font-mono focus:outline-none ${
+                        isLight
+                          ? 'bg-white border-[#D8CEC3] text-[#30251F] focus:border-[#49372B]'
+                          : 'bg-slate-900 border-slate-700 text-white focus:border-[#B08D62]'
+                      }`}
+                      disabled={savingStatus}
+                    />
+                  </div>
+                </div>
+                <div className={`text-[11px] font-mono flex items-center justify-between pt-1.5 border-t ${isLight ? 'border-sky-200 text-sky-900' : 'border-sky-500/20 text-sky-300'}`}>
+                  <span>
+                    {t('greyDelivery.remaining')}:{' '}
+                    <strong>
+                      {Math.max(0, statusEditingSoda.numberOfChallans - (parseInt(quickDeliveredChallans || '0', 10) || 0))}
+                    </strong>{' '}
+                    Challans
+                  </span>
+                  <span>
+                    <strong>
+                      {Math.max(0, Math.round((Number(statusEditingSoda.totalChallanAmount) - (parseFloat(quickDeliveredAmount || '0') || 0)) * 100) / 100).toLocaleString('en-IN')}
+                    </strong>{' '}
+                    Mtrs
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={savingStatus}
+                onClick={() => setStatusEditingSoda(null)}
+                className={`px-4 py-2 rounded-lg border text-xs font-semibold ${
+                  isLight
+                    ? 'border-[#D8CEC3] bg-white text-[#6B5B52] hover:bg-[#FAF8F5]'
+                    : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="submit"
+                disabled={savingStatus}
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white disabled:opacity-60 ${
+                  isLight ? 'bg-[#49372B] hover:bg-[#30251F]' : 'bg-[#B08D62] hover:bg-[#92714F] text-slate-950'
+                }`}
+              >
+                {savingStatus && <Loader2 size={13} className="animate-spin" />}
+                <span>{t('common.save')}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Delete Confirmation Modal */}
       {deletingSoda && (

@@ -13,6 +13,43 @@ function round2(val: number): number {
   return Math.round((Number(val) || 0) * 100) / 100;
 }
 
+function resolveDeliveryQuantities(params: {
+  deliveryStatus: 'PENDING' | 'PARTIAL' | 'DELIVERED';
+  challanAmount: number;
+  numberOfChallans: number;
+  totalChallanAmount: number;
+  deliveredChallans?: number;
+  deliveredAmount?: number;
+}): { deliveredChallans: number; deliveredAmount: number } {
+  if (params.deliveryStatus === 'PENDING') {
+    return { deliveredChallans: 0, deliveredAmount: 0 };
+  }
+  if (params.deliveryStatus === 'DELIVERED') {
+    return {
+      deliveredChallans: params.numberOfChallans,
+      deliveredAmount: round2(params.totalChallanAmount),
+    };
+  }
+
+  const deliveredChallans = params.deliveredChallans ?? 0;
+  const deliveredAmount =
+    params.deliveredAmount !== undefined
+      ? round2(params.deliveredAmount)
+      : round2(deliveredChallans * params.challanAmount);
+
+  if (deliveredChallans < 0 || deliveredChallans > params.numberOfChallans) {
+    throw ApiError.badRequest('Delivered challans must be between 0 and total number of challans');
+  }
+  if (deliveredAmount < 0 || deliveredAmount > round2(params.totalChallanAmount)) {
+    throw ApiError.badRequest('Delivered meters must be between 0 and total meters');
+  }
+  if (deliveredChallans <= 0 && deliveredAmount <= 0) {
+    throw ApiError.badRequest('Enter delivered challans or meters for partial delivery');
+  }
+
+  return { deliveredChallans, deliveredAmount };
+}
+
 function buildPartyAddress(party: PrismaTradeParty): string {
   const parts = [party.address, party.city, party.state, party.pincode]
     .map((p) => (p ? String(p).trim() : ''))
@@ -151,6 +188,15 @@ export class GreyDeliveryService {
         : dto.deliveryAddress.trim();
 
     const totalChallanAmount = round2(dto.challanAmount * dto.numberOfChallans);
+    const deliveryStatus = dto.deliveryStatus || 'PENDING';
+    const { deliveredChallans, deliveredAmount } = resolveDeliveryQuantities({
+      deliveryStatus,
+      challanAmount: round2(dto.challanAmount),
+      numberOfChallans: dto.numberOfChallans,
+      totalChallanAmount,
+      deliveredChallans: dto.deliveredChallans,
+      deliveredAmount: dto.deliveredAmount,
+    });
     let sodaNumber = await this.generateSodaNumber(factoryId, parsedDate);
 
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -175,7 +221,9 @@ export class GreyDeliveryService {
             numberOfChallans: dto.numberOfChallans,
             totalChallanAmount,
             paymentTerms: toPrismaPaymentTerms(dto.paymentTerms as ApiSodaPaymentTerms),
-            deliveryStatus: dto.deliveryStatus || 'PENDING',
+            deliveryStatus,
+            deliveredChallans,
+            deliveredAmount,
             brokerName: (dto.brokerName || '').trim(),
             originalSodaMessage: dto.originalSodaMessage ?? '',
             createdBy: userId ?? null,
@@ -206,7 +254,7 @@ export class GreyDeliveryService {
       billPartyId?: string;
       deliveryToPartyId?: string;
       brokerName?: string;
-      deliveryStatus?: 'PENDING' | 'DELIVERED';
+      deliveryStatus?: 'PENDING' | 'PARTIAL' | 'DELIVERED';
       sortBy?: 'sodaDate' | 'totalChallanAmount' | 'createdAt';
       sortOrder?: 'asc' | 'desc';
       page?: number;
@@ -218,7 +266,11 @@ export class GreyDeliveryService {
     if (isValidId(query.billPartyId)) where.billPartyId = query.billPartyId;
     if (isValidId(query.deliveryToPartyId)) where.deliveryToPartyId = query.deliveryToPartyId;
     if (query.brokerName && query.brokerName.trim()) where.brokerName = query.brokerName.trim();
-    if (query.deliveryStatus === 'PENDING' || query.deliveryStatus === 'DELIVERED') {
+    if (
+      query.deliveryStatus === 'PENDING' ||
+      query.deliveryStatus === 'PARTIAL' ||
+      query.deliveryStatus === 'DELIVERED'
+    ) {
       where.deliveryStatus = query.deliveryStatus;
     }
 
@@ -314,6 +366,17 @@ export class GreyDeliveryService {
         ? billPartyAddress
         : dto.deliveryAddress.trim();
 
+    const totalChallanAmount = round2(dto.challanAmount * dto.numberOfChallans);
+    const nextStatus = dto.deliveryStatus || existing.deliveryStatus;
+    const { deliveredChallans, deliveredAmount } = resolveDeliveryQuantities({
+      deliveryStatus: nextStatus,
+      challanAmount: round2(dto.challanAmount),
+      numberOfChallans: dto.numberOfChallans,
+      totalChallanAmount,
+      deliveredChallans: dto.deliveredChallans ?? existing.deliveredChallans,
+      deliveredAmount: dto.deliveredAmount ?? toNum(existing.deliveredAmount),
+    });
+
     const updated = await prisma.greySoda.update({
       where: { id: existing.id },
       data: {
@@ -331,9 +394,11 @@ export class GreyDeliveryService {
         gstPercentage: round2(dto.gstPercentage),
         challanAmount: round2(dto.challanAmount),
         numberOfChallans: dto.numberOfChallans,
-        totalChallanAmount: round2(dto.challanAmount * dto.numberOfChallans),
+        totalChallanAmount,
         paymentTerms: toPrismaPaymentTerms(dto.paymentTerms as ApiSodaPaymentTerms),
-        ...(dto.deliveryStatus && { deliveryStatus: dto.deliveryStatus }),
+        deliveryStatus: nextStatus,
+        deliveredChallans,
+        deliveredAmount,
         brokerName: (dto.brokerName || '').trim(),
         originalSodaMessage: dto.originalSodaMessage ?? '',
         updatedBy: userId ?? null,
@@ -347,7 +412,9 @@ export class GreyDeliveryService {
   static async updateDeliveryStatus(
     factoryId: string,
     sodaId: string,
-    deliveryStatus: 'PENDING' | 'DELIVERED',
+    deliveryStatus: 'PENDING' | 'PARTIAL' | 'DELIVERED',
+    deliveredChallans?: number,
+    deliveredAmount?: number,
     userId?: string,
     userName?: string,
   ) {
@@ -355,10 +422,21 @@ export class GreyDeliveryService {
     const existing = await prisma.greySoda.findFirst({ where: { id: sodaId, factoryId } });
     if (!existing) throw ApiError.notFound('Grey Delivery Soda record not found');
 
+    const quantities = resolveDeliveryQuantities({
+      deliveryStatus,
+      challanAmount: toNum(existing.challanAmount),
+      numberOfChallans: existing.numberOfChallans,
+      totalChallanAmount: toNum(existing.totalChallanAmount),
+      deliveredChallans,
+      deliveredAmount,
+    });
+
     const updated = await prisma.greySoda.update({
       where: { id: existing.id },
       data: {
         deliveryStatus,
+        deliveredChallans: quantities.deliveredChallans,
+        deliveredAmount: quantities.deliveredAmount,
         updatedBy: userId ?? null,
         updatedByName: userName || 'System User',
       },
