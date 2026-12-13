@@ -28,7 +28,7 @@ export const saveProductionEntrySchema = z.object({
   efficiencyPercent: z
     .number()
     .min(0, 'Efficiency percent cannot be negative')
-    .max(500, 'Efficiency percent cannot exceed 500%')
+    .max(100, 'Efficiency percent cannot exceed 100%')
     .nullable()
     .optional(),
   notes: z.string().max(500, 'Notes cannot exceed 500 characters').optional(),

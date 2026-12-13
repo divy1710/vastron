@@ -262,6 +262,13 @@ export class ProductionService {
         );
       }
 
+      if (efficiencyPercent !== null && efficiencyPercent > 100) {
+        throw new ApiError(
+          400,
+          `Efficiency cannot exceed 100% for machine ${machine.machineNumber} (${efficiencyPercent}%). It is not possible to cross 100%.`,
+        );
+      }
+
       processedEntries.push({
         factoryId,
         machineId: machine.id,

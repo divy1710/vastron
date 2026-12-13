@@ -305,21 +305,33 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
                     <input
                       type="number"
                       min={0}
+                      max={100}
                       step="0.1"
                       value={row.efficiencyPercent ?? ''}
                       onChange={(e) => handleManualEfficiencyChange(idx, e.target.value)}
                       className={`w-full rounded-md border px-2.5 py-1.5 text-sm font-mono ${
-                        isLight
+                        row.efficiencyPercent !== null && row.efficiencyPercent > 100
+                          ? 'border-rose-500 bg-rose-500/10 text-rose-500'
+                          : isLight
                           ? 'border-[#E6E0D8] bg-white text-[#30251F]'
                           : 'border-slate-700 bg-slate-950 text-slate-100'
                       }`}
                     />
                   ) : (
-                    <div className={`rounded-md border px-2.5 py-1.5 text-sm font-mono font-semibold ${effBadge} ${
-                      isLight ? 'border-[#E6E0D8]' : 'border-slate-800'
-                    }`}>
+                    <div
+                      className={`rounded-md border px-2.5 py-1.5 text-sm font-mono font-semibold ${
+                        row.efficiencyPercent !== null && row.efficiencyPercent > 100
+                          ? 'bg-rose-500/10 text-rose-500 border-rose-500'
+                          : `${effBadge.bg} ${effBadge.text} ${effBadge.border}`
+                      }`}
+                    >
                       {row.efficiencyPercent != null ? `${row.efficiencyPercent.toFixed(1)}%` : '—'}
                     </div>
+                  )}
+                  {row.efficiencyPercent !== null && row.efficiencyPercent > 100 && (
+                    <p className="text-[11px] font-medium text-rose-500 mt-1">
+                      Efficiency cannot cross 100%
+                    </p>
                   )}
                 </div>
               </div>
@@ -664,36 +676,55 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
                   {row.efficiencyMode === EfficiencyMode.AUTO || isReadOnly ? (
                     <div className="flex flex-col items-end">
                       <span
-                        className={`inline-block px-2.5 py-0.5 rounded-md font-mono text-xs font-bold border ${badgeStyle.bg} ${badgeStyle.text} ${badgeStyle.border}`}
+                        className={`inline-block px-2.5 py-0.5 rounded-md font-mono text-xs font-bold border ${
+                          row.efficiencyPercent !== null && row.efficiencyPercent > 100
+                            ? 'bg-rose-500/10 text-rose-500 border-rose-500'
+                            : `${badgeStyle.bg} ${badgeStyle.text} ${badgeStyle.border}`
+                        }`}
                       >
                         {row.efficiencyPercent !== null
                           ? `${row.efficiencyPercent.toFixed(1)}%`
                           : '—'}
                       </span>
-                      {row.theoreticalProductionMeters !== null && (
-                        <span className={`text-[10px] font-mono mt-0.5 ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>
-                          tgt: {row.theoreticalProductionMeters}m
+                      {row.efficiencyPercent !== null && row.efficiencyPercent > 100 ? (
+                        <span className="text-[10px] font-semibold text-rose-500 mt-0.5">
+                          Cannot cross 100%
                         </span>
+                      ) : (
+                        row.theoreticalProductionMeters !== null && (
+                          <span className={`text-[10px] font-mono mt-0.5 ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>
+                            tgt: {row.theoreticalProductionMeters}m
+                          </span>
+                        )
                       )}
                     </div>
                   ) : (
-                    <div className="flex items-center justify-end gap-1">
-                      <input
-                        type="number"
-                        min="0"
-                        max="500"
-                        step="0.1"
-                        disabled={isReadOnly}
-                        value={row.efficiencyPercent !== null ? row.efficiencyPercent : ''}
-                        onChange={(e) => handleManualEfficiencyChange(index, e.target.value)}
-                        placeholder="%"
-                        className={`w-20 px-2 py-1 text-right font-mono text-xs rounded focus:outline-none focus:ring-1 ${
-                          isLight
-                            ? 'bg-[#FAF8F5] border border-[#D8CEC3] text-[#30251F] focus:border-[#49372B]'
-                            : 'bg-slate-900 border border-purple-500/40 text-purple-300 focus:border-purple-400 focus:ring-purple-400'
-                        }`}
-                      />
-                      <span className={`text-xs font-bold ${isLight ? 'text-[#49372B]' : 'text-purple-400'}`}>%</span>
+                    <div className="flex flex-col items-end">
+                      <div className="flex items-center justify-end gap-1">
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.1"
+                          disabled={isReadOnly}
+                          value={row.efficiencyPercent !== null ? row.efficiencyPercent : ''}
+                          onChange={(e) => handleManualEfficiencyChange(index, e.target.value)}
+                          placeholder="%"
+                          className={`w-20 px-2 py-1 text-right font-mono text-xs rounded focus:outline-none focus:ring-1 ${
+                            row.efficiencyPercent !== null && row.efficiencyPercent > 100
+                              ? 'bg-rose-500/10 border border-rose-500 text-rose-500 focus:border-rose-500'
+                              : isLight
+                              ? 'bg-[#FAF8F5] border border-[#D8CEC3] text-[#30251F] focus:border-[#49372B]'
+                              : 'bg-slate-900 border border-purple-500/40 text-purple-300 focus:border-purple-400 focus:ring-purple-400'
+                          }`}
+                        />
+                        <span className={`text-xs font-bold ${isLight ? 'text-[#49372B]' : 'text-purple-400'}`}>%</span>
+                      </div>
+                      {row.efficiencyPercent !== null && row.efficiencyPercent > 100 && (
+                        <span className="text-[10px] font-semibold text-rose-500 mt-0.5">
+                          Cannot cross 100%
+                        </span>
+                      )}
                     </div>
                   )}
                 </td>

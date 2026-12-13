@@ -283,6 +283,16 @@ export const ProductionSheetPage: React.FC = () => {
       return;
     }
 
+    const over100Machines = rows
+      .filter((r) => typeof r.efficiencyPercent === 'number' && r.efficiencyPercent > 100)
+      .map((r) => r.machineNumber);
+    if (over100Machines.length > 0) {
+      toast.error(
+        `Efficiency cannot cross 100% on machine(s): ${over100Machines.join(', ')}`,
+      );
+      return;
+    }
+
     if (statusToSet === ProductionSheetStatus.COMPLETED) {
       setCompleting(true);
     } else {
