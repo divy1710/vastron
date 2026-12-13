@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   Clock,
   AlertCircle,
+  Layers,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTheme } from '@/context/ThemeContext';
@@ -34,6 +35,7 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 import { EmployeePhotoPreviewModal, type PreviewEmployeeInfo } from '../components/EmployeePhotoPreviewModal';
 import { RecordSalaryPaymentModal } from '../components/RecordSalaryPaymentModal';
 import { SalaryPaymentDetailsModal } from '../components/SalaryPaymentDetailsModal';
+import { CombinedSalaryPaymentModal } from '../components/CombinedSalaryPaymentModal';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
 import { ViewModeToggle, type ViewMode } from '@/components/common/ViewModeToggle';
 
@@ -57,6 +59,7 @@ export const SalaryReportPage: React.FC = () => {
   // Salary Payment modals
   const [paymentModalEmployee, setPaymentModalEmployee] = useState<SalaryReportItem | null>(null);
   const [paymentDetailsModalEmployee, setPaymentDetailsModalEmployee] = useState<SalaryReportItem | null>(null);
+  const [combinedPaymentOpen, setCombinedPaymentOpen] = useState(false);
 
   // Breakdown modal
   const [selectedItem, setSelectedItem] = useState<SalaryReportItem | null>(null);
@@ -236,7 +239,21 @@ export const SalaryReportPage: React.FC = () => {
         </div>
 
         {report && (
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {canEditGross && report.employees.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setCombinedPaymentOpen(true)}
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors shadow-sm ${
+                  isLight
+                    ? 'bg-[#49372B] hover:bg-[#30251F] text-white'
+                    : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                }`}
+              >
+                <Layers className="w-4 h-4" />
+                <span>Pay Combined Months</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleExportPDF}
@@ -1179,6 +1196,42 @@ export const SalaryReportPage: React.FC = () => {
                     ₹{selectedItem.salary.netPayable.toFixed(2)}
                   </span>
                 </div>
+
+                {(() => {
+                  const totalPaid = selectedItem.salary.totalPaid || 0;
+                  const remainingDue =
+                    selectedItem.salary.remainingBalance !== undefined
+                      ? selectedItem.salary.remainingBalance
+                      : Math.max(0, Number((selectedItem.salary.netPayable - totalPaid).toFixed(2)));
+                  return (
+                    <div className={`pt-2 border-t space-y-1.5 ${
+                      isLight ? 'border-[#E6E0D8]' : 'border-slate-800'
+                    }`}>
+                      <div className="flex justify-between items-center text-xs">
+                        <span className={isLight ? 'text-[#6B5B52]' : 'text-slate-400'}>Total Paid:</span>
+                        <span className={`font-mono font-semibold ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>
+                          ₹{totalPaid.toFixed(2)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center font-bold">
+                        <span className={isLight ? 'text-[#30251F]' : 'text-slate-200'}>Remaining Due:</span>
+                        <span
+                          className={`font-mono text-base ${
+                            remainingDue > 0
+                              ? isLight
+                                ? 'text-rose-700'
+                                : 'text-rose-400'
+                              : isLight
+                                ? 'text-emerald-700'
+                                : 'text-emerald-400'
+                          }`}
+                        >
+                          ₹{remainingDue.toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Informational Note */}
@@ -1316,6 +1369,17 @@ export const SalaryReportPage: React.FC = () => {
           setPaymentDetailsModalEmployee(null);
         }}
         canManagePayments={canEditGross}
+      />
+
+      {/* ── COMBINED MONTHS SALARY PAYMENT MODAL ────────────────────────────── */}
+      <CombinedSalaryPaymentModal
+        isOpen={combinedPaymentOpen}
+        onClose={() => setCombinedPaymentOpen(false)}
+        employees={report?.employees || []}
+        currentPeriod={period}
+        onPaymentSuccess={async () => {
+          await loadReport();
+        }}
       />
     </div>
   );

@@ -15,6 +15,8 @@ import {
   salaryGrossOverrideSchema,
   resetSalaryGrossOverrideSchema,
   recordSalaryPaymentSchema,
+  recordCombinedSalaryPaymentSchema,
+  updateEmployeeAttendanceOrderSchema,
 } from './payroll.validation';
 import { uploadEmployeePhotoMiddleware } from '../../utils/file-upload';
 
@@ -47,6 +49,7 @@ router.delete('/employees/:id', payrollController.deleteEmployee);
 
 // ── Attendance Routes ────────────────────────────────────────────────────────
 router.get('/attendance/eligible', payrollController.getEligibleEmployees);
+router.put('/attendance/employee-order', validate(updateEmployeeAttendanceOrderSchema), payrollController.updateEmployeeAttendanceOrder);
 router.get('/attendance/sheet', payrollController.getAttendanceSheet);
 router.post('/attendance/sheet', validate(saveAttendanceSheetSchema), payrollController.saveAttendanceSheet);
 router.get('/attendance/history', payrollController.getAttendanceHistory);
@@ -66,6 +69,8 @@ router.post('/salary/override/reset', validate(resetSalaryGrossOverrideSchema), 
 
 // ── Salary Payment Routes ───────────────────────────────────────────────────
 router.post('/salary/payments', validate(recordSalaryPaymentSchema), payrollController.recordSalaryPayment);
+router.get('/salary/combined-summary', payrollController.getCombinedSalarySummary);
+router.post('/salary/combined-payment', validate(recordCombinedSalaryPaymentSchema), payrollController.recordCombinedSalaryPayment);
 router.get('/salary/payments', payrollController.getSalaryPayments);
 router.delete('/salary/payments/:id', payrollController.deleteSalaryPayment);
 

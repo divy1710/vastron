@@ -27,6 +27,7 @@ export interface IProductionPreferences {
   nightShiftStartTime: string;
   defaultEfficiencyMode: 'AUTO' | 'CUSTOM';
   lowBeamMeterAlertThreshold: number;
+  useBeamInDailyProduction?: boolean;
 }
 
 export interface IFactory {
@@ -123,6 +124,7 @@ export function toFactoryDTO(f: PrismaFactory): IFactory {
       nightShiftStartTime: '19:00',
       defaultEfficiencyMode: 'AUTO',
       lowBeamMeterAlertThreshold: 200,
+      useBeamInDailyProduction: false,
     },
     moduleAccess: getFactoryModuleAccess(f),
     status: f.status,

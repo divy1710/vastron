@@ -30,6 +30,7 @@ import type {
 } from '../types/production.types';
 import { ProductionService } from '../services/production.service';
 import { FabricService } from '@/features/fabric/services/fabric.service';
+import { settingsService } from '@/features/settings/services/settings.service';
 import type { Fabric } from '@/features/fabric/types/fabric.types';
 import { ProductionTable } from '../components/ProductionTable';
 import type { EditableProductionRow } from '../components/ProductionTable';
@@ -77,6 +78,7 @@ export const ProductionSheetPage: React.FC = () => {
   const [exportingPdf, setExportingPdf] = useState<boolean>(false);
   const [exportLanguage, setExportLanguage] = useState<'en' | 'gu'>(language === 'gu' ? 'gu' : 'en');
   const [viewMode, setViewMode] = useState<ViewMode>('table');
+  const [useBeamInDailyProduction, setUseBeamInDailyProduction] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -116,13 +118,15 @@ export const ProductionSheetPage: React.FC = () => {
     setIsDirty(false);
 
     try {
-      // 1. Fetch fabrics, machines, and sheet in parallel
-      const [fabrics, machines, existing] = await Promise.all([
+      // 1. Fetch fabrics, machines, sheet, and production preferences in parallel
+      const [fabrics, machines, existing, prefs] = await Promise.all([
         FabricService.getActiveFabrics(),
         ProductionService.getActiveMachines(),
         ProductionService.getByDate(selectedDate, selectedShift),
+        settingsService.getProductionPreferences().catch(() => null),
       ]);
 
+      setUseBeamInDailyProduction(Boolean(prefs?.useBeamInDailyProduction));
       setFabricOptions(fabrics);
       const machineMap = new Map(machines.map((m) => [m.id, m]));
 
@@ -158,6 +162,9 @@ export const ProductionSheetPage: React.FC = () => {
             efficiencyPercent: e.efficiencyPercent,
             notes: e.notes,
             hasFabric: Boolean(e.fabricNameSnapshot && e.fabricNameSnapshot !== 'NOT_ASSIGNED'),
+            hasLoadedBeam: Boolean(m?.loadedBeamId && m?.loadedBeam && m.loadedBeam.status === 'LOADED'),
+            loadedBeamNumber: m?.loadedBeam?.beamNumber,
+            loadedBeamRemainingMeters: m?.loadedBeam?.remainingLengthMeters,
           };
         });
 
@@ -195,6 +202,9 @@ export const ProductionSheetPage: React.FC = () => {
             efficiencyPercent: 0,
             notes: '',
             hasFabric,
+            hasLoadedBeam: Boolean(m.loadedBeamId && m.loadedBeam && m.loadedBeam.status === 'LOADED'),
+            loadedBeamNumber: m.loadedBeam?.beamNumber,
+            loadedBeamRemainingMeters: m.loadedBeam?.remainingLengthMeters,
           };
         });
 
@@ -293,6 +303,26 @@ export const ProductionSheetPage: React.FC = () => {
       return;
     }
 
+    if (useBeamInDailyProduction) {
+      const existingMetersMap = new Map(
+        (currentSheet?.entries ?? []).map((e) => [e.machineId, e.actualProductionMeters]),
+      );
+      const missingBeamMachines = rows
+        .filter((r) => {
+          if (r.actualProductionMeters <= 0 || r.hasLoadedBeam) return false;
+          const prevMeters = existingMetersMap.get(r.machineId);
+          return prevMeters === undefined || Math.abs(r.actualProductionMeters - prevMeters) >= 0.01;
+        })
+        .map((r) => r.machineNumber);
+
+      if (missingBeamMachines.length > 0) {
+        toast.error(
+          `Cannot enter production for machine(s) without a loaded beam: ${missingBeamMachines.join(', ')}`,
+        );
+        return;
+      }
+    }
+
     if (statusToSet === ProductionSheetStatus.COMPLETED) {
       setCompleting(true);
     } else {
@@ -320,6 +350,9 @@ export const ProductionSheetPage: React.FC = () => {
       const saved = await ProductionService.saveSheet(payload);
       setCurrentSheet(saved);
       setIsDirty(false);
+      if (useBeamInDailyProduction) {
+        void loadSheetData();
+      }
 
       if (statusToSet === ProductionSheetStatus.COMPLETED) {
         toast.success('Production sheet successfully completed and locked!');
@@ -751,6 +784,7 @@ export const ProductionSheetPage: React.FC = () => {
               isReadOnly={isReadOnly}
               fabricOptions={fabricOptions}
               viewMode={viewMode}
+              useBeamInDailyProduction={useBeamInDailyProduction}
             />
 
             {/* ── Bottom Summary & Actions Bar ─────────────────────────────── */}

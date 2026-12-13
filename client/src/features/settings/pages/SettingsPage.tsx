@@ -91,6 +91,7 @@ export default function SettingsPage() {
     nightShiftStartTime: '19:00',
     defaultEfficiencyMode: 'AUTO',
     lowBeamMeterAlertThreshold: 200,
+    useBeamInDailyProduction: false,
   });
 
   // ─── 3. Account Settings State ───────────────────────────────────────────────
@@ -1056,6 +1057,53 @@ export default function SettingsPage() {
                     />
                     <p className={`text-[11px] mt-1 ${isLight ? 'text-[#92714F]' : 'text-slate-500'}`}>Default: 200 meters remaining</p>
                   </div>
+                </div>
+
+                {/* ── Use Beam in Daily Production Toggle ── */}
+                <div className={`p-4 rounded-xl border flex items-center justify-between gap-4 ${
+                  isLight ? 'bg-[#FAF8F5] border-[#E6E0D8]' : 'bg-slate-900/60 border-slate-800'
+                }`}>
+                  <div>
+                    <label
+                      htmlFor="toggle-use-beam-production"
+                      className={`text-sm font-semibold block cursor-pointer ${
+                        isLight ? 'text-[#30251F]' : 'text-slate-200'
+                      }`}
+                    >
+                      Use Beam in Daily Production
+                    </label>
+                    <p className={`text-xs mt-0.5 ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>
+                      Automatically deduct entered production meters from the machine&apos;s loaded beam length. Machines without a loaded beam cannot record production meters when enabled.
+                    </p>
+                  </div>
+                  <button
+                    id="toggle-use-beam-production"
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(prodPrefs.useBeamInDailyProduction)}
+                    disabled={!isAdmin}
+                    onClick={() =>
+                      setProdPrefs({
+                        ...prodPrefs,
+                        useBeamInDailyProduction: !prodPrefs.useBeamInDailyProduction,
+                      })
+                    }
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
+                      prodPrefs.useBeamInDailyProduction
+                        ? isLight
+                          ? 'bg-[#49372B]'
+                          : 'bg-emerald-500'
+                        : isLight
+                          ? 'bg-[#D8CEC3]'
+                          : 'bg-slate-700'
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                        prodPrefs.useBeamInDailyProduction ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
                 </div>
 
                 {/* ── Business Formula Card ── */}

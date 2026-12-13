@@ -12,6 +12,10 @@ import {
   ChevronUp,
   Check,
   AlertTriangle,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  GripVertical,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PayrollService } from '../services/payroll.service';
@@ -71,6 +75,12 @@ export const DailyAttendanceSheetPage: React.FC = () => {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
   const [pendingDate, setPendingDate] = useState<string | null>(null);
   const [showUnsavedConfirm, setShowUnsavedConfirm] = useState<boolean>(false);
+
+  // ── Custom Employee Order Modal ──
+  const [orderModalOpen, setOrderModalOpen] = useState<boolean>(false);
+  const [orderingEmployees, setOrderingEmployees] = useState<Employee[]>([]);
+  const [savingOrder, setSavingOrder] = useState<boolean>(false);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
 
   // ── Single Multi-Select Employee Filter ──
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
@@ -476,6 +486,42 @@ export const DailyAttendanceSheetPage: React.FC = () => {
     toast.info('Discarded unsaved changes');
   };
 
+  const openOrderModal = () => {
+    setOrderingEmployees(rows.map((r) => r.employee));
+    setOrderModalOpen(true);
+  };
+
+  const moveOrderItem = (fromIdx: number, toIdx: number) => {
+    if (toIdx < 0 || toIdx >= orderingEmployees.length || fromIdx === toIdx) return;
+    setOrderingEmployees((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      if (moved) next.splice(toIdx, 0, moved);
+      return next;
+    });
+  };
+
+  const handleSaveOrder = async () => {
+    if (orderingEmployees.length === 0) return;
+    try {
+      setSavingOrder(true);
+      const orderedIds = orderingEmployees.map((e) => e._id);
+      await PayrollService.updateEmployeeAttendanceOrder(orderedIds);
+      setRows((prev) => {
+        const orderMap = new Map(orderedIds.map((id, idx) => [id, idx]));
+        return [...prev].sort(
+          (a, b) => (orderMap.get(a.employee._id) ?? 999999) - (orderMap.get(b.employee._id) ?? 999999),
+        );
+      });
+      toast.success('Employee order saved! This order will be used for daily attendance.');
+      setOrderModalOpen(false);
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || 'Failed to save employee order');
+    } finally {
+      setSavingOrder(false);
+    }
+  };
+
   return (
     <div className={`space-y-6 ${isLight ? 'text-[#30251F]' : 'text-slate-100'}`}>
       {/* Page Title & Date Selector */}
@@ -517,6 +563,20 @@ export const DailyAttendanceSheetPage: React.FC = () => {
               }`}
             />
           </div>
+
+          <button
+            type="button"
+            onClick={openOrderModal}
+            disabled={loading || rows.length < 2}
+            className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm border transition-colors disabled:opacity-50 shrink-0 cursor-pointer ${
+              isLight
+                ? 'bg-white hover:bg-[#FAF8F5] text-[#49372B] border-[#D8CEC3]'
+                : 'bg-slate-900 hover:bg-slate-800 text-slate-200 border-slate-700'
+            }`}
+          >
+            <ArrowUpDown className="w-4 h-4" />
+            <span>Order Employees</span>
+          </button>
 
           <button
             type="button"
@@ -1562,6 +1622,160 @@ export const DailyAttendanceSheetPage: React.FC = () => {
         onClose={() => setPreviewEmployee(null)}
         employee={previewEmployee}
       />
+
+      {/* ── CUSTOM EMPLOYEE ORDER MODAL ─────────────────────────────────────── */}
+      {orderModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs"
+          onClick={() => !savingOrder && setOrderModalOpen(false)}
+        >
+          <div
+            className={`border rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden ${
+              isLight ? 'bg-white border-[#E6E0D8] text-[#30251F]' : 'bg-slate-900 border-slate-800 text-slate-100'
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={`flex items-center justify-between px-5 py-4 border-b ${
+              isLight ? 'bg-[#FAF8F5] border-[#E6E0D8]' : 'bg-slate-950/60 border-slate-800'
+            }`}>
+              <div>
+                <h3 className={`text-sm font-bold flex items-center gap-2 ${isLight ? 'text-[#30251F]' : 'text-white'}`}>
+                  <ArrowUpDown className={`w-4 h-4 ${isLight ? 'text-[#49372B]' : 'text-emerald-400'}`} />
+                  <span>Order Employees for Daily Attendance</span>
+                </h3>
+                <p className={`text-[11px] mt-0.5 ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>
+                  Drag rows or use arrows to set the permanent display order.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingOrder}
+                onClick={() => setOrderModalOpen(false)}
+                className={`p-1 rounded-lg ${isLight ? 'text-[#6B5B52] hover:bg-[#EFECE6]' : 'text-slate-400 hover:bg-slate-800'}`}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 max-h-[60vh] overflow-y-auto space-y-2">
+              {orderingEmployees.map((emp, idx) => (
+                <div
+                  key={emp._id}
+                  draggable
+                  onDragStart={() => setDragIndex(idx)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => {
+                    if (dragIndex !== null && dragIndex !== idx) {
+                      moveOrderItem(dragIndex, idx);
+                    }
+                    setDragIndex(null);
+                  }}
+                  onDragEnd={() => setDragIndex(null)}
+                  className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border transition-colors ${
+                    dragIndex === idx
+                      ? isLight
+                        ? 'bg-[#F5EBE1] border-[#92714F]'
+                        : 'bg-emerald-500/15 border-emerald-500'
+                      : isLight
+                        ? 'bg-[#FAF8F5] border-[#E6E0D8] hover:border-[#D8CEC3]'
+                        : 'bg-slate-950/70 border-slate-800 hover:border-slate-700'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <GripVertical className={`w-4 h-4 shrink-0 cursor-grab ${isLight ? 'text-[#92714F]' : 'text-slate-500'}`} />
+                    <span className={`text-xs font-mono font-bold w-6 text-center shrink-0 ${isLight ? 'text-[#92714F]' : 'text-emerald-400'}`}>
+                      {idx + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold truncate">{emp.name}</div>
+                      <div className={`text-[10px] font-mono ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>
+                        {emp.employeeId} • {ROLE_DISPLAY_NAMES[emp.role] || emp.role}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      disabled={idx === 0 || savingOrder}
+                      onClick={() => moveOrderItem(idx, idx - 1)}
+                      className={`p-1.5 rounded-lg border disabled:opacity-30 cursor-pointer ${
+                        isLight
+                          ? 'bg-white border-[#D8CEC3] text-[#49372B] hover:bg-[#F2EFEB]'
+                          : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                      }`}
+                      title="Move Up"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === orderingEmployees.length - 1 || savingOrder}
+                      onClick={() => moveOrderItem(idx, idx + 1)}
+                      className={`p-1.5 rounded-lg border disabled:opacity-30 cursor-pointer ${
+                        isLight
+                          ? 'bg-white border-[#D8CEC3] text-[#49372B] hover:bg-[#F2EFEB]'
+                          : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                      }`}
+                      title="Move Down"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className={`flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-t ${
+              isLight ? 'bg-[#FAF8F5] border-[#E6E0D8]' : 'bg-slate-950/60 border-slate-800'
+            }`}>
+              <button
+                type="button"
+                disabled={savingOrder}
+                onClick={() =>
+                  setOrderingEmployees((prev) =>
+                    [...prev].sort((a, b) => a.employeeId.localeCompare(b.employeeId)),
+                  )
+                }
+                className={`px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+                  isLight
+                    ? 'bg-white border-[#D8CEC3] text-[#6B5B52] hover:bg-[#F2EFEB]'
+                    : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                Reset by ID
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={savingOrder}
+                  onClick={() => setOrderModalOpen(false)}
+                  className={`px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+                    isLight
+                      ? 'bg-white border-[#D8CEC3] text-[#6B5B52] hover:bg-[#F2EFEB]'
+                      : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                  }`}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={savingOrder}
+                  onClick={handleSaveOrder}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer disabled:opacity-50 ${
+                    isLight
+                      ? 'bg-[#49372B] hover:bg-[#30251F]'
+                      : 'bg-emerald-600 hover:bg-emerald-500'
+                  }`}
+                >
+                  {savingOrder ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                  <span>Save Order</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Unsaved Changes Confirmation Dialog */}
       {showUnsavedConfirm && (

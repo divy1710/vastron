@@ -145,4 +145,26 @@ export const recordSalaryPaymentSchema = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 
+export const recordCombinedSalaryPaymentSchema = z.object({
+  employeeId: z.string().regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid employee ID'),
+  periods: z
+    .array(z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Each period must be YYYY-MM'))
+    .min(2, 'Select at least 2 months for combined salary payment')
+    .max(24, 'Cannot combine more than 24 months at once'),
+  paymentDate: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, 'Payment date format must be YYYY-MM-DD'),
+  paymentMethod: z.enum(['CASH', 'BANK_TRANSFER', 'UPI', 'CHEQUE', 'OTHER']),
+  amount: z.number().refine((n) => Number.isFinite(n) && n > 0, {
+    message: 'Payment amount must be a finite number greater than zero',
+  }),
+  transactionReference: z.string().trim().max(100).optional(),
+  chequeNumber: z.string().trim().max(50).optional(),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export const updateEmployeeAttendanceOrderSchema = z.object({
+  orderedEmployeeIds: z
+    .array(z.string().regex(/^[a-zA-Z0-9_-]{20,36}$/, 'Invalid employee ID'))
+    .min(1, 'At least one employee ID is required'),
+});
+
 

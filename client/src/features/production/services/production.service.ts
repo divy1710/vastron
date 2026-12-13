@@ -31,6 +31,14 @@ export interface ActiveMachineOption {
     panno: number;
     recommendedRpm?: number;
   };
+  loadedBeamId?: string | null;
+  loadedBeam?: {
+    id: string;
+    beamNumber: string;
+    originalLengthMeters: number;
+    remainingLengthMeters: number;
+    status: string;
+  } | null;
 }
 
 export class ProductionService {
@@ -129,6 +137,16 @@ export class ProductionService {
                 recommendedRpm: m.fabric.recommendedRpm,
               }
             : undefined,
+          loadedBeamId: m.loadedBeamId ?? null,
+          loadedBeam: m.loadedBeam
+            ? {
+                id: m.loadedBeam.id || m.loadedBeam._id,
+                beamNumber: m.loadedBeam.beamNumber,
+                originalLengthMeters: Number(m.loadedBeam.originalLengthMeters ?? 0),
+                remainingLengthMeters: Number(m.loadedBeam.remainingLengthMeters ?? 0),
+                status: m.loadedBeam.status,
+              }
+            : null,
         });
       }
 

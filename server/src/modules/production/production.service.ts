@@ -1,4 +1,4 @@
-import { Prisma, MachineStatus } from '@prisma/client';
+import { Prisma, MachineStatus, BeamStatus } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { ApiError } from '../../utils/ApiError';
 import { IUser, UserRole } from '../user/user.model';
@@ -120,14 +120,37 @@ export class ProductionService {
     }
 
     const machineIds = Array.from(machineIdSet);
-    const machines = await prisma.machine.findMany({
-      where: { id: { in: machineIds }, factoryId },
-      include: { fabric: true },
-    });
+    const [machines, factoryRecord, existing] = await Promise.all([
+      prisma.machine.findMany({
+        where: { id: { in: machineIds }, factoryId },
+        include: { fabric: true, loadedBeam: true },
+      }),
+      prisma.factory.findUnique({
+        where: { id: factoryId },
+        select: { productionPreferences: true },
+      }),
+      prisma.productionSheet.findUnique({
+        where: {
+          factoryId_productionDate_shift: {
+            factoryId,
+            productionDate: prodDate,
+            shift: input.shift,
+          },
+        },
+        include: { entries: true },
+      }),
+    ]);
 
     if (machines.length !== machineIds.length) {
       throw new ApiError(404, 'One or more referenced machines do not exist or belong to another factory');
     }
+
+    const useBeamInDailyProduction = Boolean(
+      (factoryRecord?.productionPreferences as Record<string, unknown> | null)?.useBeamInDailyProduction,
+    );
+    const existingEntryByMachine = new Map(
+      (existing?.entries ?? []).map((e) => [e.machineId, e]),
+    );
 
     const machineMap = new Map(machines.map((m) => [m.id, m]));
 
@@ -178,6 +201,8 @@ export class ProductionService {
       shiftDurationHours: number;
       theoreticalProductionMeters: number | null;
       machineStatusSnapshot: ProductionMachineStatus;
+      beamId: string | null;
+      beamDeductedMeters: number;
       notes: string | null;
     }> = [];
 
@@ -269,6 +294,39 @@ export class ProductionService {
         );
       }
 
+      const roundedMeters = Number(entryInput.actualProductionMeters.toFixed(2));
+      const oldEntry = existingEntryByMachine.get(machine.id);
+      let beamId: string | null = oldEntry?.beamId ?? null;
+      let beamDeductedMeters = oldEntry ? toNum(oldEntry.beamDeductedMeters) : 0;
+
+      if (useBeamInDailyProduction) {
+        const isUnchangedExisting =
+          Boolean(oldEntry && oldEntry.beamId) &&
+          Math.abs(roundedMeters - toNum(oldEntry!.actualProductionMeters)) < 0.01;
+
+        if (roundedMeters > 0) {
+          if (isUnchangedExisting) {
+            beamId = oldEntry!.beamId;
+            beamDeductedMeters = toNum(oldEntry!.beamDeductedMeters);
+          } else if (
+            !machine.loadedBeamId ||
+            !machine.loadedBeam ||
+            machine.loadedBeam.status !== BeamStatus.LOADED
+          ) {
+            throw new ApiError(
+              400,
+              `Cannot enter production for machine ${machine.machineNumber}: no beam is loaded on this machine.`,
+            );
+          } else {
+            beamId = machine.loadedBeam.id;
+            beamDeductedMeters = roundedMeters;
+          }
+        } else {
+          beamId = null;
+          beamDeductedMeters = 0;
+        }
+      }
+
       processedEntries.push({
         factoryId,
         machineId: machine.id,
@@ -280,7 +338,7 @@ export class ProductionService {
         isQualityUnlocked,
         shift: input.shift,
         productionDate: prodDate,
-        actualProductionMeters: Number(entryInput.actualProductionMeters.toFixed(2)),
+        actualProductionMeters: roundedMeters,
         efficiencyMode: entryInput.efficiencyMode,
         efficiencyPercent,
         rpmSnapshot,
@@ -288,21 +346,29 @@ export class ProductionService {
         shiftDurationHours,
         theoreticalProductionMeters,
         machineStatusSnapshot,
+        beamId,
+        beamDeductedMeters,
         notes: entryInput.notes?.trim() || null,
       });
     }
 
     const totals = computeSheetTotals(processedEntries as unknown as Parameters<typeof computeSheetTotals>[0]);
 
-    const existing = await prisma.productionSheet.findUnique({
-      where: {
-        factoryId_productionDate_shift: {
-          factoryId,
-          productionDate: prodDate,
-          shift: input.shift,
-        },
-      },
-    });
+    // Compute net beam length adjustments per beamId
+    const beamDeltaMap = new Map<string, number>();
+    if (existing) {
+      for (const oldE of existing.entries) {
+        const oldDed = toNum(oldE.beamDeductedMeters);
+        if (oldE.beamId && oldDed > 0) {
+          beamDeltaMap.set(oldE.beamId, (beamDeltaMap.get(oldE.beamId) ?? 0) - oldDed);
+        }
+      }
+    }
+    for (const newE of processedEntries) {
+      if (newE.beamId && newE.beamDeductedMeters > 0) {
+        beamDeltaMap.set(newE.beamId, (beamDeltaMap.get(newE.beamId) ?? 0) + newE.beamDeductedMeters);
+      }
+    }
 
     if (existing) {
       if (existing.status === ProductionSheetStatus.COMPLETED) {
@@ -320,6 +386,25 @@ export class ProductionService {
             where: { id: upd.id },
             data: { status: upd.status },
           });
+        }
+
+        for (const [bId, delta] of beamDeltaMap.entries()) {
+          if (Math.abs(delta) > 0.0001) {
+            const beam = await tx.beam.findUnique({
+              where: { id: bId },
+              select: { id: true, remainingLengthMeters: true },
+            });
+            if (beam) {
+              const nextRemaining = Math.max(
+                0,
+                Number((toNum(beam.remainingLengthMeters) - delta).toFixed(4)),
+              );
+              await tx.beam.update({
+                where: { id: bId },
+                data: { remainingLengthMeters: nextRemaining },
+              });
+            }
+          }
         }
 
         await tx.productionEntry.deleteMany({ where: { sheetId: existing.id } });
@@ -357,6 +442,25 @@ export class ProductionService {
           where: { id: upd.id },
           data: { status: upd.status },
         });
+      }
+
+      for (const [bId, delta] of beamDeltaMap.entries()) {
+        if (Math.abs(delta) > 0.0001) {
+          const beam = await tx.beam.findUnique({
+            where: { id: bId },
+            select: { id: true, remainingLengthMeters: true },
+          });
+          if (beam) {
+            const nextRemaining = Math.max(
+              0,
+              Number((toNum(beam.remainingLengthMeters) - delta).toFixed(4)),
+            );
+            await tx.beam.update({
+              where: { id: bId },
+              data: { remainingLengthMeters: nextRemaining },
+            });
+          }
+        }
       }
 
       return tx.productionSheet.create({

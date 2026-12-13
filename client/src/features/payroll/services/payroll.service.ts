@@ -107,6 +107,14 @@ export const PayrollService = {
     return res.data.data;
   },
 
+  async updateEmployeeAttendanceOrder(orderedEmployeeIds: string[]): Promise<{ updatedCount: number }> {
+    const res = await apiClient.put<ApiResponse<{ updatedCount: number }>>(
+      '/payroll/attendance/employee-order',
+      { orderedEmployeeIds },
+    );
+    return res.data.data;
+  },
+
   async getAttendanceSheet(date: string, shift?: PayrollShift): Promise<AttendanceSheetResponse | null> {
     const res = await apiClient.get<ApiResponse<AttendanceSheetResponse | null>>('/payroll/attendance/sheet', {
       params: shift ? { date, shift } : { date },
@@ -247,6 +255,80 @@ export const PayrollService = {
 
   async deleteSalaryPayment(paymentId: string): Promise<void> {
     await apiClient.delete(`/payroll/salary/payments/${paymentId}`);
+  },
+
+  async getCombinedSalarySummary(
+    employeeId: string,
+    periods: string[],
+  ): Promise<{
+    employee: { employeeId: string; name: string; employeeCode: string; role: string };
+    months: Array<{
+      period: string;
+      grossSalary: number;
+      advanceDeduction: number;
+      netPayable: number;
+      totalPaid: number;
+      remainingBalance: number;
+      paymentStatus: 'UNPAID' | 'PARTIALLY PAID' | 'PAID';
+    }>;
+    totalNetPayable: number;
+    totalPaid: number;
+    totalRemainingBalance: number;
+  }> {
+    const res = await apiClient.get<
+      ApiResponse<{
+        employee: { employeeId: string; name: string; employeeCode: string; role: string };
+        months: Array<{
+          period: string;
+          grossSalary: number;
+          advanceDeduction: number;
+          netPayable: number;
+          totalPaid: number;
+          remainingBalance: number;
+          paymentStatus: 'UNPAID' | 'PARTIALLY PAID' | 'PAID';
+        }>;
+        totalNetPayable: number;
+        totalPaid: number;
+        totalRemainingBalance: number;
+      }>
+    >('/payroll/salary/combined-summary', {
+      params: { employeeId, periods: periods.join(',') },
+    });
+    return res.data.data;
+  },
+
+  async recordCombinedSalaryPayment(data: {
+    employeeId: string;
+    periods: string[];
+    paymentDate: string;
+    paymentMethod: string;
+    amount: number;
+    transactionReference?: string;
+    chequeNumber?: string;
+    notes?: string;
+  }): Promise<{
+    payments: any[];
+    allocations: Array<{
+      period: string;
+      allocatedAmount: number;
+      remainingBalance: number;
+      paymentStatus: string;
+    }>;
+    totalAllocated: number;
+  }> {
+    const res = await apiClient.post<
+      ApiResponse<{
+        payments: any[];
+        allocations: Array<{
+          period: string;
+          allocatedAmount: number;
+          remainingBalance: number;
+          paymentStatus: string;
+        }>;
+        totalAllocated: number;
+      }>
+    >('/payroll/salary/combined-payment', data);
+    return res.data.data;
   },
 
   // ── Settings APIs ──────────────────────────────────────────────────────────

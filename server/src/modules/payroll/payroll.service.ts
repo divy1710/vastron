@@ -490,10 +490,23 @@ export class PayrollService {
           },
         ],
       },
-      orderBy: { employeeId: 'asc' },
+      orderBy: [{ attendanceOrder: 'asc' }, { employeeId: 'asc' }],
     });
 
     return rows.map(toEmployeeDTO);
+  }
+
+  async updateEmployeeAttendanceOrder(factoryId: string, orderedEmployeeIds: string[]) {
+    const uniqueIds = Array.from(new Set(orderedEmployeeIds));
+    await prisma.$transaction(
+      uniqueIds.map((empId, idx) =>
+        prisma.employee.updateMany({
+          where: { id: empId, factoryId },
+          data: { attendanceOrder: idx + 1 },
+        }),
+      ),
+    );
+    return { updatedCount: uniqueIds.length };
   }
 
   async getAttendanceSheet(
@@ -1668,6 +1681,161 @@ export class PayrollService {
       totalPaid: newTotalPaid,
       remainingBalance: newRemainingBalance,
       paymentStatus: newStatus,
+    };
+  }
+
+  async getCombinedSalarySummary(factoryId: string, employeeId: string, periods: string[]) {
+    const emp = await prisma.employee.findFirst({
+      where: { id: employeeId, factoryId, isActive: true },
+    });
+    if (!emp) throw ApiError.notFound('Employee not found in this factory');
+
+    const sortedPeriods = Array.from(new Set(periods)).sort();
+    if (sortedPeriods.length === 0) {
+      throw ApiError.badRequest('At least one period is required');
+    }
+
+    const reports = await Promise.all(
+      sortedPeriods.map((p) => this.getSalaryReport(factoryId, p, { employeeId })),
+    );
+
+    const months = sortedPeriods.map((period, idx) => {
+      const empReport = reports[idx]?.employees.find((e) => e.employeeId === employeeId);
+      const netPayable = empReport?.salary.netPayable ?? 0;
+      const totalPaid = empReport?.salary.totalPaid ?? 0;
+      const remainingBalance =
+        empReport?.salary.remainingBalance ?? Math.max(0, Number((netPayable - totalPaid).toFixed(2)));
+      const paymentStatus =
+        empReport?.salary.paymentStatus ??
+        (totalPaid >= netPayable - 0.01 && netPayable > 0
+          ? 'PAID'
+          : totalPaid > 0
+            ? 'PARTIALLY PAID'
+            : 'UNPAID');
+
+      return {
+        period,
+        grossSalary: empReport?.salary.grossSalary ?? 0,
+        advanceDeduction: empReport?.salary.advanceDeduction ?? 0,
+        netPayable,
+        totalPaid,
+        remainingBalance,
+        paymentStatus,
+      };
+    });
+
+    const totalNetPayable = Number(months.reduce((s, m) => s + m.netPayable, 0).toFixed(2));
+    const totalPaid = Number(months.reduce((s, m) => s + m.totalPaid, 0).toFixed(2));
+    const totalRemainingBalance = Number(
+      months.reduce((s, m) => s + m.remainingBalance, 0).toFixed(2),
+    );
+
+    return {
+      employee: {
+        employeeId: emp.id,
+        name: emp.name,
+        employeeCode: emp.employeeId,
+        role: emp.role,
+      },
+      months,
+      totalNetPayable,
+      totalPaid,
+      totalRemainingBalance,
+    };
+  }
+
+  async recordCombinedSalaryPayment(
+    factoryId: string,
+    data: {
+      employeeId: string;
+      periods: string[];
+      paymentDate: string;
+      paymentMethod: SalaryPaymentMethod;
+      amount: number;
+      transactionReference?: string;
+      chequeNumber?: string;
+      notes?: string;
+    },
+    userId: string,
+  ) {
+    const sortedPeriods = Array.from(new Set(data.periods)).sort();
+    if (sortedPeriods.length < 2) {
+      throw ApiError.badRequest('Select at least 2 distinct months for combined salary payment');
+    }
+
+    if (data.amount <= 0) {
+      throw ApiError.badRequest('Payment amount must be greater than zero');
+    }
+
+    const summary = await this.getCombinedSalarySummary(factoryId, data.employeeId, sortedPeriods);
+
+    if (summary.totalRemainingBalance <= 0.01) {
+      throw ApiError.badRequest('No remaining balance due across the selected months');
+    }
+
+    if (data.amount > summary.totalRemainingBalance + 0.01) {
+      throw ApiError.badRequest(
+        `Payment amount (₹${data.amount.toFixed(2)}) exceeds combined remaining balance (₹${summary.totalRemainingBalance.toFixed(2)})`,
+      );
+    }
+
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
+    const combinedTag = `Combined (${sortedPeriods.join(' + ')})`;
+    const combinedNotes = data.notes?.trim()
+      ? `${data.notes.trim()} [${combinedTag}]`
+      : combinedTag;
+
+    let remainingToAllocate = Number(data.amount.toFixed(2));
+    const createdPayments: PrismaSalaryPayment[] = [];
+    const allocations: Array<{
+      period: string;
+      allocatedAmount: number;
+      remainingBalance: number;
+      paymentStatus: string;
+    }> = [];
+
+    await prisma.$transaction(async (tx) => {
+      for (const month of summary.months) {
+        if (remainingToAllocate <= 0.005 || month.remainingBalance <= 0.005) {
+          continue;
+        }
+
+        const alloc = Number(Math.min(month.remainingBalance, remainingToAllocate).toFixed(2));
+        if (alloc <= 0) continue;
+
+        const created = await tx.salaryPayment.create({
+          data: {
+            factoryId,
+            employeeId: data.employeeId,
+            period: month.period,
+            paymentDate: data.paymentDate,
+            paymentMethod: data.paymentMethod,
+            amount: alloc,
+            transactionReference: data.transactionReference?.trim() ?? null,
+            chequeNumber: data.chequeNumber?.trim() ?? null,
+            notes: combinedNotes,
+            recordedBy: userId,
+            recordedByName: user?.name || 'Authorized Supervisor',
+          },
+        });
+
+        createdPayments.push(created);
+        remainingToAllocate = Number((remainingToAllocate - alloc).toFixed(2));
+
+        const newRemaining = Math.max(0, Number((month.remainingBalance - alloc).toFixed(2)));
+        allocations.push({
+          period: month.period,
+          allocatedAmount: alloc,
+          remainingBalance: newRemaining,
+          paymentStatus: newRemaining <= 0.01 ? 'PAID' : 'PARTIALLY PAID',
+        });
+      }
+    });
+
+    return {
+      payments: createdPayments.map(toSalaryPaymentDTO),
+      allocations,
+      totalAllocated: Number(createdPayments.reduce((s, p) => s + toNum(p.amount), 0).toFixed(2)),
     };
   }
 

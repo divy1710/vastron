@@ -25,6 +25,7 @@ const DEFAULT_PRODUCTION_PREFERENCES: IProductionPreferences = {
   nightShiftStartTime: '19:00',
   defaultEfficiencyMode: 'AUTO',
   lowBeamMeterAlertThreshold: 200,
+  useBeamInDailyProduction: false,
 };
 
 export class SettingsService {
@@ -108,6 +109,7 @@ export class SettingsService {
       nightShiftStartTime: factory.productionPreferences.nightShiftStartTime ?? '19:00',
       defaultEfficiencyMode: factory.productionPreferences.defaultEfficiencyMode ?? 'AUTO',
       lowBeamMeterAlertThreshold: factory.productionPreferences.lowBeamMeterAlertThreshold ?? 200,
+      useBeamInDailyProduction: factory.productionPreferences.useBeamInDailyProduction ?? false,
     };
   }
 
@@ -121,6 +123,7 @@ export class SettingsService {
       nightShiftStartTime: input.nightShiftStartTime,
       defaultEfficiencyMode: input.defaultEfficiencyMode,
       lowBeamMeterAlertThreshold: input.lowBeamMeterAlertThreshold,
+      useBeamInDailyProduction: input.useBeamInDailyProduction ?? false,
     };
 
     await prisma.factory.update({

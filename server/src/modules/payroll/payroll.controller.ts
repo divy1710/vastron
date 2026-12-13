@@ -452,6 +452,62 @@ export class PayrollController {
     }
   };
 
+  getCombinedSalarySummary = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const factoryId = this.getFactoryId(req);
+      const employeeId = String(req.query['employeeId'] || '');
+      const periodsRaw = String(req.query['periods'] || '');
+      if (!employeeId || !periodsRaw) {
+        throw ApiError.badRequest('employeeId and periods query parameters are required');
+      }
+      const periods = periodsRaw
+        .split(',')
+        .map((p) => p.trim())
+        .filter((p) => /^\d{4}-(0[1-9]|1[0-2])$/.test(p));
+      if (periods.length === 0) {
+        throw ApiError.badRequest('At least one valid YYYY-MM period is required');
+      }
+      const summary = await payrollService.getCombinedSalarySummary(factoryId, employeeId, periods);
+      res.status(200).json({
+        success: true,
+        data: summary,
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  recordCombinedSalaryPayment = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const factoryId = this.getFactoryId(req);
+      const result = await payrollService.recordCombinedSalaryPayment(factoryId, req.body, req.user!._id);
+      res.status(201).json({
+        success: true,
+        data: result,
+        message: 'Combined salary payment recorded successfully',
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  updateEmployeeAttendanceOrder = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const factoryId = this.getFactoryId(req);
+      const result = await payrollService.updateEmployeeAttendanceOrder(
+        factoryId,
+        req.body.orderedEmployeeIds,
+      );
+      res.status(200).json({
+        success: true,
+        data: result,
+        message: 'Employee attendance order updated successfully',
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+
   getSalaryPayments = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const factoryId = this.getFactoryId(req);

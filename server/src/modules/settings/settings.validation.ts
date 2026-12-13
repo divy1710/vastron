@@ -57,6 +57,7 @@ export const updateProductionPreferencesSchema = z.object({
     .number()
     .min(0, 'Alert threshold must be non-negative')
     .max(10000, 'Alert threshold cannot exceed 10,000 meters'),
+  useBeamInDailyProduction: z.boolean().optional().default(false),
 }).refine(
   (data) => data.dayShiftDurationHours + data.nightShiftDurationHours <= 24,
   {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   FileText,
   Calendar,
@@ -37,6 +37,9 @@ export const IndividualAttendanceReportPage: React.FC = () => {
   const [startDate, setStartDate] = useState<string>(firstDay);
   const [endDate, setEndDate] = useState<string>(todayStr);
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [employeeFilter, setEmployeeFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE' | 'SALARY_DUE'>('ALL');
+  const [salaryDueMap, setSalaryDueMap] = useState<Record<string, number>>({});
+  const [loadingDueFilter, setLoadingDueFilter] = useState<boolean>(false);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('');
 
   const [report, setReport] = useState<IndividualAttendanceReport | null>(null);
@@ -84,6 +87,62 @@ export const IndividualAttendanceReportPage: React.FC = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (employeeFilter !== 'SALARY_DUE') return;
+    const period = (endDate || todayStr).slice(0, 7);
+    let cancelled = false;
+    const fetchDueMap = async () => {
+      try {
+        setLoadingDueFilter(true);
+        const res = await PayrollService.getSalaryReport({ period });
+        if (cancelled) return;
+        const map: Record<string, number> = {};
+        for (const emp of res.employees) {
+          const remaining =
+            emp.salary.remainingBalance !== undefined
+              ? emp.salary.remainingBalance
+              : Math.max(0, Number(((emp.salary.netPayable || 0) - (emp.salary.totalPaid || 0)).toFixed(2)));
+          if (remaining > 0.01) {
+            map[emp.employeeId] = remaining;
+          }
+        }
+        setSalaryDueMap(map);
+      } catch {
+        if (!cancelled) toast.error('Failed to load salary due list');
+      } finally {
+        if (!cancelled) setLoadingDueFilter(false);
+      }
+    };
+    void fetchDueMap();
+    return () => {
+      cancelled = true;
+    };
+  }, [employeeFilter, endDate, todayStr]);
+
+  const filteredEmployees = useMemo(() => {
+    switch (employeeFilter) {
+      case 'ACTIVE':
+        return employees.filter((e) => e.isActive);
+      case 'INACTIVE':
+        return employees.filter((e) => !e.isActive);
+      case 'SALARY_DUE':
+        return employees.filter((e) => (salaryDueMap[e._id] || 0) > 0.01);
+      default:
+        return employees;
+    }
+  }, [employees, employeeFilter, salaryDueMap]);
+
+  useEffect(() => {
+    if (filteredEmployees.length === 0) {
+      if (selectedEmployeeId) setSelectedEmployeeId('');
+      setReport(null);
+      return;
+    }
+    if (!filteredEmployees.some((e) => e._id === selectedEmployeeId)) {
+      setSelectedEmployeeId(filteredEmployees[0]!._id);
+    }
+  }, [filteredEmployees, selectedEmployeeId]);
 
   useEffect(() => {
     if (selectedEmployeeId) {
@@ -206,26 +265,55 @@ export const IndividualAttendanceReportPage: React.FC = () => {
       <div className={`border rounded-2xl p-4 shadow-sm flex flex-wrap items-center gap-3 ${
         isLight ? 'bg-white border-[#E6E0D8]' : 'bg-slate-900 border-slate-800'
       }`}>
-        {/* Employee Select */}
-        <div className="flex-1 min-w-[240px]">
+        {/* Employee Status / Due Filter */}
+        <div className="min-w-[160px]">
           <label className={`block text-[11px] font-semibold mb-1 ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>
-            Select Employee
+            Employee Filter
           </label>
           <select
-            value={selectedEmployeeId}
-            onChange={(e) => setSelectedEmployeeId(e.target.value)}
-            disabled={loadingEmployees}
+            value={employeeFilter}
+            onChange={(e) => setEmployeeFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE' | 'SALARY_DUE')}
             className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none cursor-pointer ${
               isLight
                 ? 'bg-[#FAF8F5] border-[#D8CEC3] text-[#30251F] font-medium focus:border-[#49372B]'
                 : 'bg-slate-950 border-slate-700/80 text-slate-200 focus:border-emerald-500'
             }`}
           >
-            {employees.map((emp) => (
-              <option key={emp._id} value={emp._id}>
-                {emp.employeeId} — {emp.name} ({ROLE_DISPLAY_NAMES[emp.role] || emp.role})
-              </option>
-            ))}
+            <option value="ALL">All Employees</option>
+            <option value="ACTIVE">Active Only</option>
+            <option value="INACTIVE">Inactive Only</option>
+            <option value="SALARY_DUE">Salary Due</option>
+          </select>
+        </div>
+
+        {/* Employee Select */}
+        <div className="flex-1 min-w-[240px]">
+          <label className={`block text-[11px] font-semibold mb-1 ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>
+            Select Employee {loadingDueFilter ? '(Loading due list...)' : `(${filteredEmployees.length})`}
+          </label>
+          <select
+            value={selectedEmployeeId}
+            onChange={(e) => setSelectedEmployeeId(e.target.value)}
+            disabled={loadingEmployees || loadingDueFilter || filteredEmployees.length === 0}
+            className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none cursor-pointer disabled:opacity-60 ${
+              isLight
+                ? 'bg-[#FAF8F5] border-[#D8CEC3] text-[#30251F] font-medium focus:border-[#49372B]'
+                : 'bg-slate-950 border-slate-700/80 text-slate-200 focus:border-emerald-500'
+            }`}
+          >
+            {filteredEmployees.length === 0 ? (
+              <option value="">No employees match filter</option>
+            ) : (
+              filteredEmployees.map((emp) => (
+                <option key={emp._id} value={emp._id}>
+                  {emp.employeeId} — {emp.name} ({ROLE_DISPLAY_NAMES[emp.role] || emp.role})
+                  {!emp.isActive ? ' [Inactive]' : ''}
+                  {employeeFilter === 'SALARY_DUE' && salaryDueMap[emp._id]
+                    ? ` — Due ₹${salaryDueMap[emp._id]!.toFixed(2)}`
+                    : ''}
+                </option>
+              ))
+            )}
           </select>
         </div>
 

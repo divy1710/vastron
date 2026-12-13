@@ -1032,6 +1032,7 @@ export const EmployeeListPage: React.FC = () => {
                         salaryConfig: {
                           ...formData.salaryConfig,
                           salaryType: isKarigar ? SalaryType.KARIGAR_MACHINE_BASED : SalaryType.DAILY_FIXED,
+                          ...(isKarigar ? { perMachineRate: 100 } : {}),
                         },
                       });
                     }}
@@ -1394,7 +1395,19 @@ export const EmployeeListPage: React.FC = () => {
                   <label className={`block text-xs font-medium mb-1 ${isLight ? 'text-[#30251F]' : 'text-slate-300'}`}>Role</label>
                   <select
                     value={formData.role}
-                    onChange={(e) => setFormData({ ...formData, role: e.target.value as EmployeeRole })}
+                    onChange={(e) => {
+                      const newRole = e.target.value as EmployeeRole;
+                      const isKarigar = newRole === EmployeeRole.KARIGAR;
+                      setFormData({
+                        ...formData,
+                        role: newRole,
+                        salaryConfig: {
+                          ...formData.salaryConfig,
+                          salaryType: isKarigar ? SalaryType.KARIGAR_MACHINE_BASED : SalaryType.DAILY_FIXED,
+                          ...(isKarigar ? { perMachineRate: 100 } : {}),
+                        },
+                      });
+                    }}
                     className={`w-full px-3.5 py-2.5 rounded-xl text-sm border focus:outline-none cursor-pointer ${
                       isLight
                         ? 'bg-white border-[#D8CEC3] text-[#30251F] focus:border-[#49372B]'

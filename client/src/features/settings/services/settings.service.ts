@@ -20,6 +20,7 @@ export interface ProductionPreferences {
   nightShiftStartTime: string;
   defaultEfficiencyMode: 'AUTO' | 'CUSTOM';
   lowBeamMeterAlertThreshold: number;
+  useBeamInDailyProduction?: boolean;
 }
 
 export interface SystemDiagnostics {

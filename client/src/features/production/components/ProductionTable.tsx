@@ -34,6 +34,9 @@ export interface EditableProductionRow {
   efficiencyPercent: number | null;
   notes?: string;
   hasFabric: boolean;
+  hasLoadedBeam?: boolean;
+  loadedBeamNumber?: string;
+  loadedBeamRemainingMeters?: number;
 }
 
 interface ProductionTableProps {
@@ -42,6 +45,7 @@ interface ProductionTableProps {
   isReadOnly: boolean;
   fabricOptions: Fabric[];
   viewMode?: ViewMode;
+  useBeamInDailyProduction?: boolean;
 }
 
 export const ProductionTable: React.FC<ProductionTableProps> = ({
@@ -50,6 +54,7 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
   isReadOnly,
   fabricOptions,
   viewMode = 'table',
+  useBeamInDailyProduction = false,
 }) => {
   const { actualTheme } = useTheme();
   const isLight = actualTheme === 'light';
@@ -342,15 +347,31 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
                     type="number"
                     min={0}
                     step="0.01"
-                    disabled={isReadOnly}
+                    disabled={isReadOnly || (useBeamInDailyProduction && !row.hasLoadedBeam)}
                     value={row.actualProductionMeters}
                     onChange={(e) => handleMetersChange(idx, e.target.value)}
-                    className={`w-full rounded-md border px-2.5 py-1.5 text-sm font-mono font-semibold ${
+                    title={
+                      useBeamInDailyProduction && !row.hasLoadedBeam
+                        ? 'Load a beam on this machine before entering production'
+                        : undefined
+                    }
+                    className={`w-full rounded-md border px-2.5 py-1.5 text-sm font-mono font-semibold disabled:opacity-50 ${
                       isLight
                         ? 'border-[#E6E0D8] bg-white text-[#30251F]'
                         : 'border-slate-700 bg-slate-950 text-emerald-300'
                     }`}
                   />
+                  {useBeamInDailyProduction && (
+                    <div className="mt-1 text-[10px] font-medium">
+                      {row.hasLoadedBeam ? (
+                        <span className={isLight ? 'text-[#92714F]' : 'text-emerald-400'}>
+                          Beam {row.loadedBeamNumber} • {Number(row.loadedBeamRemainingMeters ?? 0).toLocaleString('en-IN')}m left
+                        </span>
+                      ) : (
+                        <span className="text-rose-500 font-semibold">No Beam Loaded</span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -805,22 +826,40 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
 
                 {/* 8. Production Meters */}
                 <td className="py-3 px-4 text-right">
-                  <div className="flex items-center justify-end gap-1.5">
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.5"
-                      disabled={isReadOnly}
-                      value={row.actualProductionMeters === 0 ? '' : row.actualProductionMeters}
-                      onChange={(e) => handleMetersChange(index, e.target.value)}
-                      placeholder="0.0"
-                      className={`w-24 px-3 py-1.5 rounded-lg text-right font-mono text-sm font-bold transition-all disabled:opacity-60 focus:outline-none focus:ring-2 ${
-                        isLight
-                          ? 'bg-[#FAF8F5] border border-[#D8CEC3] hover:border-[#B08D62] focus:border-[#49372B] text-[#30251F] focus:ring-[#B08D62]/20'
-                          : 'bg-slate-900 border border-slate-700 hover:border-slate-600 focus:border-blue-500 text-slate-100 focus:ring-blue-500/20'
-                      }`}
-                    />
-                    <span className={`text-xs font-semibold ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>m</span>
+                  <div className="flex flex-col items-end">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.5"
+                        disabled={isReadOnly || (useBeamInDailyProduction && !row.hasLoadedBeam)}
+                        value={row.actualProductionMeters === 0 ? '' : row.actualProductionMeters}
+                        onChange={(e) => handleMetersChange(index, e.target.value)}
+                        placeholder="0.0"
+                        title={
+                          useBeamInDailyProduction && !row.hasLoadedBeam
+                            ? 'Load a beam on this machine before entering production'
+                            : undefined
+                        }
+                        className={`w-24 px-3 py-1.5 rounded-lg text-right font-mono text-sm font-bold transition-all disabled:opacity-50 focus:outline-none focus:ring-2 ${
+                          isLight
+                            ? 'bg-[#FAF8F5] border border-[#D8CEC3] hover:border-[#B08D62] focus:border-[#49372B] text-[#30251F] focus:ring-[#B08D62]/20'
+                            : 'bg-slate-900 border border-slate-700 hover:border-slate-600 focus:border-blue-500 text-slate-100 focus:ring-blue-500/20'
+                        }`}
+                      />
+                      <span className={`text-xs font-semibold ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>m</span>
+                    </div>
+                    {useBeamInDailyProduction && (
+                      <div className="mt-1 text-[10px] font-medium whitespace-nowrap">
+                        {row.hasLoadedBeam ? (
+                          <span className={isLight ? 'text-[#92714F]' : 'text-emerald-400'}>
+                            {row.loadedBeamNumber} ({Number(row.loadedBeamRemainingMeters ?? 0).toLocaleString('en-IN')}m)
+                          </span>
+                        ) : (
+                          <span className="text-rose-500 font-semibold">No Beam Loaded</span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </td>
 
