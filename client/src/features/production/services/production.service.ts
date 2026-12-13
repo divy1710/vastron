@@ -158,6 +158,6 @@ export class ProductionService {
   }
 
   static async deleteSheet(sheetId: string): Promise<void> {
-    await apiClient.delete(`/production/${sheetId}`);
+    await apiClient.delete(`/production-sheets/${sheetId}`);
   }
 }
