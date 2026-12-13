@@ -49,112 +49,138 @@ export function exportSingleDeliveryPDF(
       Math.max(0, totalWeightKg - allowableShortageKg - receivedWeightKg),
   );
 
-  // Header banner (slate-900)
-  doc.setFillColor(15, 23, 42);
-  doc.rect(0, 0, 210, 26, 'F');
+  const pageWidth = doc.internal.pageSize.getWidth(); // 210mm
+  const pageHeight = doc.internal.pageSize.getHeight(); // 297mm
+  const margin = 12;
+  const contentWidth = pageWidth - margin * 2; // 186mm
+
+  // ── 1. Espresso Brown Header Banner (#49372B) with Gold Pill ────────────────
+  doc.setFillColor(73, 55, 43); // #49372B
+  doc.rect(0, 0, pageWidth, 28, 'F');
+
+  // Subtle curved bronze/tan corner accent top-right
+  doc.setFillColor(146, 113, 79);
+  doc.ellipse(pageWidth - 4, -2, 24, 9, 'F');
+  doc.setFillColor(196, 157, 107);
+  doc.ellipse(pageWidth + 2, -4, 16, 7, 'F');
 
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(13);
+  doc.setFontSize(14.5);
   doc.setFont('helvetica', 'bold');
-  doc.text(`VASTRON — ${(factoryName || 'TEXTILE MANAGEMENT').toUpperCase()}`, 14, 10);
-
-  doc.setFontSize(7.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(48, 37, 31);
-  doc.text('Software by DevoTech Solutions', 14, 14.5);
+  doc.text(`VASTRON — ${(factoryName || 'TEXTILE MANAGEMENT').toUpperCase()}`, margin, 10, {
+    maxWidth: 118,
+  });
 
   doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(203, 213, 225);
-  doc.text('TFO JOB WORK — RAW YARN OUTWARD DELIVERY CHALLAN', 14, 20);
+  doc.setTextColor(245, 235, 225);
+  doc.text('Software by DevoTech Solutions', margin, 15);
 
-  // Status / Delivery Number Pill in Header (cyan-600)
-  doc.setFillColor(8, 145, 178); // cyan-600
-  doc.roundedRect(132, 6, 64, 14, 2, 2, 'F');
+  doc.setFontSize(9.5);
+  doc.setFont('helvetica', 'bold');
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(10);
+  doc.text('TFO JOB WORK — RAW YARN OUTWARD DELIVERY CHALLAN', margin, 22.5);
+
+  // Warm Gold Delivery Number Pill (#C49D6B)
+  const pillW = 62;
+  const pillH = 11.5;
+  const pillX = pageWidth - margin - pillW;
+  const pillY = 9;
+  doc.setFillColor(196, 157, 107);
+  doc.roundedRect(pillX, pillY, pillW, pillH, 2.5, 2.5, 'F');
+  doc.setTextColor(24, 20, 18);
+  doc.setFontSize(10.5);
   doc.setFont('helvetica', 'bold');
-  doc.text(deliveryNumber, 164, 15, { align: 'center' });
+  doc.text(deliveryNumber, pillX + pillW / 2, pillY + 7.4, { align: 'center' });
 
-  // Reset text color
-  doc.setTextColor(15, 23, 42);
+  // ── 2. Two-Column Info Cards with Espresso Brown Headers ────────────────────
+  const startY = 33;
+  const cardW = (contentWidth - 6) / 2; // 90mm each
+  const headerH = 8;
+  const boxH = 44;
 
-  // 2-Column Info Grid
-  const startY = 32;
+  // Left Card: CHALLAN & DISPATCH DETAILS
+  doc.setFillColor(255, 255, 255);
+  doc.setDrawColor(190, 180, 168);
+  doc.setLineWidth(0.35);
+  doc.roundedRect(margin, startY, cardW, boxH, 2, 2, 'FD');
 
-  // Left Box: Delivery & Dispatch Details
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(14, startY, 88, 42, 2, 2, 'FD');
+  doc.setFillColor(73, 55, 43);
+  doc.roundedRect(margin, startY, cardW, headerH, 2, 2, 'F');
+  doc.rect(margin, startY + headerH - 2, cardW, 2, 'F');
 
-  doc.setFontSize(9);
+  doc.setFontSize(9.5);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('CHALLAN & DISPATCH DETAILS', 18, startY + 6);
+  doc.setTextColor(255, 255, 255);
+  doc.text('CHALLAN & DISPATCH DETAILS', margin + 4, startY + 5.5);
 
+  const drawLeftRow = (label: string, value: string, yPos: number, boldVal = false) => {
+    doc.setFontSize(8.8);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(61, 49, 42);
+    doc.text(label, margin + 4, yPos);
+    doc.setFont('helvetica', boldVal ? 'bold' : 'normal');
+    doc.setTextColor(24, 20, 18);
+    doc.text(value, margin + 35, yPos, { maxWidth: cardW - 38 });
+  };
+
+  drawLeftRow('Delivery No:', deliveryNumber, startY + 14, true);
+  drawLeftRow('Delivery Date:', deliveryDate, startY + 20.5, true);
+  drawLeftRow('Challan / Ref No:', challanNumber, startY + 27);
+  drawLeftRow('Vehicle No:', vehicleNumber, startY + 33.5);
+
+  doc.setFontSize(8.8);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(61, 49, 42);
+  doc.text('Status:', margin + 4, startY + 40);
+
+  // Colored Status Pill Badge
+  const statusPillColor: [number, number, number] =
+    status === 'CLOSED'
+      ? [22, 128, 61]
+      : status === 'PARTIALLY_RECEIVED'
+      ? [8, 145, 178]
+      : [180, 83, 9];
   doc.setFontSize(8);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(51, 65, 85);
-
-  doc.text('Delivery No:', 18, startY + 13);
   doc.setFont('helvetica', 'bold');
-  doc.text(deliveryNumber, 48, startY + 13);
+  const statusW = Math.max(18, doc.getTextWidth(status) + 6);
+  doc.setFillColor(...statusPillColor);
+  doc.roundedRect(margin + 35, startY + 35.8, statusW, 5.5, 1.5, 1.5, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.text(status, margin + 35 + statusW / 2, startY + 39.8, { align: 'center' });
 
-  doc.setFont('helvetica', 'normal');
-  doc.text('Delivery Date:', 18, startY + 19);
+  // Right Card: TFO JOB WORKER / RECIPIENT
+  const rightX = margin + cardW + 6;
+  doc.setFillColor(255, 255, 255);
+  doc.setDrawColor(190, 180, 168);
+  doc.roundedRect(rightX, startY, cardW, boxH, 2, 2, 'FD');
+
+  doc.setFillColor(73, 55, 43);
+  doc.roundedRect(rightX, startY, cardW, headerH, 2, 2, 'F');
+  doc.rect(rightX, startY + headerH - 2, cardW, 2, 'F');
+
+  doc.setFontSize(9.5);
   doc.setFont('helvetica', 'bold');
-  doc.text(deliveryDate, 48, startY + 19);
+  doc.setTextColor(255, 255, 255);
+  doc.text('TFO JOB WORKER / RECIPIENT', rightX + 4, startY + 5.5);
 
-  doc.setFont('helvetica', 'normal');
-  doc.text('Challan / Ref No:', 18, startY + 25);
-  doc.text(challanNumber, 48, startY + 25);
+  const drawRightRow = (label: string, value: string, yPos: number, boldVal = false) => {
+    doc.setFontSize(8.8);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(61, 49, 42);
+    doc.text(label, rightX + 4, yPos);
+    doc.setFont('helvetica', boldVal ? 'bold' : 'normal');
+    doc.setTextColor(24, 20, 18);
+    doc.text(value, rightX + 32, yPos, { maxWidth: cardW - 35 });
+  };
 
-  doc.text('Vehicle No:', 18, startY + 31);
-  doc.text(vehicleNumber, 48, startY + 31);
+  drawRightRow('Party Name:', partyName.length > 26 ? `${partyName.substring(0, 26)}...` : partyName, startY + 14, true);
+  drawRightRow('Contact Person:', partyContact, startY + 20.5, true);
+  drawRightRow('Mobile No:', partyPhone, startY + 27);
+  drawRightRow('GSTIN:', partyGst, startY + 33.5);
+  drawRightRow('Address:', partyAddress.length > 28 ? `${partyAddress.substring(0, 28)}...` : partyAddress, startY + 40);
 
-  doc.text('Status:', 18, startY + 37);
-  doc.setFont('helvetica', 'bold');
-  if (status === 'CLOSED') {
-    doc.setTextColor(16, 185, 129); // emerald-600
-  } else if (status === 'PARTIALLY_RECEIVED') {
-    doc.setTextColor(8, 145, 178); // cyan-600
-  } else {
-    doc.setTextColor(217, 119, 6); // amber-600
-  }
-  doc.text(status, 48, startY + 37);
-
-  // Right Box: TFO Party Master Info
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(108, startY, 88, 42, 2, 2, 'FD');
-
-  doc.setFontSize(9);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('TFO JOB WORKER / RECIPIENT', 112, startY + 6);
-
-  doc.setFontSize(8);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(51, 65, 85);
-
-  doc.text('Party Name:', 112, startY + 13);
-  doc.setFont('helvetica', 'bold');
-  doc.text(partyName.length > 24 ? partyName.substring(0, 24) + '...' : partyName, 138, startY + 13);
-
-  doc.setFont('helvetica', 'normal');
-  doc.text('Contact Person:', 112, startY + 19);
-  doc.text(partyContact, 138, startY + 19);
-
-  doc.text('Mobile No:', 112, startY + 25);
-  doc.text(partyPhone, 138, startY + 25);
-
-  doc.text('GSTIN:', 112, startY + 31);
-  doc.text(partyGst, 138, startY + 31);
-
-  doc.text('Address:', 112, startY + 37);
-  doc.text(partyAddress.length > 26 ? partyAddress.substring(0, 26) + '...' : partyAddress, 138, startY + 37);
-
-  // Items Table
+  // ── 3. Items Table (Espresso Brown Header) ──────────────────────────────────
   const tableHead = [
     [
       'Sr',
@@ -174,7 +200,6 @@ export function exportSingleDeliveryPDF(
     Number(it.weightKg || 0).toFixed(3),
   ]);
 
-  // Total Row
   tableBody.push([
     '',
     'TOTAL RAW YARN DELIVERED',
@@ -186,167 +211,209 @@ export function exportSingleDeliveryPDF(
   autoTable(doc, {
     head: tableHead,
     body: tableBody,
-    startY: startY + 48,
+    startY: startY + boxH + 5,
+    margin: { left: margin, right: margin },
     theme: 'grid',
     headStyles: {
-      fillColor: [8, 145, 178], // cyan-600
+      fillColor: [73, 55, 43], // #49372B
       textColor: [255, 255, 255],
       fontStyle: 'bold',
       fontSize: 9.5,
+      halign: 'center',
+      cellPadding: 3,
     },
     columnStyles: {
-      0: { cellWidth: 12, halign: 'center' },
-      1: { cellWidth: 80 },
+      0: { cellWidth: 14, halign: 'center' },
+      1: { cellWidth: 74, halign: 'left' },
       2: { cellWidth: 26, halign: 'center' },
-      3: { cellWidth: 32, halign: 'center' },
-      4: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
+      3: { cellWidth: 34, halign: 'center' },
+      4: { cellWidth: 38, halign: 'right', fontStyle: 'bold' },
     },
     styles: {
       fontSize: 9.5,
       cellPadding: 3,
       textColor: [24, 20, 18],
+      lineColor: [208, 198, 186],
+      lineWidth: 0.25,
+      valign: 'middle',
     },
     didParseCell: (data) => {
-      // Highlight the total row
       if (data.row.index === tableBody.length - 1) {
         data.cell.styles.fontStyle = 'bold';
-        data.cell.styles.fillColor = [241, 245, 249];
-        data.cell.styles.textColor = [15, 23, 42];
+        data.cell.styles.fillColor = [247, 245, 240];
+        data.cell.styles.textColor = [24, 20, 18];
       }
     },
   });
 
-  let currentY = (doc as any).lastAutoTable?.finalY || 135;
+  let currentY = ((doc as any).lastAutoTable?.finalY || 135) + 5;
 
-  // Summary & Balance Status Box
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(14, currentY + 5, 182, 17, 2, 2, 'FD');
+  // ── 4. Two-Row Centered Summary Box ─────────────────────────────────────────
+  const sumH = 30;
+  doc.setFillColor(247, 245, 240); // #F7F5F0
+  doc.setDrawColor(200, 188, 176);
+  doc.setLineWidth(0.35);
+  doc.roundedRect(margin, currentY, contentWidth, sumH, 2, 2, 'FD');
 
-  doc.setFontSize(8);
+  // Horizontal divider
+  doc.line(margin + 4, currentY + 15, margin + contentWidth - 4, currentY + 15);
+  // Top row vertical dividers (3 cols)
+  const col3W = contentWidth / 3;
+  doc.line(margin + col3W, currentY + 2.5, margin + col3W, currentY + 13);
+  doc.line(margin + col3W * 2, currentY + 2.5, margin + col3W * 2, currentY + 13);
+  // Bottom row vertical divider (2 cols)
+  const col2W = contentWidth / 2;
+  doc.line(margin + col2W, currentY + 17, margin + col2W, currentY + sumH - 2.5);
+
+  const drawSumCell = (
+    cx: number,
+    yTop: number,
+    label: string,
+    val: string,
+    color: [number, number, number] = [24, 20, 18],
+  ) => {
+    doc.setFontSize(8.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(61, 49, 42);
+    doc.text(label, cx, yTop, { align: 'center' });
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...color);
+    doc.text(val, cx, yTop + 5.5, { align: 'center' });
+  };
+
+  drawSumCell(margin + col3W * 0.5, currentY + 5.5, 'Delivered', `${totalWeightKg.toFixed(2)} KG`);
+  drawSumCell(
+    margin + col3W * 1.5,
+    currentY + 5.5,
+    'Allowed Shortage',
+    `${shortagePercentage}% (${allowableShortageKg.toFixed(2)} KG)`,
+    [73, 55, 43],
+  );
+  drawSumCell(
+    margin + col3W * 2.5,
+    currentY + 5.5,
+    'Received So Far',
+    `${receivedWeightKg.toFixed(2)} KG`,
+    [22, 128, 61],
+  );
+
+  drawSumCell(
+    margin + col2W * 0.5,
+    currentY + 20.5,
+    'Pending (Without Shortage)',
+    `${pendingWithoutShortage.toFixed(2)} KG`,
+  );
+  drawSumCell(
+    margin + col2W * 1.5,
+    currentY + 20.5,
+    'Pending (With Shortage)',
+    `${pendingWithShortage.toFixed(2)} KG`,
+  );
+
+  currentY += sumH + 5;
+
+  // ── 5. Packaging & Remarks Box ──────────────────────────────────────────────
+  doc.setFillColor(250, 248, 245);
+  doc.setDrawColor(200, 188, 176);
+  doc.roundedRect(margin, currentY, contentWidth, 21, 2, 2, 'FD');
+
+  doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Delivered:', 18, currentY + 11);
+  doc.setTextColor(61, 49, 42);
+  doc.text('Empty Rolls Given / Supplied to TFO:', margin + 5, currentY + 7.5);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 23, 42);
-  doc.text(`${totalWeightKg.toFixed(2)} KG`, 35, currentY + 11);
+  doc.setTextColor(24, 20, 18);
+  doc.text(`${emptyRollsGiven.toLocaleString('en-IN')} Rolls`, margin + 74, currentY + 7.5);
 
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Allowed Shortage:', 65, currentY + 11);
+  doc.setTextColor(61, 49, 42);
+  doc.text('Processing Notes / Remarks:', margin + 5, currentY + 15);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(217, 119, 6); // amber-600
-  doc.text(`${shortagePercentage}% (${allowableShortageKg.toFixed(2)} KG)`, 93, currentY + 11);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Received So Far:', 140, currentY + 11);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(16, 185, 129); // emerald-600
-  doc.text(`${receivedWeightKg.toFixed(2)} KG`, 168, currentY + 11);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Pending (Without Shortage):', 18, currentY + 18);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(8, 145, 178); // cyan-600
-  doc.text(`${pendingWithoutShortage.toFixed(2)} KG`, 58, currentY + 18);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Pending (With Shortage):', 105, currentY + 18);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(16, 185, 129); // emerald-600
-  doc.text(`${pendingWithShortage.toFixed(2)} KG`, 142, currentY + 18);
+  doc.setTextColor(24, 20, 18);
+  doc.text(
+    delivery.remarks || 'Process raw yarn strictly as per specified TPM and return with challan.',
+    margin + 60,
+    currentY + 15,
+    { maxWidth: contentWidth - 65 },
+  );
 
   currentY += 26;
 
-  // Packaging & Remarks Box
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(14, currentY, 182, 24, 2, 2, 'FD');
+  // ── 6. JOB WORK TERMS & CONDITIONS (Espresso Brown Header Card) ─────────────
+  const termsH = 30;
+  doc.setFillColor(255, 255, 255);
+  doc.setDrawColor(190, 180, 168);
+  doc.roundedRect(margin, currentY, contentWidth, termsH, 2, 2, 'FD');
+
+  doc.setFillColor(73, 55, 43);
+  doc.roundedRect(margin, currentY, contentWidth, 8, 2, 2, 'F');
+  doc.rect(margin, currentY + 6, contentWidth, 2, 'F');
+
+  doc.setFontSize(9.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(255, 255, 255);
+  doc.text('JOB WORK TERMS & CONDITIONS', margin + 4, currentY + 5.5);
 
   doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(51, 65, 85);
+  doc.setTextColor(24, 20, 18);
+  doc.text(
+    '1.  Material dispatched strictly on job-work basis for TPM twisting. Ownership remains with the factory.',
+    margin + 4,
+    currentY + 14,
+  );
+  doc.text(
+    '2.  Twist per meter (TPM) must strictly match the specifications above. Deviation will be rejected.',
+    margin + 4,
+    currentY + 20,
+  );
+  doc.text(
+    '3.  Please inspect material weight upon receipt. Any discrepancy must be reported within 24 hours.',
+    margin + 4,
+    currentY + 26,
+  );
 
-  doc.text('Empty Rolls Given / Supplied to TFO:', 18, currentY + 8);
+  currentY += termsH + 18;
+
+  // ── 7. Signatures Section ───────────────────────────────────────────────────
+  const sigY = Math.min(currentY, 265);
+  doc.setDrawColor(150, 138, 126);
+  doc.setLineWidth(0.35);
+
+  const sigW = 52;
+  const sigGap = (contentWidth - sigW * 3) / 2;
+  const sig1X = margin;
+  const sig2X = margin + sigW + sigGap;
+  const sig3X = margin + (sigW + sigGap) * 2;
+
+  doc.line(sig1X, sigY, sig1X + sigW, sigY);
+  doc.line(sig2X, sigY, sig2X + sigW, sigY);
+  doc.line(sig3X, sigY, sig3X + sigW, sigY);
+
+  doc.setFontSize(8.5);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(217, 119, 6); // amber-600
-  doc.text(`${emptyRollsGiven.toLocaleString('en-IN')} Rolls`, 82, currentY + 8);
+  doc.setTextColor(48, 37, 31);
 
+  doc.text('Store Incharge / Despatched By', sig1X + sigW / 2, sigY + 5, { align: 'center' });
+  doc.text('Driver / Transport Incharge', sig2X + sigW / 2, sigY + 5, { align: 'center' });
+  doc.text('Received By (TFO Representative)', sig3X + sigW / 2, sigY + 5, { align: 'center' });
+
+  // ── 8. Centered Footer & Bottom Accent Bar ──────────────────────────────────
+  doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(51, 65, 85);
-  doc.text('Processing Notes / Remarks:', 18, currentY + 16);
-  doc.setFont('helvetica', 'italic');
-  doc.text(
-    delivery.remarks || 'Process raw yarn strictly as per specified TPM and return with challan.',
-    66,
-    currentY + 16,
-  );
-
-  currentY += 28;
-
-  // Job Work Terms & Conditions
-  doc.setFillColor(241, 245, 249);
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(14, currentY, 182, 26, 2, 2, 'FD');
-
-  doc.setFontSize(8);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('JOB WORK TERMS & CONDITIONS:', 18, currentY + 6);
-
-  doc.setFontSize(7.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
-  doc.text(
-    '1. Material dispatched strictly on job-work basis for TPM twisting. Ownership remains with the factory.',
-    18,
-    currentY + 11,
-  );
-  doc.text(
-    '2. Twist per meter (TPM) must strictly match the specifications above. Deviation will be rejected.',
-    18,
-    currentY + 16,
-  );
-  doc.text(
-    '3. Please inspect material weight upon receipt. Any discrepancy must be reported within 24 hours.',
-    18,
-    currentY + 21,
-  );
-
-  currentY += 32;
-
-  // Signatures Section
-  const sigY = currentY + 15;
-  doc.setDrawColor(203, 213, 225);
-  doc.setLineDashPattern([2, 2], 0);
-
-  // Line 1
-  doc.line(18, sigY, 68, sigY);
-  // Line 2
-  doc.line(80, sigY, 130, sigY);
-  // Line 3
-  doc.line(142, sigY, 192, sigY);
-
-  doc.setLineDashPattern([], 0);
-  doc.setFontSize(8);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
-
-  doc.text('Store Incharge / Despatched By', 18, sigY + 5);
-  doc.text('Driver / Transport Incharge', 80, sigY + 5);
-  doc.text('Received By (TFO Representative)', 142, sigY + 5);
-
-  // Bottom Footer
-  doc.setFontSize(7.5);
   doc.setTextColor(48, 37, 31);
   doc.text(
     `Printed on: ${new Date().toLocaleString()} | VASTRON | Software by DevoTech Solutions`,
-    14,
-    285,
+    pageWidth / 2,
+    pageHeight - 11,
+    { align: 'center' },
   );
+
+  doc.setFillColor(146, 113, 79);
+  doc.rect(0, pageHeight - 6, pageWidth, 2, 'F');
+  doc.setFillColor(73, 55, 43);
+  doc.rect(0, pageHeight - 4, pageWidth, 4, 'F');
 
   const cleanFileName = `TFO_Delivery_${delivery.deliveryNumber || 'Challan'}.pdf`;
   doc.save(cleanFileName);
@@ -359,12 +426,18 @@ export function exportSingleReceiptPDF(
   const doc = new jsPDF('portrait');
   applyWatermarkToPdf(doc);
 
+  const pageWidth = doc.internal.pageSize.getWidth(); // 210mm
+  const pageHeight = doc.internal.pageSize.getHeight(); // 297mm
+  const margin = 12;
+  const contentWidth = pageWidth - margin * 2; // 186mm
+
   const partyName =
     receipt.partyId?.name ||
     (typeof receipt.partyId === 'string' ? receipt.partyId : 'TFO Party');
   const partyPhone = receipt.partyId?.phone || '—';
   const partyContact = receipt.partyId?.contactPerson || '—';
   const partyGst = receipt.partyId?.gstNumber || '—';
+  const partyAddress = receipt.partyId?.address || '—';
 
   const deliveryNumber =
     receipt.deliveryId?.deliveryNumber ||
@@ -373,103 +446,129 @@ export function exportSingleReceiptPDF(
     ? formatDateDDMMYY(receipt.deliveryId.deliveryDate)
     : '—';
 
-  // Header banner
-  doc.setFillColor(15, 23, 42); // slate-900
-  doc.rect(0, 0, 210, 26, 'F');
+  // ── 1. Espresso Brown Header Banner (#49372B) with Gold Pill ────────────────
+  doc.setFillColor(73, 55, 43); // #49372B
+  doc.rect(0, 0, pageWidth, 28, 'F');
+
+  doc.setFillColor(146, 113, 79);
+  doc.ellipse(pageWidth - 4, -2, 24, 9, 'F');
+  doc.setFillColor(196, 157, 107);
+  doc.ellipse(pageWidth + 2, -4, 16, 7, 'F');
 
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(13);
+  doc.setFontSize(14.5);
   doc.setFont('helvetica', 'bold');
-  doc.text(`VASTRON — ${(factoryName || 'TEXTILE MANAGEMENT').toUpperCase()}`, 14, 10);
-
-  doc.setFontSize(7.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(48, 37, 31);
-  doc.text('Software by DevoTech Solutions', 14, 14.5);
+  doc.text(`VASTRON — ${(factoryName || 'TEXTILE MANAGEMENT').toUpperCase()}`, margin, 10, {
+    maxWidth: 118,
+  });
 
   doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(203, 213, 225);
-  doc.text('TFO JOB WORK — FINISHED MATERIAL INWARD RECEIPT', 14, 20);
+  doc.setTextColor(245, 235, 225);
+  doc.text('Software by DevoTech Solutions', margin, 15);
 
-  // Status / Doc Number Pill in Header
-  doc.setFillColor(16, 185, 129); // emerald-500
-  doc.roundedRect(138, 6, 58, 14, 2, 2, 'F');
+  doc.setFontSize(9.5);
+  doc.setFont('helvetica', 'bold');
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(10);
+  doc.text('TFO JOB WORK — FINISHED MATERIAL, INWARD RECEIPT', margin, 22.5);
+
+  // Warm Gold Receipt Number Pill (#C49D6B)
+  const pillW = 62;
+  const pillH = 11.5;
+  const pillX = pageWidth - margin - pillW;
+  const pillY = 9;
+  doc.setFillColor(196, 157, 107);
+  doc.roundedRect(pillX, pillY, pillW, pillH, 2.5, 2.5, 'F');
+  doc.setTextColor(24, 20, 18);
+  doc.setFontSize(10.5);
   doc.setFont('helvetica', 'bold');
-  doc.text(receipt.receiptNumber || 'RECEIPT', 167, 15, { align: 'center' });
+  doc.text(receipt.receiptNumber || 'RECEIPT', pillX + pillW / 2, pillY + 7.4, { align: 'center' });
 
-  // Reset text color
-  doc.setTextColor(15, 23, 42);
+  // ── 2. Two-Column Warm Ivory Info Cards ─────────────────────────────────────
+  const startY = 33;
+  const cardW = (contentWidth - 6) / 2; // 90mm each
+  const boxH = 44;
 
-  // 2-Column Info Grid
-  const startY = 32;
-  // Left Box: Inward & Delivery Reference
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(14, startY, 88, 38, 2, 2, 'FD');
+  // Left Card: RECEIPT & DELIVERY DETAILS
+  doc.setFillColor(250, 248, 245); // #FAF8F5
+  doc.setDrawColor(190, 180, 168);
+  doc.setLineWidth(0.35);
+  doc.roundedRect(margin, startY, cardW, boxH, 2.5, 2.5, 'FD');
 
-  doc.setFontSize(9);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('RECEIPT & DELIVERY DETAILS', 18, startY + 6);
-
+  doc.setFillColor(73, 55, 43);
+  doc.circle(margin + 7.5, startY + 6.8, 3.8, 'F');
+  doc.setTextColor(255, 255, 255);
   doc.setFontSize(8);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(51, 65, 85);
-
-  doc.text('Receipt No:', 18, startY + 13);
   doc.setFont('helvetica', 'bold');
-  doc.text(receipt.receiptNumber || '—', 48, startY + 13);
+  doc.text('R', margin + 7.5, startY + 7.8, { align: 'center' });
 
-  doc.setFont('helvetica', 'normal');
-  doc.text('Receipt Date:', 18, startY + 19);
-  doc.setFont('helvetica', 'bold');
-  doc.text(
+  doc.setFontSize(9.5);
+  doc.setTextColor(73, 55, 43);
+  doc.text('RECEIPT & DELIVERY DETAILS', margin + 13.5, startY + 8);
+
+  const drawLeftRow = (label: string, value: string, yPos: number) => {
+    doc.setFontSize(8.8);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(61, 49, 42);
+    doc.text(label, margin + 4, yPos);
+    doc.text(':', margin + 29, yPos);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(24, 20, 18);
+    doc.text(value, margin + 32, yPos, { maxWidth: cardW - 35 });
+  };
+
+  drawLeftRow('Receipt No.', receipt.receiptNumber || '—', startY + 16);
+  drawLeftRow(
+    'Receipt Date',
     receipt.receiptDate ? formatDateDDMMYY(receipt.receiptDate) : '—',
-    48,
-    startY + 19,
+    startY + 23,
+  );
+  drawLeftRow('Delivery No.', deliveryNumber, startY + 30);
+  drawLeftRow('Delivery Date', deliveryDate, startY + 37);
+
+  // Right Card: TFO JOB WORKER / PARTY
+  const rightX = margin + cardW + 6;
+  doc.setFillColor(250, 248, 245);
+  doc.setDrawColor(190, 180, 168);
+  doc.roundedRect(rightX, startY, cardW, boxH, 2.5, 2.5, 'FD');
+
+  doc.setFillColor(73, 55, 43);
+  doc.circle(rightX + 7.5, startY + 6.8, 3.8, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'bold');
+  doc.text('P', rightX + 7.5, startY + 7.8, { align: 'center' });
+
+  doc.setFontSize(9.5);
+  doc.setTextColor(73, 55, 43);
+  doc.text('TFO JOB WORKER / PARTY', rightX + 13.5, startY + 8);
+
+  const drawRightRow = (label: string, value: string, yPos: number, boldVal = false) => {
+    doc.setFontSize(8.8);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(61, 49, 42);
+    doc.text(label, rightX + 4, yPos);
+    doc.setFont('helvetica', boldVal ? 'bold' : 'normal');
+    doc.setTextColor(24, 20, 18);
+    doc.text(value, rightX + 31, yPos, { maxWidth: cardW - 34 });
+  };
+
+  drawRightRow(
+    'Party Name',
+    partyName.length > 28 ? `${partyName.substring(0, 28)}...` : partyName,
+    startY + 15.5,
+    true,
+  );
+  drawRightRow('Contact Person', partyContact, startY + 21.8, true);
+  drawRightRow('Mobile No.', partyPhone, startY + 28.1);
+  drawRightRow('GSTIN', partyGst, startY + 34.4);
+  drawRightRow(
+    'Address',
+    partyAddress.length > 30 ? `${partyAddress.substring(0, 30)}...` : partyAddress,
+    startY + 40.7,
   );
 
-  doc.setFont('helvetica', 'normal');
-  doc.text('Delivery Ref:', 18, startY + 25);
-  doc.setFont('helvetica', 'bold');
-  doc.text(deliveryNumber, 48, startY + 25);
-
-  doc.setFont('helvetica', 'normal');
-  doc.text('Delivery Date:', 18, startY + 31);
-  doc.text(deliveryDate, 48, startY + 31);
-
-  // Right Box: TFO Party Master Info
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(108, startY, 88, 38, 2, 2, 'FD');
-
-  doc.setFontSize(9);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('TFO JOB WORKER / PARTY', 112, startY + 6);
-
-  doc.setFontSize(8);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(51, 65, 85);
-
-  doc.text('Party Name:', 112, startY + 13);
-  doc.setFont('helvetica', 'bold');
-  doc.text(partyName, 138, startY + 13);
-
-  doc.setFont('helvetica', 'normal');
-  doc.text('Contact Person:', 112, startY + 19);
-  doc.text(partyContact, 138, startY + 19);
-
-  doc.text('Mobile No:', 112, startY + 25);
-  doc.text(partyPhone, 138, startY + 25);
-
-  doc.text('GSTIN:', 112, startY + 31);
-  doc.text(partyGst, 138, startY + 31);
-
-  // Items Table
+  // ── 3. Items Table (Espresso Brown Header, exact 186mm) ─────────────────────
   const tableHead = [
     [
       'Sr',
@@ -493,7 +592,6 @@ export function exportSingleReceiptPDF(
     Number(it.weightKg || 0).toFixed(3),
   ]);
 
-  // Total Row
   tableBody.push([
     '',
     'TOTAL INWARD MATERIAL',
@@ -507,95 +605,133 @@ export function exportSingleReceiptPDF(
   autoTable(doc, {
     head: tableHead,
     body: tableBody,
-    startY: startY + 44,
+    startY: startY + boxH + 5,
+    margin: { left: margin, right: margin },
     theme: 'grid',
     headStyles: {
-      fillColor: [16, 185, 129], // emerald-500
+      fillColor: [73, 55, 43], // #49372B
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 9.5,
+      fontSize: 9.2,
+      halign: 'center',
+      cellPadding: 3,
     },
     columnStyles: {
-      0: { cellWidth: 10, halign: 'center' },
-      1: { cellWidth: 55 },
+      0: { cellWidth: 11, halign: 'center' },
+      1: { cellWidth: 55, halign: 'left' },
       2: { cellWidth: 20, halign: 'center' },
-      3: { cellWidth: 22, halign: 'center' },
-      4: { cellWidth: 22, halign: 'center' },
-      5: { cellWidth: 25, halign: 'right' },
-      6: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
+      3: { cellWidth: 21, halign: 'center' },
+      4: { cellWidth: 21, halign: 'center' },
+      5: { cellWidth: 24, halign: 'center', fontStyle: 'bold' },
+      6: { cellWidth: 34, halign: 'center', fontStyle: 'bold' },
     },
     styles: {
       fontSize: 9.2,
-      cellPadding: 2.8,
+      cellPadding: 3,
       textColor: [24, 20, 18],
+      lineColor: [208, 198, 186],
+      lineWidth: 0.25,
+      valign: 'middle',
     },
     didParseCell: (data) => {
-      // Highlight the total row
       if (data.row.index === tableBody.length - 1) {
         data.cell.styles.fontStyle = 'bold';
-        data.cell.styles.fillColor = [241, 245, 249];
-        data.cell.styles.textColor = [15, 23, 42];
+        data.cell.styles.fillColor = [247, 245, 240];
+        data.cell.styles.textColor = [24, 20, 18];
       }
     },
   });
 
-  const finalY = (doc as any).lastAutoTable?.finalY || 130;
+  const finalY = ((doc as any).lastAutoTable?.finalY || 130) + 6;
 
-  // Empty Rolls Returned & Remarks Box
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(14, finalY + 6, 182, 26, 2, 2, 'FD');
+  // ── 4. Empty Rolls Returned & Remarks Card ──────────────────────────────────
+  const remarksText = receipt.remarks || 'No remarks recorded';
+  const wrappedRemarks = doc.splitTextToSize(remarksText, contentWidth - 10) as string[];
+  const boxRemarksH = Math.max(28, 22 + wrappedRemarks.length * 4.5 + (receipt.overrideOverDelivery ? 6 : 0));
 
-  doc.setFontSize(8.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(51, 65, 85);
+  doc.setFillColor(250, 248, 245);
+  doc.setDrawColor(190, 180, 168);
+  doc.roundedRect(margin, finalY, contentWidth, boxRemarksH, 2.5, 2.5, 'FD');
 
-  doc.text('Empty Rolls Returned to TFO on this Receipt:', 18, finalY + 14);
+  doc.setFillColor(73, 55, 43);
+  doc.circle(margin + 7.5, finalY + 6.8, 3.2, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(7.5);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(217, 119, 6); // amber-600
-  doc.text(`${(receipt.emptyRollsReturned || 0).toLocaleString('en-IN')} Rolls`, 95, finalY + 14);
+  doc.text('E', margin + 7.5, finalY + 7.7, { align: 'center' });
 
+  doc.setFontSize(9.2);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(51, 65, 85);
-  doc.text('Remarks / Challan Notes:', 18, finalY + 22);
+  doc.setTextColor(48, 37, 31);
+  doc.text('Empty Rolls Returned to TFO on this Receipt:', margin + 13.5, finalY + 8);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(146, 113, 79);
+  doc.text(
+    `${(receipt.emptyRollsReturned || 0).toLocaleString('en-IN')} Rolls`,
+    margin + 90,
+    finalY + 8,
+  );
+
+  doc.setDrawColor(216, 206, 195);
+  doc.line(margin + 4, finalY + 12.5, margin + contentWidth - 4, finalY + 12.5);
+
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(24, 20, 18);
+  doc.text('Remarks / Challan Notes:', margin + 5, finalY + 18);
   doc.setFont('helvetica', 'italic');
-  doc.text(receipt.remarks || 'No remarks recorded', 62, finalY + 22);
+  doc.setTextColor(48, 37, 31);
+  doc.text(wrappedRemarks, margin + 5, finalY + 23.5);
 
   if (receipt.overrideOverDelivery) {
-    doc.setTextColor(185, 28, 28); // rose-700
+    doc.setTextColor(185, 28, 28);
     doc.setFont('helvetica', 'bold');
-    doc.text('* NOTE: Authorized Over-Delivery Inward Override Approved', 18, finalY + 28);
+    doc.text(
+      '* NOTE: Authorized Over-Delivery Inward Override Approved',
+      margin + 5,
+      finalY + boxRemarksH - 3.5,
+    );
   }
 
-  // Signatures Section
-  const sigY = finalY + 45;
-  doc.setDrawColor(203, 213, 225);
-  doc.setLineDashPattern([2, 2], 0);
+  // ── 5. 3-Column Signature Card ──────────────────────────────────────────────
+  const sigBoxY = finalY + boxRemarksH + 6;
+  const sigBoxH = 22;
+  doc.setFillColor(250, 248, 245);
+  doc.setDrawColor(190, 180, 168);
+  doc.roundedRect(margin, sigBoxY, contentWidth, sigBoxH, 2.5, 2.5, 'FD');
 
-  // Line 1
-  doc.line(18, sigY, 65, sigY);
-  // Line 2
-  doc.line(80, sigY, 130, sigY);
-  // Line 3
-  doc.line(145, sigY, 192, sigY);
+  const sigColW = contentWidth / 3;
+  doc.line(margin + sigColW, sigBoxY + 3, margin + sigColW, sigBoxY + sigBoxH - 3);
+  doc.line(margin + sigColW * 2, sigBoxY + 3, margin + sigColW * 2, sigBoxY + sigBoxH - 3);
 
-  doc.setLineDashPattern([], 0);
-  doc.setFontSize(8);
+  const drawSigCol = (cx: number, label: string) => {
+    doc.setFontSize(8.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(48, 37, 31);
+    doc.text(label, cx, sigBoxY + 8, { align: 'center' });
+    doc.setDrawColor(150, 138, 126);
+    doc.line(cx - 18, sigBoxY + 17, cx + 18, sigBoxY + 17);
+  };
+
+  drawSigCol(margin + sigColW * 0.5, 'Store Incharge / Receiver');
+  drawSigCol(margin + sigColW * 1.5, 'Quality Checked By');
+  drawSigCol(margin + sigColW * 2.5, 'Delivered By / TFO Driver');
+
+  // ── 6. Footer & Bottom Accent Bar ───────────────────────────────────────────
+  doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
-
-  doc.text('Store Incharge / Receiver', 18, sigY + 5);
-  doc.text('Quality Checked By', 85, sigY + 5);
-  doc.text('Delivered By / TFO Driver', 147, sigY + 5);
-
-  // Bottom Footer
-  doc.setFontSize(7.5);
   doc.setTextColor(48, 37, 31);
   doc.text(
     `Printed on: ${new Date().toLocaleString()} | VASTRON | Software by DevoTech Solutions`,
-    14,
-    285,
+    pageWidth / 2,
+    pageHeight - 11,
+    { align: 'center' },
   );
+
+  doc.setFillColor(146, 113, 79);
+  doc.rect(0, pageHeight - 6, pageWidth, 2, 'F');
+  doc.setFillColor(73, 55, 43);
+  doc.rect(0, pageHeight - 4, pageWidth, 4, 'F');
 
   const cleanFileName = `TFO_Receipt_${receipt.receiptNumber || 'Slip'}.pdf`;
   doc.save(cleanFileName);
@@ -630,6 +766,73 @@ export function exportTfoReceiptsExcel(
   XLSX.writeFile(workbook, fileName);
 }
 
+function drawTfoLandscapeHeader(
+  doc: jsPDF,
+  factoryName: string,
+  subtitle: string,
+  pillText: string,
+) {
+  const pageWidth = doc.internal.pageSize.getWidth(); // 297mm
+  const margin = 14;
+
+  doc.setFillColor(73, 55, 43); // #49372B
+  doc.rect(0, 0, pageWidth, 26, 'F');
+
+  doc.setFillColor(146, 113, 79);
+  doc.ellipse(pageWidth - 4, -2, 26, 9, 'F');
+  doc.setFillColor(196, 157, 107);
+  doc.ellipse(pageWidth + 2, -4, 18, 7, 'F');
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(14.5);
+  doc.setFont('helvetica', 'bold');
+  doc.text(`VASTRON — ${(factoryName || 'TEXTILE MANAGEMENT').toUpperCase()}`, margin, 9.5, {
+    maxWidth: 195,
+  });
+
+  doc.setFontSize(8.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(245, 235, 225);
+  doc.text('Software by DevoTech Solutions', margin, 14.5);
+
+  doc.setFontSize(9.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(255, 255, 255);
+  doc.text(subtitle.toUpperCase(), margin, 21.5);
+
+  const pillW = Math.max(58, doc.getTextWidth(pillText) + 12);
+  const pillX = pageWidth - margin - pillW;
+  doc.setFillColor(196, 157, 107);
+  doc.roundedRect(pillX, 7.5, pillW, 11, 2.5, 2.5, 'F');
+  doc.setTextColor(24, 20, 18);
+  doc.setFontSize(9.5);
+  doc.setFont('helvetica', 'bold');
+  doc.text(pillText, pillX + pillW / 2, 14.5, { align: 'center' });
+}
+
+function applyTfoLandscapeFooters(doc: jsPDF) {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const totalPages = (doc as any).internal.getNumberOfPages();
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(48, 37, 31);
+    doc.text(
+      `Printed on: ${new Date().toLocaleString()} | VASTRON | Software by DevoTech Solutions`,
+      14,
+      pageHeight - 9,
+    );
+    doc.text(`Page ${i} of ${totalPages}`, pageWidth - 14, pageHeight - 9, { align: 'right' });
+
+    doc.setFillColor(146, 113, 79);
+    doc.rect(0, pageHeight - 5, pageWidth, 1.5, 'F');
+    doc.setFillColor(73, 55, 43);
+    doc.rect(0, pageHeight - 3.5, pageWidth, 3.5, 'F');
+  }
+}
+
 export function exportTfoReceiptsPDF(
   receipts: TFOReceipt[],
   factoryName: string,
@@ -637,14 +840,12 @@ export function exportTfoReceiptsPDF(
 ) {
   const doc = new jsPDF('landscape');
   applyWatermarkToPdf(doc);
-  doc.setFontSize(15);
-  doc.text(`VASTRON — ${factoryName || 'Textile Management'}`, 14, 13);
-  doc.setFontSize(8);
-  doc.text('Software by DevoTech Solutions', 14, 18);
-  doc.setFontSize(10.5);
-  doc.text('TFO Job Work — Finished Material Receipts Register', 14, 25);
-  doc.setFontSize(8.5);
-  doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 31);
+  drawTfoLandscapeHeader(
+    doc,
+    factoryName,
+    'TFO JOB WORK — FINISHED MATERIAL RECEIPTS REGISTER',
+    `${receipts.length} RECEIPTS`,
+  );
 
   const head = [
     [
@@ -675,12 +876,30 @@ export function exportTfoReceiptsPDF(
   autoTable(doc, {
     head,
     body,
-    startY: 32,
+    startY: 31,
+    margin: { left: 14, right: 14, bottom: 18 },
     theme: 'grid',
-    headStyles: { fillColor: [16, 185, 129] },
-    styles: { fontSize: 9.2, cellPadding: 2.8, textColor: [24, 20, 18] },
+    headStyles: {
+      fillColor: [73, 55, 43],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 9.2,
+      halign: 'center',
+      cellPadding: 3,
+    },
+    styles: {
+      fontSize: 9.2,
+      cellPadding: 2.8,
+      textColor: [24, 20, 18],
+      lineColor: [208, 198, 186],
+      lineWidth: 0.25,
+      halign: 'center',
+      valign: 'middle',
+    },
+    alternateRowStyles: { fillColor: [250, 248, 245] },
   });
 
+  applyTfoLandscapeFooters(doc);
   doc.save(fileName);
 }
 
@@ -718,14 +937,12 @@ export function exportTfoPartySummaryPDF(
 ) {
   const doc = new jsPDF('landscape');
   applyWatermarkToPdf(doc);
-  doc.setFontSize(15);
-  doc.text(`VASTRON — ${factoryName || 'Textile Management'}`, 14, 13);
-  doc.setFontSize(8);
-  doc.text('Software by DevoTech Solutions', 14, 18);
-  doc.setFontSize(10.5);
-  doc.text('TFO Job Work — Party Outstanding Balances Summary', 14, 25);
-  doc.setFontSize(8.5);
-  doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 31);
+  drawTfoLandscapeHeader(
+    doc,
+    factoryName,
+    'TFO JOB WORK — PARTY OUTSTANDING BALANCES SUMMARY',
+    `${balances.length} PARTIES`,
+  );
 
   const head = [
     [
@@ -762,12 +979,30 @@ export function exportTfoPartySummaryPDF(
   autoTable(doc, {
     head,
     body,
-    startY: 32,
+    startY: 31,
+    margin: { left: 14, right: 14, bottom: 18 },
     theme: 'grid',
-    headStyles: { fillColor: [14, 116, 144] },
-    styles: { fontSize: 9.2, cellPadding: 2.8, textColor: [24, 20, 18] },
+    headStyles: {
+      fillColor: [73, 55, 43],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 8.8,
+      halign: 'center',
+      cellPadding: 2.8,
+    },
+    styles: {
+      fontSize: 9,
+      cellPadding: 2.6,
+      textColor: [24, 20, 18],
+      lineColor: [208, 198, 186],
+      lineWidth: 0.25,
+      halign: 'center',
+      valign: 'middle',
+    },
+    alternateRowStyles: { fillColor: [250, 248, 245] },
   });
 
+  applyTfoLandscapeFooters(doc);
   doc.save(fileName);
 }
 
@@ -810,14 +1045,12 @@ export function exportTfoDeliveriesPDF(
 ) {
   const doc = new jsPDF('landscape');
   applyWatermarkToPdf(doc);
-  doc.setFontSize(15);
-  doc.text(`VASTRON — ${factoryName || 'Textile Management'}`, 14, 13);
-  doc.setFontSize(8);
-  doc.text('Software by DevoTech Solutions', 14, 18);
-  doc.setFontSize(10.5);
-  doc.text('TFO Job Work — Delivery Register', 14, 25);
-  doc.setFontSize(8.5);
-  doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 31);
+  drawTfoLandscapeHeader(
+    doc,
+    factoryName,
+    'TFO JOB WORK — DELIVERY REGISTER',
+    `${deliveries.length} DELIVERIES`,
+  );
 
   const head = [
     [
@@ -858,12 +1091,30 @@ export function exportTfoDeliveriesPDF(
   autoTable(doc, {
     head,
     body,
-    startY: 32,
+    startY: 31,
+    margin: { left: 14, right: 14, bottom: 18 },
     theme: 'grid',
-    headStyles: { fillColor: [15, 118, 110] },
-    styles: { fontSize: 9.2, cellPadding: 2.8, textColor: [24, 20, 18] },
+    headStyles: {
+      fillColor: [73, 55, 43],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 8.8,
+      halign: 'center',
+      cellPadding: 2.8,
+    },
+    styles: {
+      fontSize: 9,
+      cellPadding: 2.6,
+      textColor: [24, 20, 18],
+      lineColor: [208, 198, 186],
+      lineWidth: 0.25,
+      halign: 'center',
+      valign: 'middle',
+    },
+    alternateRowStyles: { fillColor: [250, 248, 245] },
   });
 
+  applyTfoLandscapeFooters(doc);
   doc.save(fileName);
 }
 
@@ -989,32 +1240,13 @@ export function exportTfoStockBalancesPDF(
     0,
   );
 
-  // Top header banner (slate-900)
-  doc.setFillColor(15, 23, 42);
-  doc.rect(0, 0, 297, 24, 'F');
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(13);
-  doc.setFont('helvetica', 'bold');
-  doc.text(`VASTRON — ${(factoryName || 'TEXTILE MANAGEMENT').toUpperCase()}`, 14, 9);
-
-  doc.setFontSize(7);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(48, 37, 31);
-  doc.text('Software by DevoTech Solutions', 14, 13);
-
-  doc.setFontSize(8);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(203, 213, 225);
-  doc.text('TFO JOB WORK — OUTSTANDING YARN STOCK BALANCE STATEMENT', 14, 18);
-
-  // Right Pill / Date badge
-  doc.setFillColor(8, 145, 178); // cyan-600
-  doc.roundedRect(215, 5, 68, 14, 2, 2, 'F');
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(8.5);
-  doc.setFont('helvetica', 'bold');
-  doc.text(`DATE: ${formatDateDDMMYY(new Date())}`, 249, 14, { align: 'center' });
+  // Top header banner (Espresso Brown #49372B)
+  drawTfoLandscapeHeader(
+    doc,
+    factoryName,
+    'TFO JOB WORK — OUTSTANDING YARN STOCK BALANCE STATEMENT',
+    `DATE: ${formatDateDDMMYY(new Date())}`,
+  );
 
   // Filter & Meta info strip
   const startY = 28;
@@ -1228,7 +1460,7 @@ export function exportTfoStockBalancesPDF(
     startY: tableY,
     theme: 'grid',
     headStyles: {
-      fillColor: [8, 145, 178], // cyan-600
+      fillColor: [73, 55, 43], // #49372B Espresso Brown
       textColor: [255, 255, 255],
       fontStyle: 'bold',
       fontSize: 9.2,
@@ -1352,7 +1584,7 @@ export function exportTfoStockBalancesPDF(
       startY: finalY + 3,
       theme: 'grid',
       headStyles: {
-        fillColor: [15, 118, 110], // teal-700
+        fillColor: [146, 113, 79], // #92714F Muted Bronze
         textColor: [255, 255, 255],
         fontStyle: 'bold',
         fontSize: 9.2,
@@ -1434,7 +1666,7 @@ export function exportTfoStockBalancesPDF(
       startY: tpmY + 3,
       theme: 'grid',
       headStyles: {
-        fillColor: [22, 101, 52], // emerald-800
+        fillColor: [73, 55, 43], // #49372B Espresso Brown
         textColor: [255, 255, 255],
         fontStyle: 'bold',
         fontSize: 9.2,
@@ -1464,18 +1696,7 @@ export function exportTfoStockBalancesPDF(
   }
 
   // Footer on all pages
-  const totalPages = (doc as any).internal.getNumberOfPages();
-  for (let i = 1; i <= totalPages; i++) {
-    doc.setPage(i);
-    doc.setFontSize(7.5);
-    doc.setTextColor(48, 37, 31);
-    doc.text(
-      `Printed on: ${new Date().toLocaleString()} | VASTRON | Software by DevoTech Solutions`,
-      14,
-      204,
-    );
-    doc.text(`Page ${i} of ${totalPages}`, 283, 204, { align: 'right' });
-  }
+  applyTfoLandscapeFooters(doc);
 
   doc.save(fileName);
 }

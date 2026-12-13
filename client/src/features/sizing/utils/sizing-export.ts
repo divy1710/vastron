@@ -1,5 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import html2canvas from 'html2canvas';
 import * as XLSX from 'xlsx';
 import { applyWatermarkToPdf } from '@/utils/pdfWatermark';
 import type {
@@ -10,7 +11,74 @@ import type {
 } from '../types/sizing.types';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
 
-export function exportSingleOrderPDF(
+function drawSizingHeader(
+  doc: jsPDF,
+  factoryName: string,
+  subtitle: string,
+  pillText: string,
+) {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const margin = 12;
+
+  doc.setFillColor(73, 55, 43); // #49372B
+  doc.rect(0, 0, pageWidth, 27, 'F');
+
+  doc.setFillColor(146, 113, 79);
+  doc.ellipse(pageWidth - 4, -2, 24, 9, 'F');
+  doc.setFillColor(196, 157, 107);
+  doc.ellipse(pageWidth + 2, -4, 16, 7, 'F');
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(14.5);
+  doc.setFont('helvetica', 'bold');
+  doc.text(`VASTRON — ${(factoryName || 'TEXTILE MANAGEMENT').toUpperCase()}`, margin, 10, {
+    maxWidth: pageWidth - 90,
+  });
+
+  doc.setFontSize(8.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(245, 235, 225);
+  doc.text('Software by DevoTech Solutions', margin, 15);
+
+  doc.setFontSize(9.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(255, 255, 255);
+  doc.text(subtitle.toUpperCase(), margin, 22);
+
+  const pillW = Math.max(54, doc.getTextWidth(pillText) + 12);
+  const pillX = pageWidth - margin - pillW;
+  doc.setFillColor(196, 157, 107);
+  doc.roundedRect(pillX, 8, pillW, 11, 2.5, 2.5, 'F');
+  doc.setTextColor(24, 20, 18);
+  doc.setFontSize(9.5);
+  doc.setFont('helvetica', 'bold');
+  doc.text(pillText, pillX + pillW / 2, 15, { align: 'center' });
+}
+
+function applySizingFooters(doc: jsPDF) {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const totalPages = (doc as any).internal.getNumberOfPages();
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(48, 37, 31);
+    doc.text(
+      `Printed on: ${new Date().toLocaleString()} | VASTRON | Software by DevoTech Solutions`,
+      12,
+      pageHeight - 9,
+    );
+    doc.text(`Page ${i} of ${totalPages}`, pageWidth - 12, pageHeight - 9, { align: 'right' });
+
+    doc.setFillColor(146, 113, 79);
+    doc.rect(0, pageHeight - 5, pageWidth, 1.5, 'F');
+    doc.setFillColor(73, 55, 43);
+    doc.rect(0, pageHeight - 3.5, pageWidth, 3.5, 'F');
+  }
+}
+
+export async function exportSingleOrderPDF(
   order: SizingOrder & any,
   pickups: SizingPipePickup[] = [],
   deliveries: SizingDelivery[] = [],
@@ -19,18 +87,21 @@ export function exportSingleOrderPDF(
   const doc = new jsPDF('portrait');
   applyWatermarkToPdf(doc);
 
+  const margin = 12;
+  const contentWidth = doc.internal.pageSize.getWidth() - margin * 2; // 186mm
+
   const partyName =
     order.partyId?.name ||
-    (typeof order.partyId === 'string' ? order.partyId : 'Sizing Party');
+    order.partyName ||
+    order.partyNameSnapshot ||
+    'Sizing Party';
   const partyPhone = order.partyId?.mobileNumber || '—';
   const partyContact = order.partyId?.contactPerson || '—';
   const partyGst = order.gstNumber || order.partyId?.gstNumber || '—';
   const partyAddress = order.partyId?.address || '—';
 
   const orderNumber = order.orderNumber || 'SIZING ORDER';
-  const orderDate = order.orderDate
-    ? formatDateDDMMYY(order.orderDate)
-    : '—';
+  const orderDate = order.orderDate ? formatDateDDMMYY(order.orderDate) : '—';
   const status = order.status || 'PENDING_PICKUP';
 
   const numberOfBeams = Number(order.numberOfBeams || 0);
@@ -41,66 +112,81 @@ export function exportSingleOrderPDF(
   const totalPipesReturned = Number(order.totalPipesReturned || 0);
   const pipesWithParty = Math.max(0, totalPipesIssued - totalPipesReturned);
 
-  // Header
-  doc.setFontSize(16);
-  doc.setTextColor(15, 23, 42); // slate-900
-  doc.text(factoryName.toUpperCase(), 14, 20);
+  drawSizingHeader(
+    doc,
+    factoryName,
+    'SIZING ORDER (SODA) & PIPE TRACKING CHALLAN',
+    orderNumber,
+  );
 
-  doc.setFontSize(11);
-  doc.setTextColor(71, 85, 105); // slate-600
-  doc.text('SIZING ORDER (SODA) & PIPE TRACKING CHALLAN', 14, 27);
+  // Order & Date/Status Metadata Strip
+  const metaY = 31;
+  doc.setFillColor(247, 245, 240);
+  doc.setDrawColor(200, 188, 176);
+  doc.setLineWidth(0.35);
+  doc.roundedRect(margin, metaY, contentWidth, 9.5, 2, 2, 'FD');
 
-  // Status Badge
-  doc.setFontSize(9);
-  doc.setTextColor(15, 23, 42);
-  doc.text(`Order No: ${orderNumber}`, 140, 20);
-  doc.text(`Date: ${orderDate}`, 140, 25);
-  doc.text(`Status: ${status}`, 140, 30);
-
-  doc.setDrawColor(203, 213, 225);
-  doc.line(14, 34, 196, 34);
+  doc.setFontSize(8.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(24, 20, 18);
+  doc.text(`Order No: ${orderNumber}`, margin + 4, metaY + 6.2);
+  doc.line(margin + 60, metaY + 2, margin + 60, metaY + 7.5);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Order Date: ${orderDate}`, margin + 64, metaY + 6.2);
+  doc.line(margin + 120, metaY + 2, margin + 120, metaY + 7.5);
+  doc.setFont('helvetica', 'bold');
+  doc.text(`Status: ${status}`, doc.internal.pageSize.getWidth() - margin - 4, metaY + 6.2, {
+    align: 'right',
+  });
 
   // Party & Spec Details
   autoTable(doc, {
-    startY: 38,
+    startY: 44,
+    margin: { left: margin, right: margin },
     theme: 'grid',
-    styles: { fontSize: 9.5, cellPadding: 3.2, textColor: [24, 20, 18] },
-    headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold' },
+    styles: {
+      fontSize: 9.2,
+      cellPadding: 3,
+      textColor: [24, 20, 18],
+      lineColor: [208, 198, 186],
+      lineWidth: 0.25,
+      valign: 'middle',
+    },
     body: [
       [
-        { content: 'Sizing Party:', fontStyle: 'bold' },
+        { content: 'Sizing Party:', styles: { fontStyle: 'bold', fillColor: [250, 248, 245] } },
         partyName,
-        { content: 'GST Number:', fontStyle: 'bold' },
+        { content: 'GST Number:', styles: { fontStyle: 'bold', fillColor: [250, 248, 245] } },
         partyGst,
       ],
       [
-        { content: 'Contact Person:', fontStyle: 'bold' },
+        { content: 'Contact Person:', styles: { fontStyle: 'bold', fillColor: [250, 248, 245] } },
         `${partyContact} (${partyPhone})`,
-        { content: 'Address:', fontStyle: 'bold' },
+        { content: 'Address:', styles: { fontStyle: 'bold', fillColor: [250, 248, 245] } },
         partyAddress,
       ],
       [
-        { content: 'Item Name:', fontStyle: 'bold' },
+        { content: 'Item Name:', styles: { fontStyle: 'bold', fillColor: [250, 248, 245] } },
         order.itemName || '—',
-        { content: 'Pipe Size:', fontStyle: 'bold' },
+        { content: 'Pipe Size:', styles: { fontStyle: 'bold', fillColor: [250, 248, 245] } },
         order.pipeSize || '—',
       ],
       [
-        { content: 'Ends:', fontStyle: 'bold' },
+        { content: 'Ends:', styles: { fontStyle: 'bold', fillColor: [250, 248, 245] } },
         String(order.ends || '—'),
-        { content: 'Width:', fontStyle: 'bold' },
+        { content: 'Width:', styles: { fontStyle: 'bold', fillColor: [250, 248, 245] } },
         order.width || '—',
       ],
       [
-        { content: 'Beams / Pipes Required:', fontStyle: 'bold' },
+        { content: 'Beams / Pipes Req.:', styles: { fontStyle: 'bold', fillColor: [250, 248, 245] } },
         `${numberOfBeams} Beams`,
-        { content: 'Length (Meters):', fontStyle: 'bold' },
+        { content: 'Length (Meters):', styles: { fontStyle: 'bold', fillColor: [250, 248, 245] } },
         `${(order.lengthMeters || 0).toLocaleString()} m`,
       ],
       [
-        { content: 'Rate (₹):', fontStyle: 'bold' },
-        `₹${order.rate || 0}`,
-        { content: 'Remarks:', fontStyle: 'bold' },
+        { content: 'Rate (Rs.):', styles: { fontStyle: 'bold', fillColor: [250, 248, 245] } },
+        `Rs. ${order.rate || 0}`,
+        { content: 'Remarks:', styles: { fontStyle: 'bold', fillColor: [250, 248, 245] } },
         order.remarks || '—',
       ],
     ],
@@ -108,16 +194,33 @@ export function exportSingleOrderPDF(
 
   // Balance Metrics Summary Table
   let currentY = (doc as any).lastAutoTable.finalY + 6;
-  doc.setFontSize(12);
-  doc.setTextColor(30, 41, 59);
-  doc.text('LIVE PIPE & BEAM BALANCES', 14, currentY);
+  doc.setFontSize(11.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(73, 55, 43);
+  doc.text('LIVE PIPE & BEAM BALANCES', margin, currentY);
 
   autoTable(doc, {
     startY: currentY + 3,
-    theme: 'plain',
-    styles: { fontSize: 9.5, cellPadding: 3, halign: 'center', textColor: [24, 20, 18] },
-    headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
-    head: [['Pipes Required', 'Pipes Given', 'Pending Pickup', 'Beams Delivered', 'Pending Delivery', 'Pipes Returned', 'Pipes With Party']],
+    margin: { left: margin, right: margin },
+    theme: 'grid',
+    styles: {
+      fontSize: 9.2,
+      cellPadding: 3,
+      halign: 'center',
+      valign: 'middle',
+      textColor: [24, 20, 18],
+      lineColor: [208, 198, 186],
+      lineWidth: 0.25,
+      fontStyle: 'bold',
+    },
+    headStyles: {
+      fillColor: [73, 55, 43],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 8.8,
+      halign: 'center',
+    },
+    head: [['Pipes Req.', 'Pipes Given', 'Pending Pickup', 'Beams Deliv.', 'Pending Deliv.', 'Pipes Ret.', 'With Party']],
     body: [
       [
         `${numberOfBeams}`,
@@ -133,14 +236,32 @@ export function exportSingleOrderPDF(
 
   // Empty Pipe Pickups Section
   currentY = (doc as any).lastAutoTable.finalY + 6;
-  doc.setFontSize(12);
-  doc.text(`EMPTY PIPE PICKUPS (${pickups.length})`, 14, currentY);
+  doc.setFontSize(11.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(73, 55, 43);
+  doc.text(`EMPTY PIPE PICKUPS (${pickups.length})`, margin, currentY);
 
   if (pickups.length > 0) {
     autoTable(doc, {
       startY: currentY + 3,
-      styles: { fontSize: 9.5, cellPadding: 2.8, textColor: [24, 20, 18] },
-      headStyles: { fillColor: [51, 65, 85], textColor: [255, 255, 255] },
+      margin: { left: margin, right: margin, bottom: 18 },
+      theme: 'grid',
+      styles: {
+        fontSize: 9.2,
+        cellPadding: 2.8,
+        halign: 'center',
+        valign: 'middle',
+        textColor: [24, 20, 18],
+        lineColor: [208, 198, 186],
+        lineWidth: 0.25,
+      },
+      headStyles: {
+        fillColor: [73, 55, 43],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        halign: 'center',
+      },
+      alternateRowStyles: { fillColor: [250, 248, 245] },
       head: [['Date', 'Challan #', 'Tempo #', 'Qty', 'Pipe Numbers', 'Remarks']],
       body: pickups.map((p) => [
         p.pickupDate ? formatDateDDMMYY(p.pickupDate) : '—',
@@ -153,22 +274,40 @@ export function exportSingleOrderPDF(
     });
     currentY = (doc as any).lastAutoTable.finalY + 6;
   } else {
-    doc.setFontSize(8);
-    doc.setTextColor(48, 37, 31);
-    doc.text('No empty pipe pickups recorded yet.', 14, currentY + 5);
-    currentY += 10;
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(61, 49, 42);
+    doc.text('No empty pipe pickups recorded yet.', margin, currentY + 5.5);
+    currentY += 11;
   }
 
   // Sized Beam Deliveries Section
-  doc.setFontSize(12);
-  doc.setTextColor(30, 41, 59);
-  doc.text(`SIZED BEAM DELIVERIES (${deliveries.length})`, 14, currentY);
+  doc.setFontSize(11.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(73, 55, 43);
+  doc.text(`SIZED BEAM DELIVERIES (${deliveries.length})`, margin, currentY);
 
   if (deliveries.length > 0) {
     autoTable(doc, {
       startY: currentY + 3,
-      styles: { fontSize: 9.5, cellPadding: 2.8, textColor: [24, 20, 18] },
-      headStyles: { fillColor: [51, 65, 85], textColor: [255, 255, 255] },
+      margin: { left: margin, right: margin, bottom: 18 },
+      theme: 'grid',
+      styles: {
+        fontSize: 9.2,
+        cellPadding: 2.8,
+        halign: 'center',
+        valign: 'middle',
+        textColor: [24, 20, 18],
+        lineColor: [208, 198, 186],
+        lineWidth: 0.25,
+      },
+      headStyles: {
+        fillColor: [73, 55, 43],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        halign: 'center',
+      },
+      alternateRowStyles: { fillColor: [250, 248, 245] },
       head: [['Date', 'Challan #', 'Tempo #', 'Beams', 'Length (m)', 'Returned Pipes', 'Remarks']],
       body: deliveries.map((d) => [
         d.deliveryDate ? formatDateDDMMYY(d.deliveryDate) : '—',
@@ -182,28 +321,71 @@ export function exportSingleOrderPDF(
     });
     currentY = (doc as any).lastAutoTable.finalY + 6;
   } else {
-    doc.setFontSize(8);
-    doc.setTextColor(48, 37, 31);
-    doc.text('No sized beam deliveries received yet.', 14, currentY + 5);
-    currentY += 10;
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(61, 49, 42);
+    doc.text('No sized beam deliveries received yet.', margin, currentY + 5.5);
+    currentY += 11;
   }
 
   // Section C: Original WhatsApp Message
-  if (order.originalMessage && order.originalMessage.trim()) {
-    if (currentY > 230) {
-      doc.addPage();
-      currentY = 20;
-    }
-    doc.setFontSize(9);
-    doc.setTextColor(30, 41, 59);
-    doc.text('ORIGINAL SIZING ORDER MESSAGE (WHATSAPP RECORD):', 14, currentY);
+  // Section C: Original WhatsApp Message (rendered via html2canvas so emojis, ₹, and Unicode render verbatim)
+  if (order.originalMessage && order.originalMessage.length > 0) {
+    const container = document.createElement('div');
+    container.style.position = 'fixed';
+    container.style.left = '-9999px';
+    container.style.top = '0';
+    container.style.width = '760px';
+    container.style.padding = '16px 20px';
+    container.style.backgroundColor = '#FAF8F5';
+    container.style.border = '1.5px solid #D0C6BA';
+    container.style.borderRadius = '10px';
+    container.style.boxSizing = 'border-box';
+    container.style.fontFamily =
+      "Arial, 'Noto Sans Gujarati', 'Noto Sans Devanagari', 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
 
-    const splitText = doc.splitTextToSize(order.originalMessage.trim(), 180);
-    doc.setFontSize(7.5);
-    doc.setTextColor(71, 85, 105);
-    doc.text(splitText, 14, currentY + 5);
+    const heading = document.createElement('div');
+    heading.textContent = 'ORIGINAL SIZING ORDER MESSAGE (WHATSAPP RECORD):';
+    heading.style.fontSize = '14px';
+    heading.style.fontWeight = '700';
+    heading.style.color = '#49372B';
+    heading.style.marginBottom = '10px';
+
+    const bodyPre = document.createElement('pre');
+    bodyPre.textContent = order.originalMessage;
+    bodyPre.style.margin = '0';
+    bodyPre.style.whiteSpace = 'pre-wrap';
+    bodyPre.style.wordBreak = 'break-word';
+    bodyPre.style.fontFamily =
+      "Arial, 'Noto Sans Gujarati', 'Noto Sans Devanagari', 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+    bodyPre.style.fontSize = '13.5px';
+    bodyPre.style.lineHeight = '1.55';
+    bodyPre.style.color = '#181412';
+
+    container.appendChild(heading);
+    container.appendChild(bodyPre);
+    document.body.appendChild(container);
+
+    try {
+      const canvas = await html2canvas(container, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#FAF8F5',
+      });
+      const imgData = canvas.toDataURL('image/png');
+      const imgH = (canvas.height / canvas.width) * contentWidth;
+      const pageHeight = doc.internal.pageSize.getHeight();
+      if (currentY + imgH > pageHeight - 16) {
+        doc.addPage();
+        currentY = 16;
+      }
+      doc.addImage(imgData, 'PNG', margin, currentY, contentWidth, imgH);
+    } finally {
+      document.body.removeChild(container);
+    }
   }
 
+  applySizingFooters(doc);
   doc.save(`${orderNumber}_Challan.pdf`);
 }
 
@@ -214,29 +396,45 @@ export function exportPipeLedgerPDF(
   const doc = new jsPDF('landscape');
   applyWatermarkToPdf(doc);
 
-  doc.setFontSize(15);
-  doc.setTextColor(15, 23, 42);
-  doc.text(factoryName.toUpperCase(), 14, 18);
-
-  doc.setFontSize(12);
-  doc.setTextColor(71, 85, 105);
-  doc.text('PIPE MOVEMENT AUDIT LEDGER', 14, 24);
-  doc.text(`Generated on: ${new Date().toLocaleString()}`, 200, 24);
+  drawSizingHeader(
+    doc,
+    factoryName,
+    'SIZING — PIPE MOVEMENT AUDIT LEDGER',
+    `${movements.length} MOVEMENTS`,
+  );
 
   autoTable(doc, {
-    startY: 28,
-    styles: { fontSize: 8, cellPadding: 2.5 },
-    headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255] },
+    startY: 31,
+    margin: { left: 12, right: 12, bottom: 18 },
+    theme: 'grid',
+    styles: {
+      fontSize: 9,
+      cellPadding: 2.8,
+      halign: 'center',
+      valign: 'middle',
+      textColor: [24, 20, 18],
+      lineColor: [208, 198, 186],
+      lineWidth: 0.25,
+    },
+    headStyles: {
+      fillColor: [73, 55, 43],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 9.2,
+      halign: 'center',
+      cellPadding: 3,
+    },
+    alternateRowStyles: { fillColor: [250, 248, 245] },
     head: [['Date', 'Pipe #', 'Type', 'Sizing Party', 'Order #', 'Ref Type', 'Tempo #', 'Challan #', 'Remarks']],
     body: movements.map((m) => {
       const partyName =
         typeof m.partyId === 'object' && m.partyId !== null
           ? (m.partyId as any).name
-          : String(m.partyId || '—');
+          : (m as any).partyName || '—';
       const orderNum =
         typeof m.orderId === 'object' && m.orderId !== null
           ? (m.orderId as any).orderNumber
-          : String(m.orderId || '—');
+          : (m as any).orderNumber || '—';
       return [
         m.movementDate ? formatDateDDMMYY(m.movementDate) : '—',
         m.pipeNumber,
@@ -251,6 +449,7 @@ export function exportPipeLedgerPDF(
     }),
   });
 
+  applySizingFooters(doc);
   doc.save(`Pipe_Movement_Ledger_${new Date().toISOString().slice(0, 10)}.pdf`);
 }
 
@@ -262,19 +461,30 @@ export function exportOrdersReportPDF(
   const doc = new jsPDF('landscape');
   applyWatermarkToPdf(doc);
 
-  doc.setFontSize(15);
-  doc.setTextColor(15, 23, 42);
-  doc.text(factoryName.toUpperCase(), 14, 18);
-
-  doc.setFontSize(12);
-  doc.setTextColor(71, 85, 105);
-  doc.text(title.toUpperCase(), 14, 24);
-  doc.text(`Total Orders: ${orders.length}`, 220, 24);
+  drawSizingHeader(doc, factoryName, title.toUpperCase(), `${orders.length} ORDERS`);
 
   autoTable(doc, {
-    startY: 28,
-    styles: { fontSize: 7.5, cellPadding: 2 },
-    headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255] },
+    startY: 31,
+    margin: { left: 12, right: 12, bottom: 18 },
+    theme: 'grid',
+    styles: {
+      fontSize: 8.5,
+      cellPadding: 2.6,
+      halign: 'center',
+      valign: 'middle',
+      textColor: [24, 20, 18],
+      lineColor: [208, 198, 186],
+      lineWidth: 0.25,
+    },
+    headStyles: {
+      fillColor: [73, 55, 43],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 8.5,
+      halign: 'center',
+      cellPadding: 2.8,
+    },
+    alternateRowStyles: { fillColor: [250, 248, 245] },
     head: [
       [
         'Order #',
@@ -297,7 +507,7 @@ export function exportOrdersReportPDF(
       const partyName =
         typeof o.partyId === 'object' && o.partyId !== null
           ? (o.partyId as any).name
-          : String(o.partyId || '—');
+          : (o as any).partyName || (o as any).partyNameSnapshot || '—';
       const beamsReq = Number(o.numberOfBeams || 0);
       const pipesGiven = Number(o.totalEmptyPipesIssued || 0);
       const pendingPickup = Math.max(0, beamsReq - pipesGiven);
@@ -325,6 +535,7 @@ export function exportOrdersReportPDF(
     }),
   });
 
+  applySizingFooters(doc);
   doc.save(`${title.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.pdf`);
 }
 
@@ -333,7 +544,7 @@ export function exportSizingOrdersExcel(orders: SizingOrder[], fileName: string 
     const partyName =
       typeof o.partyId === 'object' && o.partyId !== null
         ? (o.partyId as any).name
-        : String(o.partyId || '—');
+        : (o as any).partyName || (o as any).partyNameSnapshot || '—';
     const beamsReq = Number(o.numberOfBeams || 0);
     const pipesGiven = Number(o.totalEmptyPipesIssued || 0);
     const pendingPickup = Math.max(0, beamsReq - pipesGiven);
@@ -376,11 +587,11 @@ export function exportPipeLedgerExcel(movements: PipeMovementLedgerEntry[], file
     const partyName =
       typeof m.partyId === 'object' && m.partyId !== null
         ? (m.partyId as any).name
-        : String(m.partyId || '—');
+        : (m as any).partyName || '—';
     const orderNum =
       typeof m.orderId === 'object' && m.orderId !== null
         ? (m.orderId as any).orderNumber
-        : String(m.orderId || '—');
+        : (m as any).orderNumber || '—';
 
     return {
       'Date': m.movementDate ? formatDateDDMMYY(m.movementDate) : '',

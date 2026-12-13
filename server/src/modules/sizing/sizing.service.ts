@@ -28,7 +28,12 @@ function toOrderDTO(o: PrismaSizingOrder) {
 }
 
 function toPickupDTO(p: PrismaSizingPipePickup) {
-  return { ...p, _id: p.id };
+  return {
+    ...p,
+    _id: p.id,
+    partyId: p.partyName ? { _id: p.partyId, id: p.partyId, name: p.partyName } : p.partyId,
+    orderId: p.orderNumber ? { _id: p.orderId, id: p.orderId, orderNumber: p.orderNumber } : p.orderId,
+  };
 }
 
 function toDeliveryDTO(d: PrismaSizingDelivery) {
@@ -36,11 +41,18 @@ function toDeliveryDTO(d: PrismaSizingDelivery) {
     ...d,
     _id: d.id,
     lengthReceivedMeters: toNum(d.lengthReceivedMeters),
+    partyId: d.partyName ? { _id: d.partyId, id: d.partyId, name: d.partyName } : d.partyId,
+    orderId: d.orderNumber ? { _id: d.orderId, id: d.orderId, orderNumber: d.orderNumber } : d.orderId,
   };
 }
 
 function toMovementDTO(m: PrismaPipeMovementLedger) {
-  return { ...m, _id: m.id };
+  return {
+    ...m,
+    _id: m.id,
+    partyId: m.partyName ? { _id: m.partyId, id: m.partyId, name: m.partyName } : m.partyId,
+    orderId: m.orderNumber ? { _id: m.orderId, id: m.orderId, orderNumber: m.orderNumber } : m.orderId,
+  };
 }
 
 export class SizingService {
@@ -450,7 +462,21 @@ export class SizingService {
 
   async getOrderById(factoryId: string, orderId: string) {
     if (!isValidId(orderId)) throw ApiError.badRequest('Invalid Sizing Order ID');
-    const order = await prisma.sizingOrder.findFirst({ where: { id: orderId, factoryId } });
+    const order = await prisma.sizingOrder.findFirst({
+      where: { id: orderId, factoryId },
+      include: {
+        party: {
+          select: {
+            id: true,
+            name: true,
+            gstNumber: true,
+            contactPerson: true,
+            mobileNumber: true,
+            address: true,
+          },
+        },
+      },
+    });
     if (!order) throw ApiError.notFound('Sizing order not found');
 
     const [pickups, deliveries, movements] = await Promise.all([
@@ -540,6 +566,12 @@ export class SizingService {
 
     return {
       ...toOrderDTO(order),
+      partyId: order.party
+        ? { ...order.party, _id: order.party.id }
+        : order.partyNameSnapshot
+          ? { _id: order.partyId, id: order.partyId, name: order.partyNameSnapshot }
+          : order.partyId,
+      partyName: order.party?.name || order.partyNameSnapshot || '—',
       totalEmptyPipesIssued: totalPipesIssued,
       totalPipesIssued,
       totalPipesReturned,
