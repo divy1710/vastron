@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   EfficiencyMode,
   ProductionMachineStatus,
@@ -53,6 +53,12 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
 }) => {
   const { actualTheme } = useTheme();
   const isLight = actualTheme === 'light';
+  const [effAlertInfo, setEffAlertInfo] = useState<{
+    machineNumber: string;
+    efficiency: number;
+    actualMeters: number;
+    theoreticalMeters: number | null;
+  } | null>(null);
 
   const handleToggleQualityLock = (index: number) => {
     if (isReadOnly) return;
@@ -107,6 +113,14 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
     let newEfficiency = row.efficiencyPercent;
     if (row.efficiencyMode === EfficiencyMode.AUTO) {
       newEfficiency = calculateEfficiency(actualMeters, row.theoreticalProductionMeters);
+      if (newEfficiency !== null && newEfficiency > 100 && newEfficiency !== row.efficiencyPercent) {
+        setEffAlertInfo({
+          machineNumber: row.machineNumber,
+          efficiency: newEfficiency,
+          actualMeters,
+          theoreticalMeters: row.theoreticalProductionMeters,
+        });
+      }
     }
 
     onChangeRow(index, {
@@ -137,12 +151,68 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
   };
 
   const handleManualEfficiencyChange = (index: number, rawVal: string) => {
+    const row = rows[index];
     const val = rawVal === '' ? 0 : parseFloat(rawVal);
     const eff = isNaN(val) ? null : Math.max(0, val);
+    if (eff !== null && eff > 100 && eff !== row.efficiencyPercent) {
+      setEffAlertInfo({
+        machineNumber: row.machineNumber,
+        efficiency: eff,
+        actualMeters: row.actualProductionMeters,
+        theoreticalMeters: row.theoreticalProductionMeters,
+      });
+    }
     onChangeRow(index, {
       efficiencyPercent: eff,
     });
   };
+
+  const renderEffAlertModal = () =>
+    effAlertInfo ? (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          className={`w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4 ${
+            isLight
+              ? 'bg-white border-rose-300 text-[#30251F]'
+              : 'bg-slate-900 border-rose-500/40 text-slate-100'
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            <div className="p-2.5 rounded-xl bg-rose-500/15 text-rose-500 shrink-0">
+              <AlertTriangle className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-rose-500">
+                Efficiency Exceeded 100%
+              </h3>
+              <p className={`text-xs mt-1 leading-relaxed ${isLight ? 'text-[#5C4B41]' : 'text-slate-300'}`}>
+                Machine <strong className="font-mono">{effAlertInfo.machineNumber}</strong> efficiency reached{' '}
+                <strong className="font-mono text-rose-500">{effAlertInfo.efficiency.toFixed(1)}%</strong>
+                {effAlertInfo.theoreticalMeters !== null
+                  ? ` (${effAlertInfo.actualMeters} m entered vs ${effAlertInfo.theoreticalMeters} m target)`
+                  : ''}
+                .
+              </p>
+              <p className={`text-xs mt-1.5 font-medium ${isLight ? 'text-[#49372B]' : 'text-slate-200'}`}>
+                It is not possible for loom efficiency to cross 100%. Please check and correct the entered meters.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button
+              type="button"
+              onClick={() => setEffAlertInfo(null)}
+              className="rounded-lg bg-rose-600 hover:bg-rose-700 text-white px-5 py-2 text-xs font-semibold cursor-pointer"
+            >
+              OK, I&apos;ll Fix It
+            </button>
+          </div>
+        </div>
+      </div>
+    ) : null;
 
   const handleNotesChange = (index: number, rawVal: string) => {
     onChangeRow(index, {
@@ -168,6 +238,7 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
 
   if (viewMode === 'card') {
     return (
+      <>
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
         {rows.map((row, idx) => {
           const effBadge = getEfficiencyBadgeColor(row.efficiencyPercent);
@@ -354,10 +425,13 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
           );
         })}
       </div>
+      {renderEffAlertModal()}
+      </>
     );
   }
 
   return (
+    <>
     <div
       className={`overflow-x-auto rounded-xl border shadow-sm ${
         isLight ? 'border-[#E6E0D8] bg-white' : 'border-slate-800 bg-slate-950/40 backdrop-blur-sm'
@@ -772,5 +846,7 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
         </tbody>
       </table>
     </div>
+    {renderEffAlertModal()}
+    </>
   );
 };
