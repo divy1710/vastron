@@ -16,10 +16,10 @@ const PDF_LABELS = {
     title: 'VASTRON – FABRIC DEFECT INSPECTION REPORT',
     subtitle: 'MENDING / FOLDING',
     reportDate: 'Report Date',
-    inspectorName: 'Inspector Name',
+    inspectorName: 'Inspector',
     totalPipes: 'Total Pipes',
     totalMeter: 'Total Pipe Meter',
-    sr: '#',
+    sr: 'Sr.',
     machineNo: 'Machine No.',
     pipeMeter: 'Pipe Meter (m)',
     akali: 'Akali (Nos.)',
@@ -29,20 +29,20 @@ const PDF_LABELS = {
     satpick: 'Satpick (Nos.)',
     niloCut: 'Nilo Cut (m)',
     remarks: 'Remarks',
-    totalsRow: 'DAILY TOTAL',
+    totalsRow: 'Daily Total',
     inspectorSign: 'Inspector Signature',
     supervisorSign: 'Supervisor Signature',
     generatedOn: 'Generated on',
-    pageOf: (p: number, t: number) => `Page ${p} of ${t}`,
+    pageOf: (p: number, t: number) => `Page ${p} / ${t}`,
   },
   gu: {
     title: 'VASTRON – કાપડ ખામી તપાસ અહેવાલ',
     subtitle: 'મેન્ડિંગ / ફોલ્ડિંગ (MENDING / FOLDING)',
-    reportDate: 'અહેવાલ તારીખ',
-    inspectorName: 'તપાસનારનું નામ',
+    reportDate: 'રિપોર્ટ તારીખ',
+    inspectorName: 'તપાસનાર',
     totalPipes: 'કુલ પાઈપ',
     totalMeter: 'કુલ પાઈપ મીટર',
-    sr: 'ક્રમ',
+    sr: 'ક્રમ.',
     machineNo: 'મશીન નં.',
     pipeMeter: 'પાઈપ મીટર (m)',
     akali: 'અકલી (નંગ)',
@@ -51,18 +51,18 @@ const PDF_LABELS = {
     bandpick: 'બંધપીક (નંગ)',
     satpick: 'સાતપીક (નંગ)',
     niloCut: 'નીલો કટ (મી.)',
-    remarks: 'નોંધ',
+    remarks: 'ટિપ્પણી',
     totalsRow: 'દૈનિક કુલ',
     inspectorSign: 'તપાસનારની સહી',
     supervisorSign: 'સુપરવાઈઝરની સહી',
-    generatedOn: 'તૈયાર કર્યા તારીખ',
-    pageOf: (p: number, t: number) => `પાનું ${p} / ${t}`,
+    generatedOn: 'તૈયાર તારીખ',
+    pageOf: (p: number, t: number) => `પૃષ્ઠ ${p} / ${t}`,
   },
   hi: {
     title: 'VASTRON – कपड़ा दोष निरीक्षण रिपोर्ट',
     subtitle: 'मेंडिंग / फोल्डिंग (MENDING / FOLDING)',
     reportDate: 'रिपोर्ट दिनांक',
-    inspectorName: 'निरीक्षक का नाम',
+    inspectorName: 'निरीक्षक',
     totalPipes: 'कुल पाइप',
     totalMeter: 'कुल पाइप मीटर',
     sr: 'क्र.',
@@ -83,6 +83,114 @@ const PDF_LABELS = {
   },
 };
 
+function drawPortraitHeaderAndFooter(
+  doc: jsPDF,
+  opts: {
+    title: string;
+    subtitle: string;
+    factoryName: string;
+    reportDateText: string;
+    inspectorName?: string;
+    totalPipes: number;
+    totalMeter: number;
+    labels: (typeof PDF_LABELS)['en'];
+    pageNum: number;
+    totalPages: number;
+  },
+) {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 10;
+  const contentWidth = pageWidth - margin * 2;
+  const L = opts.labels;
+
+  // Rounded Espresso Brown Header Banner
+  doc.setFillColor(73, 55, 43); // #49372B
+  doc.roundedRect(margin, 8, contentWidth, 21, 3.5, 3.5, 'F');
+
+  // Decorative warm gold accent curve on top-right of banner
+  doc.setFillColor(176, 141, 98); // #B08D62
+  doc.triangle(pageWidth - margin - 34, 8, pageWidth - margin, 8, pageWidth - margin, 22, 'F');
+  doc.setFillColor(146, 113, 79); // #92714F
+  doc.triangle(pageWidth - margin - 20, 8, pageWidth - margin, 8, pageWidth - margin, 29, 'F');
+  // Re-clip rounded right edge feel with text on left
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14.5);
+  doc.text(opts.title, margin + 5, 17);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(245, 235, 225);
+  doc.text(`${opts.subtitle}  |  ${opts.factoryName.toUpperCase()}`, margin + 5, 23.5);
+
+  // Warm Cream Summary Strip
+  const metaY = 32;
+  const metaH = 14;
+  doc.setDrawColor(224, 213, 200);
+  doc.setFillColor(250, 245, 238);
+  doc.roundedRect(margin, metaY, contentWidth, metaH, 2.5, 2.5, 'FD');
+
+  // Vertical dividers inside summary strip
+  const col1X = margin + 4;
+  const col2X = margin + contentWidth * 0.36;
+  const col3X = margin + contentWidth * 0.68;
+  doc.setDrawColor(216, 206, 195);
+  doc.setLineWidth(0.3);
+  doc.line(col2X - 4, metaY + 2.5, col2X - 4, metaY + metaH - 2.5);
+  doc.line(col3X - 4, metaY + 2.5, col3X - 4, metaY + metaH - 2.5);
+
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(110, 90, 75);
+  doc.text(`${L.reportDate}:`, col1X, metaY + 5.2);
+  doc.setFontSize(10);
+  doc.setTextColor(48, 37, 31);
+  doc.text(opts.reportDateText, col1X, metaY + 10.5);
+  if (opts.inspectorName) {
+    doc.setFontSize(7.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(110, 90, 75);
+    doc.text(`${L.inspectorName}: ${opts.inspectorName}`, col1X + 26, metaY + 10.5);
+  }
+
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(110, 90, 75);
+  doc.text(`${L.totalPipes}:`, col2X, metaY + 5.2);
+  doc.setFontSize(10.5);
+  doc.setTextColor(48, 37, 31);
+  doc.text(`${opts.totalPipes}`, col2X, metaY + 10.5);
+
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(110, 90, 75);
+  doc.text(`${L.totalMeter}:`, col3X, metaY + 5.2);
+  doc.setFontSize(10.5);
+  doc.setTextColor(48, 37, 31);
+  doc.text(`${opts.totalMeter.toFixed(2)} m`, col3X, metaY + 10.5);
+
+  // Bottom Metadata + Wave Footer
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(48, 37, 31);
+  doc.text(
+    `VASTRON | ${opts.factoryName.toUpperCase()}  |  ${L.generatedOn} : ${formatDateDDMMYY(new Date().toISOString())}`,
+    margin,
+    pageHeight - 13.5,
+  );
+  doc.text(L.pageOf(opts.pageNum, opts.totalPages), pageWidth - margin, pageHeight - 13.5, {
+    align: 'right',
+  });
+
+  // Curved Bottom Gold + Espresso Brown Wave
+  doc.setFillColor(176, 141, 98); // #B08D62
+  doc.rect(0, pageHeight - 10, pageWidth, 10, 'F');
+  doc.setFillColor(73, 55, 43); // #49372B
+  doc.triangle(0, pageHeight - 9, pageWidth * 0.65, pageHeight, 0, pageHeight, 'F');
+  doc.rect(0, pageHeight - 6, pageWidth, 6, 'F');
+}
+
 export async function exportFabricDefectPdf({
   report,
   factoryName,
@@ -95,7 +203,7 @@ export async function exportFabricDefectPdf({
 
   const L = PDF_LABELS.en;
   const doc = new jsPDF({
-    orientation: 'landscape',
+    orientation: 'portrait',
     unit: 'mm',
     format: 'a4',
   });
@@ -103,50 +211,9 @@ export async function exportFabricDefectPdf({
   applyWatermarkToPdf(doc);
 
   const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 10;
   const formattedDate = formatDateDDMMYY(report.reportDate);
-
-  // Header Banner
-  doc.setFillColor(73, 55, 43); // Espresso Brown #49372B
-  doc.rect(14, 10, pageWidth - 28, 18, 'F');
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(16);
-  doc.text(L.title, 18, 18);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.setTextColor(245, 235, 225);
-  doc.text(`${L.subtitle}  |  ${factoryName}`, 18, 24.5);
-
-  // Metadata Box
-  doc.setDrawColor(216, 206, 195);
-  doc.setFillColor(247, 245, 240);
-  doc.rect(14, 31, pageWidth - 28, 12, 'FD');
-
-  doc.setTextColor(24, 20, 18);
-  doc.setFontSize(9.5);
-  doc.setFont('helvetica', 'bold');
-  doc.text(`${L.reportDate}:`, 18, 38.5);
-  doc.setFont('helvetica', 'normal');
-  doc.text(formattedDate, 42, 38.5);
-
-  if (report.inspectorName) {
-    doc.setFont('helvetica', 'bold');
-    doc.text(`${L.inspectorName}:`, 82, 38.5);
-    doc.setFont('helvetica', 'normal');
-    doc.text(report.inspectorName, 112, 38.5);
-  }
-
-  doc.setFont('helvetica', 'bold');
-  doc.text(`${L.totalPipes}:`, 185, 38.5);
-  doc.setFont('helvetica', 'normal');
-  doc.text(`${report.totals.totalPipes}`, 208, 38.5);
-
-  doc.setFont('helvetica', 'bold');
-  doc.text(`${L.totalMeter}:`, 228, 38.5);
-  doc.setFont('helvetica', 'normal');
-  doc.text(`${report.totals.totalPipeMeter.toFixed(2)} m`, 260, 38.5);
 
   const head = [
     [
@@ -192,7 +259,7 @@ export async function exportFabricDefectPdf({
   ];
 
   autoTable(doc, {
-    startY: 46,
+    startY: 49,
     head,
     body,
     foot,
@@ -200,73 +267,80 @@ export async function exportFabricDefectPdf({
     showFoot: 'lastPage',
     theme: 'grid',
     styles: {
-      fontSize: 9.5,
-      cellPadding: 3,
-      lineColor: [208, 198, 186],
+      fontSize: 8.5,
+      cellPadding: { top: 2.6, right: 1.5, bottom: 2.6, left: 1.5 },
+      lineColor: [224, 214, 202],
       lineWidth: 0.25,
       textColor: [24, 20, 18],
+      valign: 'middle',
+      halign: 'center',
     },
     headStyles: {
       fillColor: [73, 55, 43],
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 9.5,
+      fontSize: 8,
       halign: 'center',
+      cellPadding: { top: 3, right: 1.5, bottom: 3, left: 1.5 },
     },
     footStyles: {
-      fillColor: [242, 239, 235],
-      textColor: [24, 20, 18],
+      fillColor: [245, 239, 232],
+      textColor: [48, 37, 31],
       fontStyle: 'bold',
-      fontSize: 9.5,
+      fontSize: 8.5,
+      halign: 'center',
     },
     columnStyles: {
-      0: { halign: 'center', cellWidth: 11 },
-      1: { halign: 'left', fontStyle: 'bold', cellWidth: 26 },
-      2: { halign: 'right', cellWidth: 26 },
-      3: { halign: 'right', cellWidth: 22 },
-      4: { halign: 'right', cellWidth: 22 },
-      5: { halign: 'right', cellWidth: 24 },
-      6: { halign: 'right', cellWidth: 26 },
-      7: { halign: 'right', cellWidth: 24 },
-      8: { halign: 'right', cellWidth: 24 },
-      9: { halign: 'left' },
+      0: { cellWidth: 9 },
+      1: { cellWidth: 20, fontStyle: 'bold' },
+      2: { cellWidth: 21 },
+      3: { cellWidth: 18 },
+      4: { cellWidth: 18 },
+      5: { cellWidth: 18 },
+      6: { cellWidth: 20 },
+      7: { cellWidth: 19 },
+      8: { cellWidth: 19 },
+      9: { cellWidth: 28, halign: 'center' },
     },
-    margin: { left: 14, right: 14, bottom: 26 },
+    margin: { top: 49, left: margin, right: margin, bottom: 34 },
   });
 
   const finalY = (doc as any).lastAutoTable?.finalY ?? 150;
-  const pageHeight = doc.internal.pageSize.getHeight();
-  let signY = finalY + 14;
-  if (signY > pageHeight - 25) {
+  let signY = finalY + 12;
+  if (signY > pageHeight - 32) {
     doc.addPage();
     applyWatermarkToPdf(doc);
-    signY = 30;
+    signY = 58;
   }
 
-  // Signature lines
-  doc.setDrawColor(146, 113, 79);
-  doc.setLineWidth(0.35);
-  doc.line(20, signY, 85, signY);
-  doc.line(pageWidth - 85, signY, pageWidth - 20, signY);
+  // Pill-shaped Signature Badges matching reference
+  const pillW = 62;
+  const pillH = 8.5;
+  doc.setFillColor(239, 228, 214); // #EFE4D6
+  doc.roundedRect(margin + 12, signY, pillW, pillH, 4, 4, 'F');
+  doc.roundedRect(pageWidth - margin - 12 - pillW, signY, pillW, pillH, 4, 4, 'F');
 
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(73, 55, 43);
-  doc.text(L.inspectorSign, 52.5, signY + 5, { align: 'center' });
-  doc.text(L.supervisorSign, pageWidth - 52.5, signY + 5, { align: 'center' });
+  doc.text(L.inspectorSign, margin + 12 + pillW / 2, signY + 5.6, { align: 'center' });
+  doc.text(L.supervisorSign, pageWidth - margin - 12 - pillW / 2, signY + 5.6, { align: 'center' });
 
   const totalPages = doc.getNumberOfPages();
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
-    doc.setFontSize(8);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(146, 113, 79);
-    doc.text(
-      `VASTRON | ${factoryName} | ${L.generatedOn} ${formatDateDDMMYY(new Date().toISOString())}`,
-      14,
-      pageHeight - 6,
-    );
-    doc.text(L.pageOf(i, totalPages), pageWidth - 14, pageHeight - 6, { align: 'right' });
+    drawPortraitHeaderAndFooter(doc, {
+      title: L.title,
+      subtitle: L.subtitle,
+      factoryName,
+      reportDateText: formattedDate,
+      inspectorName: report.inspectorName || undefined,
+      totalPipes: report.totals.totalPipes,
+      totalMeter: report.totals.totalPipeMeter,
+      labels: L,
+      pageNum: i,
+      totalPages,
+    });
   }
 
   doc.save(`VASTRON_Fabric_Defect_${report.reportDate}.pdf`);
@@ -283,12 +357,12 @@ async function exportUnicodePdf({
 }): Promise<void> {
   const L = PDF_LABELS[language];
   const formattedDate = formatDateDDMMYY(report.reportDate);
-  const ROWS_PER_PAGE = 14;
+  const ROWS_PER_PAGE = 20;
   const entries = report.entries;
   const totalPages = Math.max(1, Math.ceil(entries.length / ROWS_PER_PAGE));
 
   const doc = new jsPDF({
-    orientation: 'landscape',
+    orientation: 'portrait',
     unit: 'mm',
     format: 'a4',
   });
@@ -302,12 +376,12 @@ async function exportUnicodePdf({
     container.style.position = 'fixed';
     container.style.left = '-9999px';
     container.style.top = '0';
-    container.style.width = '1122px';
-    container.style.minHeight = '793px';
+    container.style.width = '794px';
+    container.style.minHeight = '1123px';
     container.style.background = '#ffffff';
     container.style.color = '#181412';
     container.style.fontFamily = "Arial, 'Noto Sans Gujarati', 'Noto Sans Devanagari', sans-serif";
-    container.style.padding = '28px 32px';
+    container.style.padding = '22px 26px 0 26px';
     container.style.boxSizing = 'border-box';
     container.style.display = 'flex';
     container.style.flexDirection = 'column';
@@ -315,89 +389,110 @@ async function exportUnicodePdf({
     container.style.backgroundImage = `url("${VASTRON_WATERMARK_DATA_URL}")`;
     container.style.backgroundRepeat = 'no-repeat';
     container.style.backgroundPosition = 'center';
-    container.style.backgroundSize = '380px';
+    container.style.backgroundSize = '340px';
 
     const rowsHtml = slice
       .map(
         (e, i) => `
-      <tr>
-        <td style="border:1px solid #C8BCB0;padding:8px 9px;text-align:center;">${p * ROWS_PER_PAGE + i + 1}</td>
-        <td style="border:1px solid #C8BCB0;padding:8px 9px;font-weight:700;">${escapeHtml(e.machineNumber)}</td>
-        <td style="border:1px solid #C8BCB0;padding:8px 9px;text-align:right;font-family:monospace;">${e.pipeMeter.toFixed(2)}</td>
-        <td style="border:1px solid #C8BCB0;padding:8px 9px;text-align:right;font-family:monospace;">${e.akali}</td>
-        <td style="border:1px solid #C8BCB0;padding:8px 9px;text-align:right;font-family:monospace;">${e.dhakli}</td>
-        <td style="border:1px solid #C8BCB0;padding:8px 9px;text-align:right;font-family:monospace;">${e.cheera.toFixed(2)}</td>
-        <td style="border:1px solid #C8BCB0;padding:8px 9px;text-align:right;font-family:monospace;">${e.bandpick}</td>
-        <td style="border:1px solid #C8BCB0;padding:8px 9px;text-align:right;font-family:monospace;">${e.satpick}</td>
-        <td style="border:1px solid #C8BCB0;padding:8px 9px;text-align:right;font-family:monospace;">${e.niloCut.toFixed(2)}</td>
-        <td style="border:1px solid #C8BCB0;padding:8px 9px;">${escapeHtml(e.remarks || '—')}</td>
+      <tr style="background:${i % 2 === 1 ? '#FDFBF8' : '#FFFFFF'};">
+        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${p * ROWS_PER_PAGE + i + 1}</td>
+        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;font-weight:700;">${escapeHtml(e.machineNumber)}</td>
+        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${e.pipeMeter.toFixed(2)}</td>
+        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${e.akali}</td>
+        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${e.dhakli}</td>
+        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${e.cheera.toFixed(2)}</td>
+        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${e.bandpick}</td>
+        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${e.satpick}</td>
+        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${e.niloCut.toFixed(2)}</td>
+        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${escapeHtml(e.remarks || '—')}</td>
       </tr>`,
       )
       .join('');
 
     const totalsHtml = isLast
       ? `<tfoot>
-          <tr style="background:#F2EFEB;font-weight:700;color:#30251F;">
-            <td style="border:1px solid #D8CEC3;padding:7px 8px;"></td>
-            <td style="border:1px solid #D8CEC3;padding:7px 8px;">${L.totalsRow} (${report.totals.totalPipes})</td>
-            <td style="border:1px solid #D8CEC3;padding:7px 8px;text-align:right;font-family:monospace;">${report.totals.totalPipeMeter.toFixed(2)} m</td>
-            <td style="border:1px solid #D8CEC3;padding:7px 8px;text-align:right;font-family:monospace;">${report.totals.totalAkali}</td>
-            <td style="border:1px solid #D8CEC3;padding:7px 8px;text-align:right;font-family:monospace;">${report.totals.totalDhakli}</td>
-            <td style="border:1px solid #D8CEC3;padding:7px 8px;text-align:right;font-family:monospace;">${report.totals.totalCheera.toFixed(2)} m</td>
-            <td style="border:1px solid #D8CEC3;padding:7px 8px;text-align:right;font-family:monospace;">${report.totals.totalBandpick}</td>
-            <td style="border:1px solid #D8CEC3;padding:7px 8px;text-align:right;font-family:monospace;">${report.totals.totalSatpick}</td>
-            <td style="border:1px solid #D8CEC3;padding:7px 8px;text-align:right;font-family:monospace;">${report.totals.totalNiloCut.toFixed(2)} m</td>
-            <td style="border:1px solid #D8CEC3;padding:7px 8px;"></td>
+          <tr style="background:#F5EFE8;font-weight:700;color:#30251F;">
+            <td colspan="2" style="border:1px solid #D8CEC3;padding:9px 8px;text-align:center;">${L.totalsRow} (${report.totals.totalPipes})</td>
+            <td style="border:1px solid #D8CEC3;padding:9px 6px;text-align:center;">${report.totals.totalPipeMeter.toFixed(2)} m</td>
+            <td style="border:1px solid #D8CEC3;padding:9px 6px;text-align:center;">${report.totals.totalAkali}</td>
+            <td style="border:1px solid #D8CEC3;padding:9px 6px;text-align:center;">${report.totals.totalDhakli}</td>
+            <td style="border:1px solid #D8CEC3;padding:9px 6px;text-align:center;">${report.totals.totalCheera.toFixed(2)} m</td>
+            <td style="border:1px solid #D8CEC3;padding:9px 6px;text-align:center;">${report.totals.totalBandpick}</td>
+            <td style="border:1px solid #D8CEC3;padding:9px 6px;text-align:center;">${report.totals.totalSatpick}</td>
+            <td style="border:1px solid #D8CEC3;padding:9px 6px;text-align:center;">${report.totals.totalNiloCut.toFixed(2)} m</td>
+            <td style="border:1px solid #D8CEC3;padding:9px 6px;"></td>
           </tr>
         </tfoot>`
       : '';
 
     const signHtml = isLast
-      ? `<div style="display:flex;justify-content:space-between;margin-top:34px;padding:0 36px;">
-          <div style="text-align:center;width:220px;">
-            <div style="border-top:1.5px solid #92714F;padding-top:6px;font-size:12px;font-weight:700;color:#49372B;">${L.inspectorSign}</div>
+      ? `<div style="display:flex;justify-content:space-between;padding:0 48px;margin-top:26px;">
+          <div style="background:#EFE4D6;color:#49372B;padding:7px 26px;border-radius:999px;font-size:13px;font-weight:700;">
+            ${L.inspectorSign}${report.inspectorName ? ` (${escapeHtml(report.inspectorName)})` : ''}
           </div>
-          <div style="text-align:center;width:220px;">
-            <div style="border-top:1.5px solid #92714F;padding-top:6px;font-size:12px;font-weight:700;color:#49372B;">${L.supervisorSign}</div>
+          <div style="background:#EFE4D6;color:#49372B;padding:7px 26px;border-radius:999px;font-size:13px;font-weight:700;">
+            ${L.supervisorSign}
           </div>
         </div>`
       : '';
 
     container.innerHTML = `
       <div>
-        <div style="background:#49372B;color:#ffffff;padding:12px 18px;border-radius:6px;margin-bottom:10px;">
-          <div style="font-size:21px;font-weight:700;">${L.title}</div>
-          <div style="font-size:13.5px;color:#F5EBE1;margin-top:3px;">${L.subtitle}  |  ${escapeHtml(factoryName)}</div>
+        <div style="position:relative;overflow:hidden;background:#49372B;color:#ffffff;padding:16px 22px;border-radius:14px;margin-bottom:14px;">
+          <div style="position:absolute;right:-30px;top:-20px;width:190px;height:120px;background:linear-gradient(135deg,#B08D62 0%,#785A40 100%);border-radius:60% 0 0 60%;opacity:0.85;"></div>
+          <div style="position:relative;z-index:1;">
+            <div style="font-size:21px;font-weight:700;letter-spacing:0.2px;">${L.title}</div>
+            <div style="font-size:12.5px;color:#F5EBE1;margin-top:4px;">${L.subtitle} | ${escapeHtml(factoryName.toUpperCase())}</div>
+          </div>
         </div>
-        <div style="background:#F7F5F0;border:1px solid #C8BCB0;padding:10px 14px;border-radius:4px;margin-bottom:12px;display:flex;gap:28px;font-size:13.5px;color:#181412;">
-          <div><strong>${L.reportDate}:</strong> ${formattedDate}</div>
-          ${report.inspectorName ? `<div><strong>${L.inspectorName}:</strong> ${escapeHtml(report.inspectorName)}</div>` : ''}
-          <div><strong>${L.totalPipes}:</strong> ${report.totals.totalPipes}</div>
-          <div><strong>${L.totalMeter}:</strong> ${report.totals.totalPipeMeter.toFixed(2)} m</div>
+
+        <div style="background:#FAF5EE;border:1.5px solid #E0D5C8;border-radius:12px;padding:12px 18px;margin-bottom:14px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;align-items:center;">
+          <div style="border-right:1px solid #DDD0C2;padding-right:10px;">
+            <div style="font-size:12px;font-weight:700;color:#6E5A4B;">${L.reportDate}:</div>
+            <div style="font-size:15px;font-weight:700;color:#30251F;margin-top:2px;">${formattedDate}</div>
+          </div>
+          <div style="border-right:1px solid #DDD0C2;padding-right:10px;">
+            <div style="font-size:12px;font-weight:700;color:#6E5A4B;">${L.totalPipes}:</div>
+            <div style="font-size:15px;font-weight:700;color:#30251F;margin-top:2px;">${report.totals.totalPipes}</div>
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:700;color:#6E5A4B;">${L.totalMeter}:</div>
+            <div style="font-size:15px;font-weight:700;color:#30251F;margin-top:2px;">${report.totals.totalPipeMeter.toFixed(2)} m</div>
+          </div>
         </div>
-        <table style="width:100%;border-collapse:collapse;font-size:13.5px;color:#181412;">
-          <thead>
-            <tr style="background:#49372B;color:#ffffff;">
-              <th style="border:1px solid #49372B;padding:9px 9px;text-align:center;width:36px;">${L.sr}</th>
-              <th style="border:1px solid #49372B;padding:9px 9px;text-align:left;">${L.machineNo}</th>
-              <th style="border:1px solid #49372B;padding:9px 9px;text-align:right;">${L.pipeMeter}</th>
-              <th style="border:1px solid #49372B;padding:9px 9px;text-align:right;">${L.akali}</th>
-              <th style="border:1px solid #49372B;padding:9px 9px;text-align:right;">${L.dhakli}</th>
-              <th style="border:1px solid #49372B;padding:9px 9px;text-align:right;">${L.cheera}</th>
-              <th style="border:1px solid #49372B;padding:9px 9px;text-align:right;">${L.bandpick}</th>
-              <th style="border:1px solid #49372B;padding:9px 9px;text-align:right;">${L.satpick}</th>
-              <th style="border:1px solid #49372B;padding:9px 9px;text-align:right;">${L.niloCut}</th>
-              <th style="border:1px solid #49372B;padding:9px 9px;text-align:left;">${L.remarks}</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-          ${totalsHtml}
-        </table>
+
+        <div style="border:1.5px solid #D8CEC3;border-radius:12px;overflow:hidden;">
+          <table style="width:100%;border-collapse:collapse;font-size:12.5px;color:#181412;">
+            <thead>
+              <tr style="background:#49372B;color:#ffffff;">
+                <th style="border:1px solid #5E483A;padding:10px 6px;text-align:center;width:36px;">${L.sr}</th>
+                <th style="border:1px solid #5E483A;padding:10px 6px;text-align:center;width:72px;">${L.machineNo}</th>
+                <th style="border:1px solid #5E483A;padding:10px 6px;text-align:center;">${L.pipeMeter}</th>
+                <th style="border:1px solid #5E483A;padding:10px 6px;text-align:center;">${L.akali}</th>
+                <th style="border:1px solid #5E483A;padding:10px 6px;text-align:center;">${L.dhakli}</th>
+                <th style="border:1px solid #5E483A;padding:10px 6px;text-align:center;">${L.cheera}</th>
+                <th style="border:1px solid #5E483A;padding:10px 6px;text-align:center;">${L.bandpick}</th>
+                <th style="border:1px solid #5E483A;padding:10px 6px;text-align:center;">${L.satpick}</th>
+                <th style="border:1px solid #5E483A;padding:10px 6px;text-align:center;">${L.niloCut}</th>
+                <th style="border:1px solid #5E483A;padding:10px 6px;text-align:center;">${L.remarks}</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+            ${totalsHtml}
+          </table>
+        </div>
         ${signHtml}
       </div>
-      <div style="display:flex;justify-content:space-between;font-size:12px;color:#30251F;border-top:1px solid #C8BCB0;padding-top:7px;font-weight:500;">
-        <span>VASTRON | ${escapeHtml(factoryName)} | ${L.generatedOn} ${formatDateDDMMYY(new Date().toISOString())}</span>
-        <span>${L.pageOf(p + 1, totalPages)}</span>
+
+      <div style="margin:0 -26px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:0 26px 8px 26px;font-size:12px;color:#30251F;font-weight:600;">
+          <div>
+            <div>VASTRON | ${escapeHtml(factoryName.toUpperCase())}</div>
+            <div style="font-size:11px;color:#6E5A4B;margin-top:2px;">${L.generatedOn} : ${formatDateDDMMYY(new Date().toISOString())}</div>
+          </div>
+          <div>${L.pageOf(p + 1, totalPages)}</div>
+        </div>
+        <div style="height:34px;background:linear-gradient(172deg,#49372B 58%,#B08D62 59%,#B08D62 72%,#49372B 73%);"></div>
       </div>
     `;
 
