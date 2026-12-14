@@ -302,6 +302,22 @@ export async function exportFabricDefectPdf({
       8: { cellWidth: 19 },
       9: { cellWidth: 28, halign: 'center' },
     },
+    didParseCell: (data) => {
+      const colIdx = data.column.index;
+      if (colIdx >= 3 && colIdx <= 8) {
+        const numVal = parseFloat(String(data.cell.raw ?? '0'));
+        if (!Number.isNaN(numVal) && numVal > 0) {
+          data.cell.styles.fontStyle = 'bold';
+          data.cell.styles.textColor = [185, 28, 28]; // High-contrast deep red #B91C1C
+          if (data.section === 'body') {
+            data.cell.styles.fillColor = [254, 242, 242]; // Soft rose tint #FEF2F2
+            data.cell.styles.fontSize = 9.5;
+          }
+        } else if (data.section === 'body') {
+          data.cell.styles.textColor = [110, 90, 75];
+        }
+      }
+    },
     margin: { top: 49, left: margin, right: margin, bottom: 34 },
   });
 
@@ -391,19 +407,29 @@ async function exportUnicodePdf({
     container.style.backgroundPosition = 'center';
     container.style.backgroundSize = '340px';
 
+    const defectCellStyle = (val: number) =>
+      val > 0
+        ? 'border:1px solid #E0D6CA;padding:7px 6px;text-align:center;font-weight:700;color:#B91C1C;background:#FEF2F2;font-size:13.5px;'
+        : 'border:1px solid #E0D6CA;padding:7px 6px;text-align:center;color:#6E5A4B;';
+
+    const defectTotalStyle = (val: number) =>
+      val > 0
+        ? 'border:1px solid #D8CEC3;padding:9px 6px;text-align:center;font-weight:700;color:#B91C1C;'
+        : 'border:1px solid #D8CEC3;padding:9px 6px;text-align:center;';
+
     const rowsHtml = slice
       .map(
         (e, i) => `
       <tr style="background:${i % 2 === 1 ? '#FDFBF8' : '#FFFFFF'};">
         <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${p * ROWS_PER_PAGE + i + 1}</td>
         <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;font-weight:700;">${escapeHtml(e.machineNumber)}</td>
-        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${e.pipeMeter.toFixed(2)}</td>
-        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${e.akali}</td>
-        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${e.dhakli}</td>
-        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${e.cheera.toFixed(2)}</td>
-        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${e.bandpick}</td>
-        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${e.satpick}</td>
-        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${e.niloCut.toFixed(2)}</td>
+        <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;font-weight:600;">${e.pipeMeter.toFixed(2)}</td>
+        <td style="${defectCellStyle(e.akali)}">${e.akali}</td>
+        <td style="${defectCellStyle(e.dhakli)}">${e.dhakli}</td>
+        <td style="${defectCellStyle(e.cheera)}">${e.cheera.toFixed(2)}</td>
+        <td style="${defectCellStyle(e.bandpick)}">${e.bandpick}</td>
+        <td style="${defectCellStyle(e.satpick)}">${e.satpick}</td>
+        <td style="${defectCellStyle(e.niloCut)}">${e.niloCut.toFixed(2)}</td>
         <td style="border:1px solid #E0D6CA;padding:7px 6px;text-align:center;">${escapeHtml(e.remarks || '—')}</td>
       </tr>`,
       )
@@ -414,12 +440,12 @@ async function exportUnicodePdf({
           <tr style="background:#F5EFE8;font-weight:700;color:#30251F;">
             <td colspan="2" style="border:1px solid #D8CEC3;padding:9px 8px;text-align:center;">${L.totalsRow} (${report.totals.totalPipes})</td>
             <td style="border:1px solid #D8CEC3;padding:9px 6px;text-align:center;">${report.totals.totalPipeMeter.toFixed(2)} m</td>
-            <td style="border:1px solid #D8CEC3;padding:9px 6px;text-align:center;">${report.totals.totalAkali}</td>
-            <td style="border:1px solid #D8CEC3;padding:9px 6px;text-align:center;">${report.totals.totalDhakli}</td>
-            <td style="border:1px solid #D8CEC3;padding:9px 6px;text-align:center;">${report.totals.totalCheera.toFixed(2)} m</td>
-            <td style="border:1px solid #D8CEC3;padding:9px 6px;text-align:center;">${report.totals.totalBandpick}</td>
-            <td style="border:1px solid #D8CEC3;padding:9px 6px;text-align:center;">${report.totals.totalSatpick}</td>
-            <td style="border:1px solid #D8CEC3;padding:9px 6px;text-align:center;">${report.totals.totalNiloCut.toFixed(2)} m</td>
+            <td style="${defectTotalStyle(report.totals.totalAkali)}">${report.totals.totalAkali}</td>
+            <td style="${defectTotalStyle(report.totals.totalDhakli)}">${report.totals.totalDhakli}</td>
+            <td style="${defectTotalStyle(report.totals.totalCheera)}">${report.totals.totalCheera.toFixed(2)} m</td>
+            <td style="${defectTotalStyle(report.totals.totalBandpick)}">${report.totals.totalBandpick}</td>
+            <td style="${defectTotalStyle(report.totals.totalSatpick)}">${report.totals.totalSatpick}</td>
+            <td style="${defectTotalStyle(report.totals.totalNiloCut)}">${report.totals.totalNiloCut.toFixed(2)} m</td>
             <td style="border:1px solid #D8CEC3;padding:9px 6px;"></td>
           </tr>
         </tfoot>`
