@@ -108,12 +108,14 @@ export interface BatchUpdateResult {
 export interface MachineLoadBeamInput {
   beamId: string;
   notes?: string;
+  loadedAt?: string;
 }
 
 export interface MachineUnloadBeamInput {
   endingMeters?: number;
   outcomeStatus?: 'IN_GODOWN' | 'FINISHED' | 'SHORTAGE';
   notes?: string;
+  unloadedAt?: string;
 }
 
 export interface MachineQueryParams {

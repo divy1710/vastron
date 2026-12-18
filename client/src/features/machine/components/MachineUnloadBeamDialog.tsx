@@ -25,6 +25,7 @@ export const MachineUnloadBeamDialog: React.FC<MachineUnloadBeamDialogProps> = (
   const [outcomeStatus, setOutcomeStatus] = useState<'IN_GODOWN' | 'FINISHED' | 'SHORTAGE'>(
     'IN_GODOWN',
   );
+  const [unloadedAt, setUnloadedAt] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +34,11 @@ export const MachineUnloadBeamDialog: React.FC<MachineUnloadBeamDialogProps> = (
     if (machine?.loadedBeam) {
       setEndingMeters(machine.loadedBeam.remainingLengthMeters);
       setOutcomeStatus('IN_GODOWN');
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      setUnloadedAt(
+        `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`,
+      );
       setNotes('');
       setError(null);
     }
@@ -69,6 +75,7 @@ export const MachineUnloadBeamDialog: React.FC<MachineUnloadBeamDialogProps> = (
         endingMeters,
         outcomeStatus,
         notes: notes.trim() || undefined,
+        unloadedAt: unloadedAt ? new Date(unloadedAt).toISOString() : undefined,
       });
       toast.success(
         `Beam ${beamNumber} successfully unloaded from ${machine.machineNumber}.`,
@@ -231,10 +238,32 @@ export const MachineUnloadBeamDialog: React.FC<MachineUnloadBeamDialogProps> = (
                   : 'bg-slate-800/80 border border-slate-700 text-slate-100 focus:border-teal-500'
               }`}
             >
-              <option value="IN_GODOWN">Return to Godown (Partially run, available for reload)</option>
-              <option value="FINISHED">Finished (Beam is empty / completed)</option>
-              <option value="SHORTAGE">Shortage (Beam ended short or has defects)</option>
+              <option value="FINISHED">Bhidan</option>
+              <option value="IN_GODOWN">Partial</option>
             </select>
+          </div>
+
+          {/* Unload Date & Time */}
+          <div>
+            <label
+              className={`block text-xs font-semibold mb-1.5 ${
+                isLight ? 'text-[#30251F]' : 'text-slate-300'
+              }`}
+            >
+              Unload Date &amp; Time <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="datetime-local"
+              required
+              value={unloadedAt}
+              onChange={(e) => setUnloadedAt(e.target.value)}
+              disabled={submitting}
+              className={`w-full px-3 py-2 rounded-xl text-xs transition focus:outline-none ${
+                isLight
+                  ? 'bg-[#FAF8F5] border border-[#D8CEC3] text-[#30251F] focus:border-[#49372B]'
+                  : 'bg-slate-800/80 border border-slate-700 text-slate-100 focus:border-teal-500'
+              }`}
+            />
           </div>
 
           {/* Notes */}

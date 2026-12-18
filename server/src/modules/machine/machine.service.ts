@@ -533,11 +533,24 @@ export class MachineService {
       throw new ApiError(400, 'Cannot load beam with 0 remaining meters.');
     }
 
-    const now = new Date();
+    const loadDate = input.loadedAt ? new Date(input.loadedAt) : new Date();
+    if (Number.isNaN(loadDate.getTime())) {
+      throw new ApiError(400, 'Invalid mount date and time');
+    }
     const updatedMachine = await prisma.$transaction(async (tx) => {
+      const beamFabric = await tx.fabric.findUnique({
+        where: { id: beam.fabricId },
+        select: { id: true, ppi: true },
+      });
+
       const m = await tx.machine.update({
         where: { id: machine.id },
-        data: { loadedBeamId: beam.id, updatedBy: actor.id },
+        data: {
+          loadedBeamId: beam.id,
+          fabricId: beam.fabricId,
+          ...(beamFabric && toNum(beamFabric.ppi) > 0 ? { ppi: beamFabric.ppi } : {}),
+          updatedBy: actor.id,
+        },
         include: MACHINE_INCLUDE,
       });
 
@@ -547,7 +560,7 @@ export class MachineService {
           status: BeamStatus.LOADED,
           loadedMachineId: machine.id,
           loadedMachineNumber: machine.machineNumber,
-          loadedAt: now,
+          loadedAt: loadDate,
           unloadedAt: null,
           updatedBy: actor.id,
         },
@@ -559,7 +572,7 @@ export class MachineService {
           beamId: beam.id,
           machineId: machine.id,
           machineNumber: machine.machineNumber,
-          loadedAt: now,
+          loadedAt: loadDate,
           startingMeters: beam.remainingLengthMeters,
           status: BeamStatus.LOADED,
           notes: input.notes?.trim() || null,
@@ -614,7 +627,10 @@ export class MachineService {
     }
 
     const usedMeters = Math.max(0, startingMeters - endingMeters);
-    const now = new Date();
+    const unloadDate = input.unloadedAt ? new Date(input.unloadedAt) : new Date();
+    if (Number.isNaN(unloadDate.getTime())) {
+      throw new ApiError(400, 'Invalid unload date and time');
+    }
     const outcomeStatus = input.outcomeStatus || BeamStatus.IN_GODOWN;
 
     const updatedMachine = await prisma.$transaction(async (tx) => {
@@ -623,7 +639,7 @@ export class MachineService {
         data: {
           remainingLengthMeters: endingMeters,
           status: outcomeStatus,
-          unloadedAt: now,
+          unloadedAt: unloadDate,
           loadedMachineId: null,
           loadedMachineNumber: null,
           updatedBy: actor.id,
@@ -642,8 +658,8 @@ export class MachineService {
           beamId: beam.id,
           machineId: machine.id,
           machineNumber: machine.machineNumber,
-          loadedAt: beam.loadedAt || now,
-          unloadedAt: now,
+          loadedAt: beam.loadedAt || unloadDate,
+          unloadedAt: unloadDate,
           startingMeters,
           endingMeters,
           usedMeters,

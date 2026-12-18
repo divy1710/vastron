@@ -10,6 +10,7 @@ import {
   ChevronRight,
   X,
   AlertTriangle,
+  FileDown,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -30,6 +31,11 @@ import { BeamFormDialog } from '../components/BeamFormDialog';
 import { BeamDetailDialog } from '../components/BeamDetailDialog';
 import { BeamStatusDialog } from '../components/BeamStatusDialog';
 import { BeamLoadDialog } from '../components/BeamLoadDialog';
+import {
+  exportBeamMasterPdf,
+  BEAM_REPORT_TYPE_LABELS,
+  type BeamPdfReportType,
+} from '../utils/beam-pdf';
 import { useTheme } from '@/context/ThemeContext';
 import { useLanguage } from '@/context/LanguageContext';
 import axios from 'axios';
@@ -104,6 +110,12 @@ export const BeamMasterPage: React.FC = () => {
     beam: null,
     mode: 'load',
   });
+
+  // PDF Report Modal
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [pdfReportType, setPdfReportType] = useState<BeamPdfReportType>('ALL');
+  const [pdfIncludeInactive, setPdfIncludeInactive] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   // ── Fetch Beams ─────────────────────────────────────────────────────────────
   const fetchBeams = useCallback(async () => {
@@ -216,11 +228,11 @@ export const BeamMasterPage: React.FC = () => {
   };
 
   // ── Load & Unload Handlers ──────────────────────────────────────────────────
-  const handleLoadSubmit = async (machineNumber?: string, notes?: string) => {
+  const handleLoadSubmit = async (machineNumber?: string, notes?: string, loadedAt?: string) => {
     if (!loadDialogState.beam) return;
     setIsSubmitting(true);
     try {
-      await BeamService.loadBeam(loadDialogState.beam.id, { machineNumber, notes });
+      await BeamService.loadBeam(loadDialogState.beam.id, { machineNumber, notes, loadedAt });
       toast.success(`Beam ${loadDialogState.beam.beamNumber} loaded onto loom successfully`);
       setLoadDialogState({ isOpen: false, beam: null, mode: 'load' });
       void fetchBeams();
@@ -239,6 +251,7 @@ export const BeamMasterPage: React.FC = () => {
     outcomeStatus: BeamStatus.IN_GODOWN | BeamStatus.FINISHED | BeamStatus.SHORTAGE,
     endingMeters?: number,
     notes?: string,
+    unloadedAt?: string,
   ) => {
     if (!loadDialogState.beam) return;
     setIsSubmitting(true);
@@ -247,6 +260,7 @@ export const BeamMasterPage: React.FC = () => {
         outcomeStatus,
         endingMeters,
         notes,
+        unloadedAt,
       });
       toast.success(`Beam ${loadDialogState.beam.beamNumber} unloaded successfully`);
       setLoadDialogState({ isOpen: false, beam: null, mode: 'unload' });
@@ -322,7 +336,20 @@ export const BeamMasterPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setPdfModalOpen(true)}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors ${
+                isLight
+                  ? 'border-[#D8CEC3] bg-white text-[#49372B] hover:bg-[#FAF8F5]'
+                  : 'border-slate-700 bg-slate-900/60 text-slate-200 hover:bg-slate-800 hover:text-white'
+              } ${FOCUS}`}
+            >
+              <FileDown size={14} />
+              <span>Export PDF</span>
+            </button>
+
             <button
               onClick={() => void fetchBeams()}
               title={t('common.refresh')}
@@ -832,6 +859,158 @@ export const BeamMasterPage: React.FC = () => {
         onLoadSubmit={handleLoadSubmit}
         onUnloadSubmit={handleUnloadSubmit}
       />
+
+      {/* ── Beam Master PDF Report Modal ── */}
+      {pdfModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs"
+          onClick={() => !exportingPdf && setPdfModalOpen(false)}
+        >
+          <div
+            className={`w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4 ${
+              isLight ? 'bg-white border-[#E6E0D8] text-[#30251F]' : 'bg-slate-900 border-slate-800 text-slate-100'
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className={`p-2 rounded-xl border ${
+                    isLight
+                      ? 'bg-[#FAF8F5] border-[#D8CEC3] text-[#49372B]'
+                      : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                  }`}
+                >
+                  <FileDown size={18} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold">Export Beam Master PDF</h3>
+                  <p className={`text-xs ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>
+                    Select the beam report type to download
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={exportingPdf}
+                onClick={() => setPdfModalOpen(false)}
+                className={`p-1 rounded-lg ${isLight ? 'text-[#6B5B52] hover:bg-[#FAF8F5]' : 'text-slate-400 hover:bg-slate-800'}`}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <label className={`block text-xs font-semibold ${isLight ? 'text-[#49372B]' : 'text-slate-300'}`}>
+                Report Type
+              </label>
+              <div className="grid grid-cols-1 gap-2">
+                {(Object.keys(BEAM_REPORT_TYPE_LABELS) as BeamPdfReportType[]).map((type) => {
+                  const active = pdfReportType === type;
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => setPdfReportType(type)}
+                      className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-colors ${
+                        active
+                          ? isLight
+                            ? 'bg-[#49372B] text-white border-[#49372B]'
+                            : 'bg-emerald-500/20 text-emerald-300 border-emerald-500'
+                          : isLight
+                            ? 'bg-[#FAF8F5] text-[#30251F] border-[#E6E0D8] hover:border-[#D8CEC3]'
+                            : 'bg-slate-950/60 text-slate-300 border-slate-800 hover:border-slate-700'
+                      }`}
+                    >
+                      {BEAM_REPORT_TYPE_LABELS[type]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2 text-xs cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={pdfIncludeInactive}
+                onChange={(e) => setPdfIncludeInactive(e.target.checked)}
+                className={`w-4 h-4 rounded ${isLight ? 'accent-[#49372B]' : 'accent-emerald-500'}`}
+              />
+              <span>Include inactive / archived beams</span>
+            </label>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={exportingPdf}
+                onClick={() => setPdfModalOpen(false)}
+                className={`px-4 py-2 rounded-lg border text-xs font-semibold ${
+                  isLight
+                    ? 'border-[#D8CEC3] bg-white text-[#6B5B52] hover:bg-[#FAF8F5]'
+                    : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={exportingPdf}
+                onClick={async () => {
+                  try {
+                    setExportingPdf(true);
+                    const collected: Beam[] = [];
+                    let p = 1;
+                    let totalP = 1;
+                    do {
+                      const query: BeamQueryParams = {
+                        page: p,
+                        limit: 100,
+                        sortBy: 'beamNumber',
+                        sortOrder: 'asc',
+                      };
+                      if (!pdfIncludeInactive) query.isActive = true;
+                      if (pdfReportType === 'LOW_METERS') {
+                        query.lowMeters = true;
+                      } else if (pdfReportType !== 'ALL') {
+                        query.status = pdfReportType as BeamStatus;
+                      }
+                      const res = await BeamService.getBeams(query);
+                      collected.push(...res.items);
+                      totalP = res.pagination.totalPages || 1;
+                      p++;
+                    } while (p <= totalP);
+
+                    if (collected.length === 0) {
+                      toast.info('No beams found for the selected report type.');
+                      return;
+                    }
+
+                    exportBeamMasterPdf({
+                      beams: collected,
+                      reportType: pdfReportType,
+                      factoryName: user?.factoryName || BRAND.name,
+                    });
+                    toast.success(`Downloaded ${BEAM_REPORT_TYPE_LABELS[pdfReportType]}`);
+                    setPdfModalOpen(false);
+                  } catch (err: any) {
+                    toast.error(err.response?.data?.message || 'Failed to generate Beam Master PDF');
+                  } finally {
+                    setExportingPdf(false);
+                  }
+                }}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white disabled:opacity-60 ${
+                  isLight ? 'bg-[#49372B] hover:bg-[#30251F]' : 'bg-emerald-600 hover:bg-emerald-500'
+                }`}
+              >
+                {exportingPdf ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} />}
+                <span>Download PDF</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

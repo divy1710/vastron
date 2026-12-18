@@ -121,11 +121,12 @@ export const ProductionSheetPage: React.FC = () => {
     setIsDirty(false);
 
     try {
-      // 1. Fetch fabrics, machines, sheet, and production preferences in parallel
-      const [fabrics, machines, existing, prefs] = await Promise.all([
+      // 1. Fetch fabrics, machines, sheet, shift beams, and production preferences in parallel
+      const [fabrics, machines, existing, shiftBeams, prefs] = await Promise.all([
         FabricService.getActiveFabrics(),
         ProductionService.getActiveMachines(),
         ProductionService.getByDate(selectedDate, selectedShift),
+        ProductionService.getShiftBeams(selectedDate, selectedShift).catch(() => ({} as Record<string, any>)),
         settingsService.getProductionPreferences().catch(() => null),
       ]);
 
@@ -140,6 +141,7 @@ export const ProductionSheetPage: React.FC = () => {
         // Map existing entries to editable rows
         const mappedRows: EditableProductionRow[] = existing.entries.map((e) => {
           const m = machineMap.get(e.machineId);
+          const sb = shiftBeams[e.machineId];
           const assignedFabricId = m?.fabric?.id;
           const assignedFabricName = m?.fabric ? m.fabric.name : undefined;
           const assignedFabricCode = m?.fabric?.code;
@@ -165,9 +167,9 @@ export const ProductionSheetPage: React.FC = () => {
             efficiencyPercent: e.efficiencyPercent,
             notes: e.notes,
             hasFabric: Boolean(e.fabricNameSnapshot && e.fabricNameSnapshot !== 'NOT_ASSIGNED'),
-            hasLoadedBeam: Boolean(m?.loadedBeamId && m?.loadedBeam && m.loadedBeam.status === 'LOADED'),
-            loadedBeamNumber: m?.loadedBeam?.beamNumber,
-            loadedBeamRemainingMeters: m?.loadedBeam?.remainingLengthMeters,
+            hasLoadedBeam: Boolean(sb),
+            loadedBeamNumber: sb?.beamNumber,
+            loadedBeamRemainingMeters: sb?.remainingLengthMeters,
           };
         });
 
@@ -180,20 +182,29 @@ export const ProductionSheetPage: React.FC = () => {
         const durationHours = selectedShift === ShiftType.DAY ? 11 : 13;
 
         const defaultRows: EditableProductionRow[] = machines.map((m) => {
-          const ppiToUse = m.fabric?.ppi && m.fabric.ppi > 0 ? m.fabric.ppi : m.ppi;
+          const sb = shiftBeams[m.id];
+          const effectiveFabricId = sb?.fabricId || m.fabric?.id;
+          const effectiveFabricName = sb?.fabricName || (m.fabric ? m.fabric.name : 'NOT_ASSIGNED');
+          const effectiveFabricCode = sb?.fabricCode || m.fabric?.code;
+          const ppiToUse =
+            sb?.ppi && sb.ppi > 0
+              ? sb.ppi
+              : m.fabric?.ppi && m.fabric.ppi > 0
+                ? m.fabric.ppi
+                : m.ppi;
           const theoretical = calculateTheoreticalProduction(m.rpm, ppiToUse, durationHours);
-          const hasFabric = Boolean(m.fabric);
+          const hasFabric = Boolean(effectiveFabricId);
 
           return {
             machineId: m.id,
             machineNumber: m.machineNumber,
             machineName: m.name,
-            fabricId: m.fabric?.id,
-            fabricName: m.fabric ? m.fabric.name : 'NOT_ASSIGNED',
-            fabricCode: m.fabric?.code,
-            assignedFabricId: m.fabric?.id,
-            assignedFabricName: m.fabric ? m.fabric.name : 'NOT_ASSIGNED',
-            assignedFabricCode: m.fabric?.code,
+            fabricId: effectiveFabricId,
+            fabricName: effectiveFabricName,
+            fabricCode: effectiveFabricCode,
+            assignedFabricId: effectiveFabricId,
+            assignedFabricName: effectiveFabricName,
+            assignedFabricCode: effectiveFabricCode,
             isQualityUnlocked: false,
             machineStatus: m.status,
             rpm: m.rpm,
@@ -205,9 +216,9 @@ export const ProductionSheetPage: React.FC = () => {
             efficiencyPercent: 0,
             notes: '',
             hasFabric,
-            hasLoadedBeam: Boolean(m.loadedBeamId && m.loadedBeam && m.loadedBeam.status === 'LOADED'),
-            loadedBeamNumber: m.loadedBeam?.beamNumber,
-            loadedBeamRemainingMeters: m.loadedBeam?.remainingLengthMeters,
+            hasLoadedBeam: Boolean(sb),
+            loadedBeamNumber: sb?.beamNumber,
+            loadedBeamRemainingMeters: sb?.remainingLengthMeters,
           };
         });
 

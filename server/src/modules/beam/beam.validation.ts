@@ -142,6 +142,7 @@ export const updateBeamStatusSchema = z.object({
     .trim()
     .max(500, 'Notes cannot exceed 500 characters')
     .optional(),
+  loadedAt: z.string().optional(),
 });
 
 // ─── Load Beam ────────────────────────────────────────────────────────────────
@@ -156,6 +157,7 @@ export const loadBeamSchema = z.object({
     .trim()
     .max(500, 'Notes cannot exceed 500 characters')
     .optional(),
+  loadedAt: z.string().optional(),
 });
 
 // ─── Unload Beam ──────────────────────────────────────────────────────────────
@@ -176,6 +178,7 @@ export const unloadBeamSchema = z.object({
     .trim()
     .max(500, 'Notes cannot exceed 500 characters')
     .optional(),
+  unloadedAt: z.string().optional(),
 });
 
 // ─── Query Beams ──────────────────────────────────────────────────────────────

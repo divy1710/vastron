@@ -204,28 +204,32 @@ export const FabricDetailDialog: React.FC<FabricDetailDialogProps> = ({
               }`}
             >
               <DetailRow
-                label="Warp Yarn ID"
+                label="Warp Yarn"
                 isLight={isLight}
                 value={
                   <span
-                    className={`font-mono ${
-                      isLight ? 'text-[#49372B] font-semibold' : 'text-blue-300'
+                    className={`font-semibold ${
+                      isLight ? 'text-[#49372B]' : 'text-blue-300'
                     }`}
                   >
-                    {fabric.warpYarnId}
+                    {fabric.warpYarn
+                      ? `${fabric.warpYarn.name} (${fabric.warpYarn.denier}D • ${fabric.warpYarn.yarnType})`
+                      : fabric.warpYarnId}
                   </span>
                 }
               />
               <DetailRow
-                label="Weft Yarn ID"
+                label="Weft Yarn"
                 isLight={isLight}
                 value={
                   <span
-                    className={`font-mono ${
-                      isLight ? 'text-[#49372B] font-semibold' : 'text-cyan-300'
+                    className={`font-semibold ${
+                      isLight ? 'text-[#49372B]' : 'text-cyan-300'
                     }`}
                   >
-                    {fabric.weftYarnId}
+                    {fabric.weftYarn
+                      ? `${fabric.weftYarn.name} (${fabric.weftYarn.denier}D • ${fabric.weftYarn.yarnType})`
+                      : fabric.weftYarnId}
                   </span>
                 }
               />

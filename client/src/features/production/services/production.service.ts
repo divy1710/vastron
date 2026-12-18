@@ -157,6 +157,46 @@ export class ProductionService {
     return allMachines;
   }
 
+  static async getShiftBeams(
+    date: string,
+    shift: ShiftType,
+  ): Promise<
+    Record<
+      string,
+      {
+        beamId: string;
+        beamNumber: string;
+        remainingLengthMeters: number;
+        status: string;
+        loadedAt: string;
+        fabricId: string;
+        fabricName: string;
+        fabricCode: string;
+        ppi: number;
+      }
+    >
+  > {
+    const response = await apiClient.get<
+      ApiResponse<
+        Record<
+          string,
+          {
+            beamId: string;
+            beamNumber: string;
+            remainingLengthMeters: number;
+            status: string;
+            loadedAt: string;
+            fabricId: string;
+            fabricName: string;
+            fabricCode: string;
+            ppi: number;
+          }
+        >
+      >
+    >('/production-sheets/shift-beams', { params: { date, shift } });
+    return response.data.data || {};
+  }
+
   static async deleteSheet(sheetId: string): Promise<void> {
     await apiClient.delete(`/production-sheets/${sheetId}`);
   }

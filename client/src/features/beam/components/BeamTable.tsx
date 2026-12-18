@@ -87,13 +87,27 @@ export const BeamTable: React.FC<BeamTableProps> = ({
               {/* Card Header: Beam #, Pipe #, Status Badge */}
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span
                       className={`font-mono text-[10px] ${
                         isLight ? 'text-[#8A786E]' : 'text-slate-500'
                       }`}
                     >
                       #{startIndex + idx}
+                    </span>
+                    <span
+                      className={`font-mono text-xs px-2 py-0.5 rounded-md border font-bold inline-flex items-center gap-1 ${
+                        beam.loadedMachineNumber
+                          ? isLight
+                            ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                            : 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
+                          : isLight
+                            ? 'border-[#E6E0D8] bg-[#FAF8F5] text-[#8A786E]'
+                            : 'border-slate-700 bg-slate-900 text-slate-400'
+                      }`}
+                    >
+                      <Cpu size={11} />
+                      <span>{beam.loadedMachineNumber ? `MC: ${beam.loadedMachineNumber}` : 'MC: —'}</span>
                     </span>
                     <span
                       className={`font-mono text-xs px-2.5 py-0.5 rounded-md border font-bold ${
@@ -405,6 +419,9 @@ export const BeamTable: React.FC<BeamTableProps> = ({
                 <th className="px-3.5 py-3 text-left text-[11px] font-medium uppercase tracking-[0.14em] w-10 font-mono">
                   #
                 </th>
+                <th className="px-3.5 py-3 text-left text-[11px] font-medium uppercase tracking-[0.14em] font-mono">
+                  M/C No.
+                </th>
                 <th className="px-3.5 py-3 text-left text-[11px] font-medium uppercase tracking-[0.14em]">
                   Beam No
                 </th>
@@ -428,9 +445,6 @@ export const BeamTable: React.FC<BeamTableProps> = ({
                 </th>
                 <th className="px-3.5 py-3 text-left text-[11px] font-medium uppercase tracking-[0.14em]">
                   Status
-                </th>
-                <th className="px-3.5 py-3 text-left text-[11px] font-medium uppercase tracking-[0.14em] font-mono">
-                  Machine
                 </th>
                 <th className="px-3.5 py-3 text-center text-[11px] font-medium uppercase tracking-[0.14em]">
                   Actions
@@ -457,7 +471,22 @@ export const BeamTable: React.FC<BeamTableProps> = ({
                       {startIndex + idx}
                     </td>
 
-                    {/* Beam Number */}
+                    {/* Loaded Machine (1st) */}
+                    <td className="px-3.5 py-3 text-xs font-mono">
+                      {beam.loadedMachineNumber ? (
+                        <span
+                          className={`font-bold ${
+                            isLight ? 'text-emerald-700' : 'text-emerald-400'
+                          }`}
+                        >
+                          {beam.loadedMachineNumber}
+                        </span>
+                      ) : (
+                        <span className={isLight ? 'text-[#8A786E]' : 'text-slate-600'}>—</span>
+                      )}
+                    </td>
+
+                    {/* Beam Number (2nd) */}
                     <td className="px-3.5 py-3">
                       <span
                         className={`font-mono text-xs font-bold px-2.5 py-1 rounded-md border ${
@@ -579,21 +608,6 @@ export const BeamTable: React.FC<BeamTableProps> = ({
                       >
                         {BEAM_STATUS_LABELS[beam.status]}
                       </span>
-                    </td>
-
-                    {/* Loaded Machine */}
-                    <td className="px-3.5 py-3 text-xs font-mono">
-                      {beam.loadedMachineNumber ? (
-                        <span
-                          className={`font-semibold ${
-                            isLight ? 'text-emerald-700' : 'text-emerald-400'
-                          }`}
-                        >
-                          {beam.loadedMachineNumber}
-                        </span>
-                      ) : (
-                        <span className={isLight ? 'text-[#8A786E]' : 'text-slate-600'}>—</span>
-                      )}
                     </td>
 
                     {/* Actions */}

@@ -5,6 +5,7 @@ import { validate } from '../../middleware/validate';
 import { UserRole } from '../user/user.model';
 import {
   getByDateAndShift,
+  getShiftBeams,
   getSheetById,
   saveSheet,
   completeSheet,
@@ -29,6 +30,7 @@ router.get('/', validate(queryProductionSheetSchema, 'query'), listSheets);
 
 // ── By-Date Lookup (Registered BEFORE /:id to prevent route shadowing) ─────────
 router.get('/by-date', validate(getByDateQuerySchema, 'query'), getByDateAndShift);
+router.get('/shift-beams', validate(getByDateQuerySchema, 'query'), getShiftBeams);
 
 // ── Detail Read ───────────────────────────────────────────────────────────────
 router.get('/:id', getSheetById);

@@ -73,6 +73,7 @@ export interface Beam {
   status: BeamStatus;
   loadedMachineId?: string;
   loadedMachineNumber?: string;
+  lastLoadedMachineNumber?: string;
   loadedAt?: string;
   unloadedAt?: string;
   alertAtMeters: number;
@@ -119,12 +120,14 @@ export interface UpdateBeamStatusInput {
 export interface LoadBeamInput {
   machineNumber?: string;
   notes?: string;
+  loadedAt?: string;
 }
 
 export interface UnloadBeamInput {
   outcomeStatus: BeamStatus.IN_GODOWN | BeamStatus.FINISHED | BeamStatus.SHORTAGE;
   endingMeters?: number;
   notes?: string;
+  unloadedAt?: string;
 }
 
 export interface BeamHistory {

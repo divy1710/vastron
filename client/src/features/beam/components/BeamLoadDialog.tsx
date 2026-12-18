@@ -9,6 +9,8 @@ import {
 import { useTheme } from '@/context/ThemeContext';
 import type { Beam } from '../types/beam.types';
 import { BeamStatus } from '../types/beam.types';
+import { MachineService } from '@/features/machine/services/machine.service';
+import type { Machine } from '@/features/machine/types/machine.types';
 
 interface BeamLoadDialogProps {
   beam: Beam | null;
@@ -16,11 +18,12 @@ interface BeamLoadDialogProps {
   isOpen: boolean;
   isSubmitting: boolean;
   onClose: () => void;
-  onLoadSubmit: (machineNumber?: string, notes?: string) => Promise<void>;
+  onLoadSubmit: (machineNumber?: string, notes?: string, loadedAt?: string) => Promise<void>;
   onUnloadSubmit: (
     outcomeStatus: BeamStatus.IN_GODOWN | BeamStatus.FINISHED | BeamStatus.SHORTAGE,
     endingMeters?: number,
     notes?: string,
+    unloadedAt?: string,
   ) => Promise<void>;
 }
 
@@ -37,6 +40,10 @@ export const BeamLoadDialog: React.FC<BeamLoadDialogProps> = ({
   const isLight = actualTheme === 'light';
 
   const [machineNumber, setMachineNumber] = useState('');
+  const [machines, setMachines] = useState<Machine[]>([]);
+  const [loadingMachines, setLoadingMachines] = useState(false);
+  const [loadedAt, setLoadedAt] = useState('');
+  const [unloadedAt, setUnloadedAt] = useState('');
   const [notes, setNotes] = useState('');
   const [outcomeStatus, setOutcomeStatus] = useState<
     BeamStatus.IN_GODOWN | BeamStatus.FINISHED | BeamStatus.SHORTAGE
@@ -47,13 +54,42 @@ export const BeamLoadDialog: React.FC<BeamLoadDialogProps> = ({
   useEffect(() => {
     if (beam && isOpen) {
       setMachineNumber(beam.loadedMachineNumber || '');
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const nowLocal = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      setLoadedAt(nowLocal);
+      setUnloadedAt(nowLocal);
       setNotes('');
       setEndingMeters(beam.remainingLengthMeters);
       setOutcomeStatus(
         beam.remainingLengthMeters === 0 ? BeamStatus.FINISHED : BeamStatus.IN_GODOWN,
       );
       setError(null);
+
+      if (mode === 'load') {
+        let cancelled = false;
+        setLoadingMachines(true);
+        MachineService.getMachines({
+          isActive: true,
+          limit: 200,
+          sortBy: 'machineNumber',
+          sortOrder: 'asc',
+        })
+          .then((res) => {
+            if (!cancelled) setMachines(res.machines || []);
+          })
+          .catch(() => {
+            if (!cancelled) setMachines([]);
+          })
+          .finally(() => {
+            if (!cancelled) setLoadingMachines(false);
+          });
+        return () => {
+          cancelled = true;
+        };
+      }
     }
+    return undefined;
   }, [beam, isOpen, mode]);
 
   if (!isOpen || !beam) return null;
@@ -63,7 +99,8 @@ export const BeamLoadDialog: React.FC<BeamLoadDialogProps> = ({
     setError(null);
 
     if (mode === 'load') {
-      await onLoadSubmit(machineNumber.trim() || undefined, notes.trim() || undefined);
+      const isoLoadedAt = loadedAt ? new Date(loadedAt).toISOString() : undefined;
+      await onLoadSubmit(machineNumber.trim() || undefined, notes.trim() || undefined, isoLoadedAt);
     } else {
       if (endingMeters < 0) {
         setError('Ending meters cannot be negative');
@@ -75,7 +112,8 @@ export const BeamLoadDialog: React.FC<BeamLoadDialogProps> = ({
         );
         return;
       }
-      await onUnloadSubmit(outcomeStatus, endingMeters, notes.trim() || undefined);
+      const isoUnloadedAt = unloadedAt ? new Date(unloadedAt).toISOString() : undefined;
+      await onUnloadSubmit(outcomeStatus, endingMeters, notes.trim() || undefined, isoUnloadedAt);
     }
   };
 
@@ -148,16 +186,51 @@ export const BeamLoadDialog: React.FC<BeamLoadDialogProps> = ({
                 }`}>
                   Loom / Machine Number <span className={`font-normal ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>(Optional)</span>
                 </label>
-                <input
-                  type="text"
+                <select
                   value={machineNumber}
                   onChange={(e) => setMachineNumber(e.target.value)}
-                  placeholder="e.g. WJ-01 or Loom 12"
+                  disabled={isSubmitting || loadingMachines}
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 transition cursor-pointer ${
+                    isLight
+                      ? 'bg-[#FAF8F5] border-[#D8CEC3] text-[#30251F] focus:border-[#B08D62] focus:ring-[#B08D62]/20'
+                      : 'bg-slate-800/80 border-slate-700 text-slate-100 focus:ring-emerald-500/20'
+                  }`}
+                >
+                  <option value="">
+                    {loadingMachines ? 'Loading machines...' : 'Select Loom / Machine...'}
+                  </option>
+                  {machines.map((m) => {
+                    const occupied = Boolean(m.loadedBeamId && m.loadedBeamId !== beam.id);
+                    const inMaint = m.status === 'MAINTENANCE';
+                    const disabled = occupied || inMaint;
+                    return (
+                      <option key={m.id} value={m.machineNumber} disabled={disabled}>
+                        {m.machineNumber}
+                        {m.name ? ` — ${m.name}` : ''}
+                        {occupied && m.loadedBeam ? ` (Loaded: ${m.loadedBeam.beamNumber})` : ''}
+                        {inMaint ? ' (Maintenance)' : ''}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              <div>
+                <label className={`block text-xs font-semibold uppercase tracking-wider mb-1.5 ${
+                  isLight ? 'text-[#49372B]' : 'text-slate-300'
+                }`}>
+                  Mount Date &amp; Time <span className="text-rose-400">*</span>
+                </label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={loadedAt}
+                  onChange={(e) => setLoadedAt(e.target.value)}
                   disabled={isSubmitting}
                   className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 transition ${
                     isLight
-                      ? 'bg-[#FAF8F5] border-[#D8CEC3] text-[#30251F] placeholder:text-[#8A786E] focus:border-[#B08D62] focus:ring-[#B08D62]/20'
-                      : 'bg-slate-800/80 border-slate-700 text-slate-100 placeholder:text-slate-500 focus:ring-emerald-500/20'
+                      ? 'bg-[#FAF8F5] border-[#D8CEC3] text-[#30251F] focus:border-[#B08D62] focus:ring-[#B08D62]/20'
+                      : 'bg-slate-800/80 border-slate-700 text-slate-100 focus:ring-emerald-500/20'
                   }`}
                 />
               </div>
@@ -228,10 +301,29 @@ export const BeamLoadDialog: React.FC<BeamLoadDialogProps> = ({
                       : 'bg-slate-800/80 border-slate-700 text-slate-100 focus:ring-amber-500/20'
                   }`}
                 >
-                  <option value={BeamStatus.IN_GODOWN}>Return to Godown (Partial Run)</option>
-                  <option value={BeamStatus.FINISHED}>Finished (All Meters Consumed)</option>
-                  <option value={BeamStatus.SHORTAGE}>Shortage (Damaged / Cut Early)</option>
+                  <option value={BeamStatus.FINISHED}>Bhidan</option>
+                  <option value={BeamStatus.IN_GODOWN}>Partial</option>
                 </select>
+              </div>
+
+              <div>
+                <label className={`block text-xs font-semibold uppercase tracking-wider mb-1.5 ${
+                  isLight ? 'text-[#49372B]' : 'text-slate-300'
+                }`}>
+                  Unload Date &amp; Time <span className="text-rose-400">*</span>
+                </label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={unloadedAt}
+                  onChange={(e) => setUnloadedAt(e.target.value)}
+                  disabled={isSubmitting}
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 transition ${
+                    isLight
+                      ? 'bg-[#FAF8F5] border-[#D8CEC3] text-[#30251F] focus:border-[#B08D62] focus:ring-[#B08D62]/20'
+                      : 'bg-slate-800/80 border-slate-700 text-slate-100 focus:ring-amber-500/20'
+                  }`}
+                />
               </div>
             </>
           )}

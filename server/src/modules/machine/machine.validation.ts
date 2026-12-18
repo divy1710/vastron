@@ -84,6 +84,7 @@ export const updateMachineSchema = z
       .trim()
       .max(1000, 'Notes cannot exceed 1000 characters')
       .optional(),
+    loadedAt: z.string().optional(),
   })
   .strict();
 
@@ -100,6 +101,7 @@ export const updateMachineStatusSchema = z
       .trim()
       .max(1000, 'Notes cannot exceed 1000 characters')
       .optional(),
+    loadedAt: z.string().optional(),
   })
   .strict();
 
@@ -160,6 +162,7 @@ export const machineLoadBeamSchema = z
       .trim()
       .max(1000, 'Notes cannot exceed 1000 characters')
       .optional(),
+    loadedAt: z.string().optional(),
   })
   .strict();
 
@@ -188,6 +191,7 @@ export const machineUnloadBeamSchema = z
       .trim()
       .max(1000, 'Notes cannot exceed 1000 characters')
       .optional(),
+    unloadedAt: z.string().optional(),
   })
   .strict();
 

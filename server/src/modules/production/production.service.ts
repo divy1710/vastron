@@ -152,6 +152,13 @@ export class ProductionService {
       (existing?.entries ?? []).map((e) => [e.machineId, e]),
     );
 
+    const shiftBeamsMap = await this.resolveShiftBeamsMap(
+      factoryId,
+      machines,
+      timings.shiftStart,
+      timings.shiftEnd,
+    );
+
     const machineMap = new Map(machines.map((m) => [m.id, m]));
 
     const requestedFabricIds = Array.from(
@@ -295,6 +302,12 @@ export class ProductionService {
       }
 
       const roundedMeters = Number(entryInput.actualProductionMeters.toFixed(2));
+      if (machineStatusSnapshot === ProductionMachineStatus.STOPPED && roundedMeters > 0) {
+        throw new ApiError(
+          400,
+          `Cannot enter production meters for machine ${machine.machineNumber} while its status is STOPPED.`,
+        );
+      }
       const oldEntry = existingEntryByMachine.get(machine.id);
       let beamId: string | null = oldEntry?.beamId ?? null;
       let beamDeductedMeters = oldEntry ? toNum(oldEntry.beamDeductedMeters) : 0;
@@ -303,22 +316,19 @@ export class ProductionService {
         const isUnchangedExisting =
           Boolean(oldEntry && oldEntry.beamId) &&
           Math.abs(roundedMeters - toNum(oldEntry!.actualProductionMeters)) < 0.01;
+        const shiftBeam = shiftBeamsMap.get(machine.id);
 
         if (roundedMeters > 0) {
           if (isUnchangedExisting) {
             beamId = oldEntry!.beamId;
             beamDeductedMeters = toNum(oldEntry!.beamDeductedMeters);
-          } else if (
-            !machine.loadedBeamId ||
-            !machine.loadedBeam ||
-            machine.loadedBeam.status !== BeamStatus.LOADED
-          ) {
+          } else if (!shiftBeam) {
             throw new ApiError(
               400,
-              `Cannot enter production for machine ${machine.machineNumber}: no beam is loaded on this machine.`,
+              `Cannot enter production for machine ${machine.machineNumber}: no beam was mounted for this date/shift.`,
             );
           } else {
-            beamId = machine.loadedBeam.id;
+            beamId = shiftBeam.beamId;
             beamDeductedMeters = roundedMeters;
           }
         } else {
@@ -651,5 +661,164 @@ export class ProductionService {
 
       await tx.productionSheet.delete({ where: { id: sheet.id } });
     });
+  }
+
+  private static async resolveShiftBeamsMap(
+    factoryId: string,
+    machines: Array<{
+      id: string;
+      machineNumber: string;
+      loadedBeamId: string | null;
+      loadedBeam: {
+        id: string;
+        beamNumber: string;
+        remainingLengthMeters: Prisma.Decimal;
+        status: BeamStatus;
+        loadedAt: Date | null;
+        fabricId: string;
+        fabric?: { id: string; name: string; code: string; ppi: Prisma.Decimal } | null;
+      } | null;
+    }>,
+    shiftStart: Date,
+    shiftEnd: Date,
+  ) {
+    const machineIds = machines.map((m) => m.id);
+    const machineNumbers = machines.map((m) => m.machineNumber);
+
+    const histories = await prisma.beamLoadingHistory.findMany({
+      where: {
+        factoryId,
+        loadedAt: { lte: shiftEnd },
+        AND: [
+          {
+            OR: [
+              { machineId: { in: machineIds } },
+              { machineNumber: { in: machineNumbers } },
+            ],
+          },
+          {
+            OR: [
+              { unloadedAt: null },
+              { unloadedAt: { gt: shiftStart } },
+            ],
+          },
+        ],
+      },
+      orderBy: { loadedAt: 'desc' },
+      include: {
+        beam: {
+          include: {
+            fabric: { select: { id: true, name: true, code: true, ppi: true } },
+          },
+        },
+      },
+    });
+
+    const machineByNumber = new Map(machines.map((m) => [m.machineNumber, m]));
+    const result = new Map<
+      string,
+      {
+        beamId: string;
+        beamNumber: string;
+        remainingLengthMeters: number;
+        status: BeamStatus;
+        loadedAt: Date;
+        fabricId: string;
+        fabricName: string;
+        fabricCode: string;
+        ppi: number;
+      }
+    >();
+
+    for (const h of histories) {
+      const targetMachineId = h.machineId || (h.machineNumber ? machineByNumber.get(h.machineNumber)?.id : undefined);
+      if (!targetMachineId || result.has(targetMachineId) || !h.beam) continue;
+      result.set(targetMachineId, {
+        beamId: h.beam.id,
+        beamNumber: h.beam.beamNumber,
+        remainingLengthMeters: toNum(h.beam.remainingLengthMeters),
+        status: h.beam.status,
+        loadedAt: h.loadedAt,
+        fabricId: h.beam.fabricId,
+        fabricName: h.beam.fabric?.name || '',
+        fabricCode: h.beam.fabric?.code || '',
+        ppi: h.beam.fabric ? toNum(h.beam.fabric.ppi) : 0,
+      });
+    }
+
+    // Fallback for machines with a loadedBeam that has no BeamLoadingHistory entry
+    for (const m of machines) {
+      if (result.has(m.id)) continue;
+      if (
+        m.loadedBeam &&
+        m.loadedBeam.status === BeamStatus.LOADED &&
+        (!m.loadedBeam.loadedAt || m.loadedBeam.loadedAt <= shiftEnd)
+      ) {
+        result.set(m.id, {
+          beamId: m.loadedBeam.id,
+          beamNumber: m.loadedBeam.beamNumber,
+          remainingLengthMeters: toNum(m.loadedBeam.remainingLengthMeters),
+          status: m.loadedBeam.status,
+          loadedAt: m.loadedBeam.loadedAt || new Date(0),
+          fabricId: m.loadedBeam.fabricId,
+          fabricName: m.loadedBeam.fabric?.name || '',
+          fabricCode: m.loadedBeam.fabric?.code || '',
+          ppi: m.loadedBeam.fabric ? toNum(m.loadedBeam.fabric.ppi) : 0,
+        });
+      }
+    }
+
+    return result;
+  }
+
+  static async getShiftBeams(
+    actor: IUser,
+    dateStr: string,
+    shift: ShiftType,
+    explicitFactoryId?: string,
+  ) {
+    const factoryId = this.resolveFactoryId(actor, explicitFactoryId);
+    const timings = getShiftTimings(dateStr, shift);
+    const machines = await prisma.machine.findMany({
+      where: { factoryId, isActive: true },
+      include: {
+        loadedBeam: {
+          include: {
+            fabric: { select: { id: true, name: true, code: true, ppi: true } },
+          },
+        },
+      },
+    });
+
+    const shiftBeamsMap = await this.resolveShiftBeamsMap(
+      factoryId,
+      machines,
+      timings.shiftStart,
+      timings.shiftEnd,
+    );
+
+    const out: Record<
+      string,
+      {
+        beamId: string;
+        beamNumber: string;
+        remainingLengthMeters: number;
+        status: BeamStatus;
+        loadedAt: string;
+        fabricId: string;
+        fabricName: string;
+        fabricCode: string;
+        ppi: number;
+      }
+    > = {};
+
+    for (const [mId, info] of shiftBeamsMap.entries()) {
+      out[mId] = {
+        ...info,
+        loadedAt: info.loadedAt.toISOString(),
+      };
+    }
+
+    return out;
   }
 }

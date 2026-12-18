@@ -16,6 +16,11 @@ import { IUser, UserRole } from '../user/user.model';
 import { ApiError } from '../../utils/ApiError';
 import { isValidId } from '../../utils/decimal';
 
+const FABRIC_YARN_INCLUDE = {
+  warpYarn: { select: { id: true, name: true, denier: true, yarnType: true } },
+  weftYarn: { select: { id: true, name: true, denier: true, yarnType: true } },
+} as const;
+
 async function validateYarnForFactory(
   yarnId: string,
   factoryId: string,
@@ -102,6 +107,7 @@ export class FabricService {
           createdBy: actor.id,
           updatedBy: actor.id,
         },
+        include: FABRIC_YARN_INCLUDE,
       });
 
       return toSafeFabric(fabric);
@@ -178,6 +184,7 @@ export class FabricService {
         orderBy: { [sortBy]: sortDirection },
         skip,
         take: limit,
+        include: FABRIC_YARN_INCLUDE,
       }),
     ]);
 
@@ -197,7 +204,7 @@ export class FabricService {
       throw ApiError.badRequest('Invalid fabric ID');
     }
 
-    const fabric = await prisma.fabric.findUnique({ where: { id } });
+    const fabric = await prisma.fabric.findUnique({ where: { id }, include: FABRIC_YARN_INCLUDE });
     if (!fabric) {
       throw ApiError.notFound('Fabric not found');
     }
@@ -235,7 +242,7 @@ export class FabricService {
       throw ApiError.badRequest('Invalid fabric ID');
     }
 
-    const fabric = await prisma.fabric.findUnique({ where: { id } });
+    const fabric = await prisma.fabric.findUnique({ where: { id }, include: FABRIC_YARN_INCLUDE });
     if (!fabric) {
       throw ApiError.notFound('Fabric not found');
     }
@@ -297,7 +304,7 @@ export class FabricService {
     if (input.description !== undefined) data.description = input.description.trim();
 
     try {
-      const updated = await prisma.fabric.update({ where: { id: fabric.id }, data });
+      const updated = await prisma.fabric.update({ where: { id: fabric.id }, data, include: FABRIC_YARN_INCLUDE });
       return toSafeFabric(updated);
     } catch (err: unknown) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
@@ -323,7 +330,7 @@ export class FabricService {
       throw ApiError.badRequest('Invalid fabric ID');
     }
 
-    const fabric = await prisma.fabric.findUnique({ where: { id } });
+    const fabric = await prisma.fabric.findUnique({ where: { id }, include: FABRIC_YARN_INCLUDE });
     if (!fabric) {
       throw ApiError.notFound('Fabric not found');
     }
@@ -338,6 +345,7 @@ export class FabricService {
     const updated = await prisma.fabric.update({
       where: { id: fabric.id },
       data: { isActive, updatedBy: actor.id },
+      include: FABRIC_YARN_INCLUDE,
     });
     return toSafeFabric(updated);
   }
@@ -354,7 +362,7 @@ export class FabricService {
       throw ApiError.badRequest('Invalid fabric ID');
     }
 
-    const fabric = await prisma.fabric.findUnique({ where: { id } });
+    const fabric = await prisma.fabric.findUnique({ where: { id }, include: FABRIC_YARN_INCLUDE });
     if (!fabric) {
       throw ApiError.notFound('Fabric not found');
     }

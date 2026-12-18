@@ -21,6 +21,7 @@ export interface PopulatedYarn {
 export type BeamWithRelations = PrismaBeam & {
   fabric?: PopulatedFabric | null;
   warpYarn?: PopulatedYarn | null;
+  histories?: Array<{ machineNumber: string | null }>;
 };
 
 export interface SafeBeam {
@@ -52,6 +53,7 @@ export interface SafeBeam {
   status: BeamStatus;
   loadedMachineId?: string;
   loadedMachineNumber?: string;
+  lastLoadedMachineNumber?: string;
   loadedAt?: Date;
   unloadedAt?: Date;
   alertAtMeters: number;
@@ -107,6 +109,8 @@ export function toSafeBeam(beam: BeamWithRelations): SafeBeam {
     status: beam.status,
     loadedMachineId: beam.loadedMachineId ?? undefined,
     loadedMachineNumber: beam.loadedMachineNumber ?? undefined,
+    lastLoadedMachineNumber:
+      beam.loadedMachineNumber ?? beam.histories?.[0]?.machineNumber ?? undefined,
     loadedAt: beam.loadedAt ?? undefined,
     unloadedAt: beam.unloadedAt ?? undefined,
     alertAtMeters: alertAt,

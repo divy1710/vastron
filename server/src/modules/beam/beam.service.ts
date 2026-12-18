@@ -26,6 +26,11 @@ import {
 const BEAM_INCLUDE = {
   fabric: { select: { id: true, name: true, code: true, ppi: true, panno: true } },
   warpYarn: { select: { id: true, name: true, denier: true, yarnType: true } },
+  histories: {
+    orderBy: { loadedAt: 'desc' as const },
+    take: 1,
+    select: { machineNumber: true },
+  },
 } as const;
 
 export class BeamService {
@@ -475,22 +480,34 @@ export class BeamService {
           if (targetMachine.loadedBeamId && targetMachine.loadedBeamId !== beam.id) {
             throw new ApiError(409, `Machine "${targetMachine.machineNumber}" already has another beam loaded`);
           }
+          const beamFabric = await tx.fabric.findUnique({
+            where: { id: beam.fabricId },
+            select: { id: true, ppi: true },
+          });
           await tx.machine.update({
             where: { id: targetMachine.id },
-            data: { loadedBeamId: beam.id, updatedBy: actor.id },
+            data: {
+              loadedBeamId: beam.id,
+              fabricId: beam.fabricId,
+              ...(beamFabric && toNum(beamFabric.ppi) > 0 ? { ppi: beamFabric.ppi } : {}),
+              updatedBy: actor.id,
+            },
           });
           targetMachineId = targetMachine.id;
         }
       }
 
-      const now = new Date();
+      const loadDate = input.loadedAt ? new Date(input.loadedAt) : new Date();
+      if (Number.isNaN(loadDate.getTime())) {
+        throw new ApiError(400, 'Invalid mount date and time');
+      }
       const updated = await tx.beam.update({
         where: { id: beam.id },
         data: {
           status: BeamStatus.LOADED,
           loadedMachineId: targetMachineId,
           loadedMachineNumber: machineNumberNormalized,
-          loadedAt: now,
+          loadedAt: loadDate,
           unloadedAt: null,
           updatedBy: actor.id,
         },
@@ -503,7 +520,7 @@ export class BeamService {
           beamId: beam.id,
           machineId: targetMachineId,
           machineNumber: machineNumberNormalized,
-          loadedAt: now,
+          loadedAt: loadDate,
           startingMeters: beam.remainingLengthMeters,
           status: BeamStatus.LOADED,
           notes: input.notes?.trim() || null,
@@ -556,7 +573,10 @@ export class BeamService {
     }
 
     const usedMeters = Math.max(0, startingMeters - endingMeters);
-    const now = new Date();
+    const unloadDate = input.unloadedAt ? new Date(input.unloadedAt) : new Date();
+    if (Number.isNaN(unloadDate.getTime())) {
+      throw new ApiError(400, 'Invalid unload date and time');
+    }
     const outcomeStatus = input.outcomeStatus || BeamStatus.IN_GODOWN;
     const previousMachine = beam.loadedMachineNumber;
     const previousMachineId = beam.loadedMachineId;
@@ -567,7 +587,7 @@ export class BeamService {
         data: {
           remainingLengthMeters: endingMeters,
           status: outcomeStatus,
-          unloadedAt: now,
+          unloadedAt: unloadDate,
           loadedMachineId: null,
           loadedMachineNumber: null,
           updatedBy: actor.id,
@@ -596,8 +616,8 @@ export class BeamService {
           beamId: beam.id,
           machineId: previousMachineId,
           machineNumber: previousMachine,
-          loadedAt: beam.loadedAt || now,
-          unloadedAt: now,
+          loadedAt: beam.loadedAt || unloadDate,
+          unloadedAt: unloadDate,
           startingMeters,
           endingMeters,
           usedMeters,

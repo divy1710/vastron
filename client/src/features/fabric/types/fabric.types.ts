@@ -1,11 +1,20 @@
 // ─── Fabric Types ─────────────────────────────────────────────────────────────
 
+export interface FabricYarnSummary {
+  id: string;
+  name: string;
+  denier: number;
+  yarnType: string;
+}
+
 export interface Fabric {
   id: string;
   name: string;
   code: string;
   warpYarnId: string;
   weftYarnId: string;
+  warpYarn?: FabricYarnSummary;
+  weftYarn?: FabricYarnSummary;
   ppi: number;
   panno: number;
   wastagePercent: number;

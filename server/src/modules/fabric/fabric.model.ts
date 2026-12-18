@@ -1,4 +1,4 @@
-import { Fabric as PrismaFabric } from '@prisma/client';
+import { Fabric as PrismaFabric, Prisma } from '@prisma/client';
 import { toNum } from '../../utils/decimal';
 
 export interface IFabric {
@@ -23,12 +23,21 @@ export interface IFabric {
   updatedAt: Date;
 }
 
+export interface SafeFabricYarn {
+  id: string;
+  name: string;
+  denier: number;
+  yarnType: string;
+}
+
 export interface SafeFabric {
   id: string;
   name: string;
   code: string;
   warpYarnId: string;
   weftYarnId: string;
+  warpYarn?: SafeFabricYarn;
+  weftYarn?: SafeFabricYarn;
   ppi: number;
   panno: number;
   wastagePercent: number;
@@ -42,13 +51,34 @@ export interface SafeFabric {
   updatedAt: Date;
 }
 
-export function toSafeFabric(fabric: PrismaFabric): SafeFabric {
+type PrismaFabricWithYarns = PrismaFabric & {
+  warpYarn?: { id: string; name: string; denier: Prisma.Decimal | number; yarnType: string } | null;
+  weftYarn?: { id: string; name: string; denier: Prisma.Decimal | number; yarnType: string } | null;
+};
+
+export function toSafeFabric(fabric: PrismaFabricWithYarns): SafeFabric {
   return {
     id: fabric.id,
     name: fabric.name,
     code: fabric.code,
     warpYarnId: fabric.warpYarnId,
     weftYarnId: fabric.weftYarnId,
+    warpYarn: fabric.warpYarn
+      ? {
+          id: fabric.warpYarn.id,
+          name: fabric.warpYarn.name,
+          denier: toNum(fabric.warpYarn.denier),
+          yarnType: fabric.warpYarn.yarnType,
+        }
+      : undefined,
+    weftYarn: fabric.weftYarn
+      ? {
+          id: fabric.weftYarn.id,
+          name: fabric.weftYarn.name,
+          denier: toNum(fabric.weftYarn.denier),
+          yarnType: fabric.weftYarn.yarnType,
+        }
+      : undefined,
     ppi: toNum(fabric.ppi),
     panno: toNum(fabric.panno),
     wastagePercent: toNum(fabric.wastagePercent),

@@ -39,6 +39,32 @@ export const getByDateAndShift = async (
   }
 };
 
+export const getShiftBeams = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    if (!req.user) {
+      return next(new ApiError(401, 'Authentication required'));
+    }
+    const dateStr = req.query.date as string;
+    const shift = req.query.shift as ShiftType;
+    const explicitFactoryId = req.query.factoryId as string | undefined;
+
+    const shiftBeams = await ProductionService.getShiftBeams(
+      req.user,
+      dateStr,
+      shift,
+      explicitFactoryId,
+    );
+
+    res.status(200).json(new ApiResponse('Shift beams retrieved successfully', shiftBeams));
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const getSheetById = async (
   req: Request,
   res: Response,

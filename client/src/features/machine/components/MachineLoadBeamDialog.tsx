@@ -21,6 +21,7 @@ export const MachineLoadBeamDialog: React.FC<MachineLoadBeamDialogProps> = ({
   const { actualTheme } = useTheme();
   const isLight = actualTheme === 'light';
   const [beamId, setBeamId] = useState('');
+  const [loadedAt, setLoadedAt] = useState('');
   const [notes, setNotes] = useState('');
   const [availableBeams, setAvailableBeams] = useState<AvailableBeamOption[]>([]);
   const [loadingBeams, setLoadingBeams] = useState(false);
@@ -33,6 +34,11 @@ export const MachineLoadBeamDialog: React.FC<MachineLoadBeamDialogProps> = ({
     let mounted = true;
     setLoadingBeams(true);
     setBeamId('');
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    setLoadedAt(
+      `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`,
+    );
     setNotes('');
     setError(null);
 
@@ -68,6 +74,7 @@ export const MachineLoadBeamDialog: React.FC<MachineLoadBeamDialogProps> = ({
       await onSubmit(machine.id, {
         beamId,
         notes: notes.trim() || undefined,
+        loadedAt: loadedAt ? new Date(loadedAt).toISOString() : undefined,
       });
       toast.success(`Beam loaded onto machine ${machine.machineNumber} successfully.`);
       onClose();
@@ -194,6 +201,27 @@ export const MachineLoadBeamDialog: React.FC<MachineLoadBeamDialogProps> = ({
               </span>
             </div>
           )}
+
+          {/* Mount Date & Time */}
+          <div>
+            <label className={`block text-xs font-semibold uppercase tracking-wider mb-1.5 ${
+              isLight ? 'text-[#49372B]' : 'text-slate-300'
+            }`}>
+              Mount Date &amp; Time <span className="text-rose-400">*</span>
+            </label>
+            <input
+              type="datetime-local"
+              required
+              value={loadedAt}
+              onChange={(e) => setLoadedAt(e.target.value)}
+              disabled={submitting}
+              className={`w-full px-3.5 py-2 rounded-xl border text-xs focus:outline-none transition ${
+                isLight
+                  ? 'bg-[#FAF8F5] border-[#D8CEC3] text-[#30251F] focus:border-[#B08D62] focus:ring-1 focus:ring-[#B08D62]'
+                  : 'bg-slate-800/80 border-slate-700 text-slate-100 focus:border-teal-500'
+              }`}
+            />
+          </div>
 
           {/* Notes */}
           <div>

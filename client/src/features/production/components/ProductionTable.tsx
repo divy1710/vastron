@@ -105,6 +105,14 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
 
   const handleStatusChange = (index: number, newStatus: ProductionMachineStatus) => {
     if (isReadOnly) return;
+    if (newStatus === ProductionMachineStatus.STOPPED) {
+      onChangeRow(index, {
+        machineStatus: newStatus,
+        actualProductionMeters: 0,
+        efficiencyPercent: 0,
+      });
+      return;
+    }
     onChangeRow(index, {
       machineStatus: newStatus,
     });
@@ -347,20 +355,32 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
                     type="number"
                     min={0}
                     step="0.01"
-                    disabled={isReadOnly || (useBeamInDailyProduction && !row.hasLoadedBeam)}
+                    disabled={
+                      isReadOnly ||
+                      row.machineStatus === ProductionMachineStatus.STOPPED ||
+                      (useBeamInDailyProduction && !row.hasLoadedBeam)
+                    }
                     value={row.actualProductionMeters}
                     onChange={(e) => handleMetersChange(idx, e.target.value)}
                     title={
-                      useBeamInDailyProduction && !row.hasLoadedBeam
-                        ? 'Load a beam on this machine before entering production'
-                        : undefined
+                      row.machineStatus === ProductionMachineStatus.STOPPED
+                        ? 'Meter entry is locked while machine is Stopped'
+                        : useBeamInDailyProduction && !row.hasLoadedBeam
+                          ? 'Load a beam on this machine before entering production'
+                          : undefined
                     }
-                    className={`w-full rounded-md border px-2.5 py-1.5 text-sm font-mono font-semibold disabled:opacity-50 ${
+                    className={`w-full rounded-md border px-2.5 py-1.5 text-sm font-mono font-semibold disabled:opacity-50 disabled:cursor-not-allowed ${
                       isLight
                         ? 'border-[#E6E0D8] bg-white text-[#30251F]'
                         : 'border-slate-700 bg-slate-950 text-emerald-300'
                     }`}
                   />
+                  {row.machineStatus === ProductionMachineStatus.STOPPED && (
+                    <div className="mt-1 text-[10px] font-semibold text-rose-500 flex items-center gap-1">
+                      <Lock className="w-3 h-3" />
+                      <span>Locked (Stopped)</span>
+                    </div>
+                  )}
                   {useBeamInDailyProduction && (
                     <div className="mt-1 text-[10px] font-medium">
                       {row.hasLoadedBeam ? (
@@ -832,16 +852,22 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
                         type="number"
                         min="0"
                         step="0.5"
-                        disabled={isReadOnly || (useBeamInDailyProduction && !row.hasLoadedBeam)}
+                        disabled={
+                          isReadOnly ||
+                          isStopped ||
+                          (useBeamInDailyProduction && !row.hasLoadedBeam)
+                        }
                         value={row.actualProductionMeters === 0 ? '' : row.actualProductionMeters}
                         onChange={(e) => handleMetersChange(index, e.target.value)}
                         placeholder="0.0"
                         title={
-                          useBeamInDailyProduction && !row.hasLoadedBeam
-                            ? 'Load a beam on this machine before entering production'
-                            : undefined
+                          isStopped
+                            ? 'Meter entry is locked while machine is Stopped'
+                            : useBeamInDailyProduction && !row.hasLoadedBeam
+                              ? 'Load a beam on this machine before entering production'
+                              : undefined
                         }
-                        className={`w-24 px-3 py-1.5 rounded-lg text-right font-mono text-sm font-bold transition-all disabled:opacity-50 focus:outline-none focus:ring-2 ${
+                        className={`w-24 px-3 py-1.5 rounded-lg text-right font-mono text-sm font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 ${
                           isLight
                             ? 'bg-[#FAF8F5] border border-[#D8CEC3] hover:border-[#B08D62] focus:border-[#49372B] text-[#30251F] focus:ring-[#B08D62]/20'
                             : 'bg-slate-900 border border-slate-700 hover:border-slate-600 focus:border-blue-500 text-slate-100 focus:ring-blue-500/20'
@@ -849,6 +875,12 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
                       />
                       <span className={`text-xs font-semibold ${isLight ? 'text-[#8A786E]' : 'text-slate-500'}`}>m</span>
                     </div>
+                    {isStopped && (
+                      <div className="mt-1 text-[10px] font-semibold text-rose-500 flex items-center gap-1 whitespace-nowrap">
+                        <Lock className="w-3 h-3" />
+                        <span>Locked (Stopped)</span>
+                      </div>
+                    )}
                     {useBeamInDailyProduction && (
                       <div className="mt-1 text-[10px] font-medium whitespace-nowrap">
                         {row.hasLoadedBeam ? (
