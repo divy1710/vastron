@@ -398,8 +398,8 @@ async function exportProductionSheetPdfGujarati({
   // Build portrait A4 pagination plan matching English autoTable density
   const totalEntries = sheet.entries.length;
   const pagePlans: GujaratiPdfPagePlan[] = [];
-  const MAX_ROWS_WITH_SUMMARY = hasNotes ? 18 : 20;
-  const MAX_ROWS_FULL_PAGE = 24;
+  const MAX_ROWS_WITH_SUMMARY = hasNotes ? 16 : 18;
+  const MAX_ROWS_FULL_PAGE = 22;
 
   if (totalEntries <= MAX_ROWS_WITH_SUMMARY) {
     pagePlans.push({
@@ -496,7 +496,7 @@ async function exportProductionSheetPdfGujarati({
         const isStopped = e.machineStatusSnapshot === 'STOPPED';
         const statusColor = isRunning ? '#16A34A' : isStopped ? '#DC2626' : '#D97706';
         const statusBg = isRunning ? '#ECFDF5' : isStopped ? '#FEF2F2' : '#FFFBEB';
-        const statusLabel = isRunning ? '• ચાલુ' : isStopped ? '• બંધ' : '• મેન્ટેનન્સ';
+        const statusLabel = isRunning ? '• RUNNING' : isStopped ? '• STOPPED' : '• MAINTENANCE';
         const bgColor = index % 2 === 1 ? '#FAF8F5' : '#FFFFFF';
         const qualityText = e.fabricCodeSnapshot
           ? `${e.fabricNameSnapshot} (${e.fabricCodeSnapshot})`
@@ -504,18 +504,18 @@ async function exportProductionSheetPdfGujarati({
 
         return `
           <tr style="background-color: ${bgColor}; font-size: 12px; font-weight: 400; line-height: 1.35;">
-            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; font-weight: 400; color: #181412; text-align: left;">${e.machineNumberSnapshot}</td>
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; font-weight: 700; color: #181412; text-align: left;">${e.machineNumberSnapshot}</td>
             <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; font-weight: 400; color: #181412; text-align: left;">${qualityText}</td>
-            <td style="border: 1px solid #D0C6BA; padding: 7px 4px; text-align: center; background-color: ${statusBg}; color: ${statusColor}; font-weight: 400; font-size: 10.5px;">
+            <td style="border: 1px solid #D0C6BA; padding: 7px 4px; text-align: center; background-color: ${statusBg}; color: ${statusColor}; font-weight: 700; font-size: 10px;">
               ${statusLabel}
             </td>
             <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 5px; font-weight: 400; text-align: center; color: #181412;">${e.rpmSnapshot}</td>
             <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 5px; font-weight: 400; text-align: center; color: #181412;">${e.ppiSnapshot}</td>
             <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 5px; font-weight: 400; text-align: center; color: #181412;">${e.efficiencyMode === 'AUTO' ? 'ઓટો' : 'મેન્યુઅલ'}</td>
-            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; text-align: right; font-weight: 400; color: #181412;">
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; text-align: right; font-weight: 700; color: #181412;">
               ${e.efficiencyPercent !== null ? `${e.efficiencyPercent.toFixed(1)}%` : '—'}
             </td>
-            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; text-align: right; font-weight: 400; color: #181412;">
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; text-align: right; font-weight: 700; color: #181412;">
               ${e.actualProductionMeters.toFixed(1)}
             </td>
             <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; font-weight: 400; text-align: center; color: #181412;">${e.notes || '—'}</td>
