@@ -93,6 +93,7 @@ export class BeamService {
           originalLengthMeters: input.originalLengthMeters,
           remainingLengthMeters,
           ends: input.ends,
+          ppi: input.ppi ?? fabric.ppi,
           widthInches: input.widthInches ?? null,
           status: BeamStatus.IN_GODOWN,
           alertAtMeters: input.alertAtMeters ?? 500,
@@ -325,6 +326,7 @@ export class BeamService {
     if (input.remainingLengthMeters !== undefined) data.remainingLengthMeters = input.remainingLengthMeters;
     if (input.pipeNumber !== undefined) data.pipeNumber = input.pipeNumber.trim() || null;
     if (input.ends !== undefined) data.ends = input.ends;
+    if (input.ppi !== undefined) data.ppi = input.ppi;
     if (input.widthInches !== undefined) data.widthInches = input.widthInches;
     if (input.alertAtMeters !== undefined) data.alertAtMeters = input.alertAtMeters;
     if (input.notes !== undefined) data.notes = input.notes.trim() || null;
@@ -484,12 +486,18 @@ export class BeamService {
             where: { id: beam.fabricId },
             select: { id: true, ppi: true },
           });
+          const beamPpi =
+            beam.ppi && toNum(beam.ppi) > 0
+              ? beam.ppi
+              : beamFabric && toNum(beamFabric.ppi) > 0
+                ? beamFabric.ppi
+                : undefined;
           await tx.machine.update({
             where: { id: targetMachine.id },
             data: {
               loadedBeamId: beam.id,
               fabricId: beam.fabricId,
-              ...(beamFabric && toNum(beamFabric.ppi) > 0 ? { ppi: beamFabric.ppi } : {}),
+              ...(beamPpi !== undefined ? { ppi: beamPpi } : {}),
               updatedBy: actor.id,
             },
           });

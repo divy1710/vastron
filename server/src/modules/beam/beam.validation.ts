@@ -44,6 +44,12 @@ export const createBeamSchema = z
       .int('Ends count must be a whole number')
       .min(1, 'Ends count must be at least 1'),
 
+    ppi: z
+      .number({ invalid_type_error: 'PPI must be a number' })
+      .positive('PPI must be greater than zero')
+      .max(2000, 'PPI cannot exceed 2000')
+      .optional(),
+
     widthInches: z
       .number({ invalid_type_error: 'Beam width must be a number' })
       .positive('Beam width must be greater than zero')
@@ -110,6 +116,12 @@ export const updateBeamSchema = z
       .number({ invalid_type_error: 'Ends must be a number' })
       .int('Ends count must be a whole number')
       .min(1, 'Ends count must be at least 1')
+      .optional(),
+
+    ppi: z
+      .number({ invalid_type_error: 'PPI must be a number' })
+      .positive('PPI must be greater than zero')
+      .max(2000, 'PPI cannot exceed 2000')
       .optional(),
 
     widthInches: z

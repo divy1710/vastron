@@ -347,6 +347,9 @@ export const BeamDetailDialog: React.FC<BeamDetailDialogProps> = ({
                 isLight={isLight}
               />
               <DetailRow label="Total Ends" value={beam.ends} isLight={isLight} />
+              {(beam.ppi ?? beam.fabric?.ppi) !== undefined && (
+                <DetailRow label="PPI" value={beam.ppi ?? beam.fabric?.ppi} isLight={isLight} />
+              )}
               {beam.widthInches && (
                 <DetailRow
                   label="Beam Width"

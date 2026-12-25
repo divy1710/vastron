@@ -102,8 +102,8 @@ export function exportBeamMasterPdf({
       b.pipeNumber || '—',
       b.fabric?.name || '—',
       b.warpYarn?.name ? `${b.warpYarn.name} (${b.warpYarn.denier}D)` : '—',
-      orig.toFixed(0),
-      rem.toFixed(0),
+      orig.toLocaleString('en-IN', { maximumFractionDigits: 2 }),
+      rem.toLocaleString('en-IN', { maximumFractionDigits: 2 }),
     ];
 
     return isFinishedReport
@@ -120,8 +120,8 @@ export function exportBeamMasterPdf({
           '',
           '',
           '',
-          `${totalOrig.toLocaleString('en-IN', { maximumFractionDigits: 0 })} m`,
-          `${totalRem.toLocaleString('en-IN', { maximumFractionDigits: 0 })} m`,
+          `${totalOrig.toLocaleString('en-IN', { maximumFractionDigits: 2 })} m`,
+          `${totalRem.toLocaleString('en-IN', { maximumFractionDigits: 2 })} m`,
           `${totalShortagePct}%`,
           '',
           '',
@@ -133,8 +133,8 @@ export function exportBeamMasterPdf({
           '',
           '',
           '',
-          `${totalOrig.toLocaleString('en-IN', { maximumFractionDigits: 0 })} m`,
-          `${totalRem.toLocaleString('en-IN', { maximumFractionDigits: 0 })} m`,
+          `${totalOrig.toLocaleString('en-IN', { maximumFractionDigits: 2 })} m`,
+          `${totalRem.toLocaleString('en-IN', { maximumFractionDigits: 2 })} m`,
           '',
           '',
         ],

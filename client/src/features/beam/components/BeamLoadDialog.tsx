@@ -256,7 +256,7 @@ export const BeamLoadDialog: React.FC<BeamLoadDialogProps> = ({
                 </label>
                 <input
                   type="number"
-                  step="1"
+                  step="any"
                   min="0"
                   max={beam.remainingLengthMeters}
                   value={endingMeters}

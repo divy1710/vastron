@@ -371,16 +371,20 @@ async function exportProductionSheetPdfGujarati({
   factoryLogo,
 }: ExportPdfOptions): Promise<void> {
   const isNight = sheet.shift === 'NIGHT';
-  const shiftText = isNight ? 'રાત્રિ શિફ્ટ (NIGHT)' : 'દિવસ શિફ્ટ (DAY)';
-  const statusText = sheet.status === 'COMPLETED' ? 'પૂર્ણ અને લૉક કરેલ' : 'ડ્રાફ્ટ (DRAFT)';
+  const shiftTiming = getShiftTimingText(sheet.shift).replace('–', '-');
+  const shiftText = isNight ? `રાત્રિ શિફ્ટ (${shiftTiming})` : `દિવસ શિફ્ટ (${shiftTiming})`;
+  const statusText = sheet.status === 'COMPLETED' ? 'સ્થિતિ: પૂર્ણ' : 'સ્થિતિ: ડ્રાફ્ટ';
   const friendlyDate = formatFriendlyDate(sheet.productionDate);
-  const remarksText = sheet.notes && sheet.notes.trim() ? sheet.notes.trim() : 'આ શિફ્ટ માટે કોઈ નોંધ દાખલ કરેલ નથી.';
+  const hasNotes = Boolean(sheet.notes && sheet.notes.trim());
+  const remarksText = hasNotes ? sheet.notes!.trim() : '';
 
-  // Build pagination plan
+  // Build portrait A4 pagination plan matching English autoTable density
   const totalEntries = sheet.entries.length;
   const pagePlans: GujaratiPdfPagePlan[] = [];
+  const MAX_ROWS_WITH_SUMMARY = hasNotes ? 18 : 20;
+  const MAX_ROWS_FULL_PAGE = 24;
 
-  if (totalEntries <= 11) {
+  if (totalEntries <= MAX_ROWS_WITH_SUMMARY) {
     pagePlans.push({
       pageNumber: 1,
       totalPages: 1,
@@ -388,7 +392,7 @@ async function exportProductionSheetPdfGujarati({
       isLastPage: true,
       entries: sheet.entries,
       includeSummary: true,
-      includeRemarks: true,
+      includeRemarks: hasNotes,
     });
   } else {
     let cursor = 0;
@@ -396,43 +400,29 @@ async function exportProductionSheetPdfGujarati({
       const isFirst = cursor === 0;
       const remaining = totalEntries - cursor;
 
-      if (isFirst) {
-        const take = Math.min(12, remaining);
+      if (remaining <= MAX_ROWS_WITH_SUMMARY) {
         pagePlans.push({
           pageNumber: pagePlans.length + 1,
           totalPages: 0,
-          isFirstPage: true,
+          isFirstPage: isFirst,
+          isLastPage: true,
+          entries: sheet.entries.slice(cursor, totalEntries),
+          includeSummary: true,
+          includeRemarks: hasNotes,
+        });
+        cursor = totalEntries;
+      } else {
+        const take = Math.min(MAX_ROWS_FULL_PAGE, remaining);
+        pagePlans.push({
+          pageNumber: pagePlans.length + 1,
+          totalPages: 0,
+          isFirstPage: isFirst,
           isLastPage: false,
-          entries: sheet.entries.slice(0, take),
+          entries: sheet.entries.slice(cursor, cursor + take),
           includeSummary: false,
           includeRemarks: false,
         });
         cursor += take;
-      } else if (remaining <= 10) {
-        pagePlans.push({
-          pageNumber: pagePlans.length + 1,
-          totalPages: 0,
-          isFirstPage: false,
-          isLastPage: true,
-          entries: sheet.entries.slice(cursor, totalEntries),
-          includeSummary: true,
-          includeRemarks: true,
-        });
-        cursor = totalEntries;
-      } else {
-        const take = Math.min(13, remaining);
-        const after = remaining - take;
-        const adjustedTake = after > 0 && after < 3 ? take - 3 : take;
-        pagePlans.push({
-          pageNumber: pagePlans.length + 1,
-          totalPages: 0,
-          isFirstPage: false,
-          isLastPage: false,
-          entries: sheet.entries.slice(cursor, cursor + adjustedTake),
-          includeSummary: false,
-          includeRemarks: false,
-        });
-        cursor += adjustedTake;
       }
     }
 
@@ -444,7 +434,7 @@ async function exportProductionSheetPdfGujarati({
         isLastPage: true,
         entries: [],
         includeSummary: true,
-        includeRemarks: true,
+        includeRemarks: hasNotes,
       });
     }
 
@@ -454,206 +444,234 @@ async function exportProductionSheetPdfGujarati({
     });
   }
 
-  // Create temporary container
+  // Exact A4 Portrait canvas: 210mm x 297mm -> 794px x 1123px (1mm = 3.78px)
   const container = document.createElement('div');
   container.id = '__sbkt_gujarati_pdf_container';
   container.style.position = 'fixed';
-  container.style.left = '0';
+  container.style.left = '-9999px';
   container.style.top = '0';
   container.style.zIndex = '-9999';
-  container.style.width = '1020px';
-  container.style.padding = '18px 22px';
+  container.style.width = '794px';
+  container.style.height = '1123px';
   container.style.backgroundColor = '#ffffff';
   container.style.backgroundImage = `url("${VASTRON_WATERMARK_DATA_URL}")`;
-  container.style.backgroundSize = 'cover';
+  container.style.backgroundSize = '380px';
   container.style.backgroundPosition = 'center';
   container.style.backgroundRepeat = 'no-repeat';
   container.style.color = '#181412';
-  container.style.fontFamily = "Arial, 'Noto Sans Gujarati', sans-serif";
+  container.style.fontFamily = "'Noto Sans Gujarati', 'Nirmala UI', 'Shruti', sans-serif";
   container.style.letterSpacing = 'normal';
   container.style.fontStretch = 'normal';
   container.style.boxSizing = 'border-box';
+  container.style.display = 'flex';
+  container.style.flexDirection = 'column';
+  container.style.justifyContent = 'space-between';
 
-  let logoHtml = '';
-  if (factoryLogo && typeof factoryLogo === 'string' && factoryLogo.startsWith('data:image')) {
-    logoHtml = `<img src="${factoryLogo}" style="width: 42px; height: 42px; object-fit: contain; border-radius: 6px; margin-right: 12px;" />`;
-  } else {
-    logoHtml = `
-      <div style="width: 38px; height: 38px; background: #1d4ed8; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px; margin-right: 12px;">
-        ❖
-      </div>`;
-  }
+  const logoHtml =
+    factoryLogo && typeof factoryLogo === 'string' && factoryLogo.startsWith('data:image')
+      ? `<img src="${factoryLogo}" style="width: 57px; height: 57px; object-fit: contain; border-radius: 6px;" />`
+      : `<div style="width: 57px; height: 57px; border-radius: 50%; background: #7F1D1D; border: 2.5px solid #F7F5F0; box-shadow: 0 0 0 1px #7F1D1D; display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 700; font-size: 22px;">V</div>`;
 
   const renderPageHtml = (plan: GujaratiPdfPagePlan): string => {
     const tableRowsHtml = plan.entries
       .map((e, index) => {
         const isRunning = e.machineStatusSnapshot === 'RUNNING';
         const isStopped = e.machineStatusSnapshot === 'STOPPED';
-        const statusColor = isRunning ? '#16a34a' : isStopped ? '#dc2626' : '#d97706';
-        const statusLabel = isRunning ? '▶ ચાલુ (Running)' : isStopped ? '■ બંધ (Stopped)' : '🔧 મેન્ટેનન્સ (Maint.)';
-        const bgColor = index % 2 === 0 ? '#ffffff' : '#f8fafc';
+        const statusColor = isRunning ? '#16A34A' : isStopped ? '#DC2626' : '#D97706';
+        const statusBg = isRunning ? '#ECFDF5' : isStopped ? '#FEF2F2' : '#FFFBEB';
+        const statusLabel = isRunning ? '• ચાલુ' : isStopped ? '• બંધ' : '• મેન્ટેનન્સ';
+        const bgColor = index % 2 === 1 ? '#FAF8F5' : '#FFFFFF';
+        const qualityText = e.fabricCodeSnapshot
+          ? `${e.fabricNameSnapshot} (${e.fabricCodeSnapshot})`
+          : e.fabricNameSnapshot;
 
         return `
-          <tr style="background-color: ${bgColor}; border-bottom: 1px solid #cbd5e1; font-size: 13.5px; line-height: 1.5;">
-            <td style="padding: 9px 10px; font-weight: 700; color: #181412;">${e.machineNumberSnapshot}</td>
-            <td style="padding: 9px 10px;">
-              <div style="font-weight: 600; color: #181412;">${e.fabricNameSnapshot}</div>
-              ${e.fabricCodeSnapshot ? `<div style="font-size: 11.5px; color: #0f766e; font-family: monospace;">${e.fabricCodeSnapshot}</div>` : ''}
-            </td>
-            <td style="padding: 9px 10px; text-align: center; color: ${statusColor}; font-weight: 700;">
+          <tr style="background-color: ${bgColor}; font-size: 12px; line-height: 1.35;">
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; font-weight: 700; color: #181412; text-align: left;">${e.machineNumberSnapshot}</td>
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; color: #181412; text-align: left;">${qualityText}</td>
+            <td style="border: 1px solid #D0C6BA; padding: 7px 4px; text-align: center; background-color: ${statusBg}; color: ${statusColor}; font-weight: 700; font-size: 10px;">
               ${statusLabel}
             </td>
-            <td style="padding: 9px 10px; text-align: right; font-family: monospace; font-size: 13.5px; color: #181412;">${e.rpmSnapshot}</td>
-            <td style="padding: 9px 10px; text-align: right; font-family: monospace; font-size: 13.5px; color: #181412;">${e.ppiSnapshot}</td>
-            <td style="padding: 9px 10px; text-align: center; font-size: 13px; color: #181412;">${e.efficiencyMode === 'AUTO' ? 'ઓટો' : 'મેન્યુઅલ'}</td>
-            <td style="padding: 9px 10px; text-align: right; font-weight: 700; font-family: monospace; font-size: 13.5px; color: #1d4ed8;">
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 5px; text-align: center; color: #181412;">${e.rpmSnapshot}</td>
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 5px; text-align: center; color: #181412;">${e.ppiSnapshot}</td>
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 5px; text-align: center; color: #181412;">${e.efficiencyMode === 'AUTO' ? 'ઓટો' : 'મેન્યુઅલ'}</td>
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; text-align: right; font-weight: 700; color: #181412;">
               ${e.efficiencyPercent !== null ? `${e.efficiencyPercent.toFixed(1)}%` : '—'}
             </td>
-            <td style="padding: 9px 10px; text-align: right; font-weight: 700; font-family: monospace; font-size: 13.5px; color: #181412;">
-              ${e.actualProductionMeters.toFixed(1)} m
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; text-align: right; font-weight: 700; color: #181412;">
+              ${e.actualProductionMeters.toFixed(1)}
             </td>
-            <td style="padding: 9px 10px; font-size: 12.5px; color: #30251f; line-height: 1.4;">${e.notes || '—'}</td>
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; text-align: center; color: #181412;">${e.notes || '—'}</td>
           </tr>
         `;
       })
       .join('');
 
-    const pageHeaderHtml = plan.isFirstPage
-      ? `
-        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #cbd5e1; padding-bottom: 8px; margin-bottom: 10px;">
-          <div style="display: flex; align-items: center;">
-            ${logoHtml}
-            <div>
-              <h1 style="margin: 0; font-size: 21px; font-weight: 700; color: #181412; line-height: 1.2;">${factoryName.toUpperCase()}</h1>
-              <div style="font-size: 15px; font-weight: 700; color: #30251f; margin-top: 3px;">શિફ્ટ ઉત્પાદન અને કાર્યક્ષમતા અહેવાલ (SHIFT PRODUCTION & EFFICIENCY REPORT)</div>
-            </div>
-          </div>
-          <div style="text-align: right; font-size: 13px; color: #30251f; line-height: 1.45;">
-            <div><strong>તારીખ:</strong> ${friendlyDate}</div>
-            <div><strong>શિફ્ટ:</strong> ${shiftText}</div>
-            <div><strong>સ્થિતિ:</strong> <span style="font-weight: 700; color: #1d4ed8;">${statusText}</span></div>
-            <div style="font-size: 11.5px; color: #49372b; margin-top: 2px;">બનાવ્યા સમય: ${new Date().toLocaleString('gu-IN')}</div>
+    const headerHtml = `
+      <div style="position: relative; background: #FAF8F5; padding: 28px 45px 12px 45px; overflow: hidden;">
+        <div style="position: absolute; right: -45px; top: -22px; width: 220px; height: 90px; border-radius: 50%; background: #EBE0D3;"></div>
+        <div style="position: absolute; right: -30px; top: -28px; width: 170px; height: 70px; border-radius: 50%; background: #92714F;"></div>
+        <div style="position: absolute; right: -18px; top: -32px; width: 120px; height: 55px; border-radius: 50%; background: #49372B;"></div>
+
+        <div style="position: relative; z-index: 1; display: flex; align-items: center;">
+          ${logoHtml}
+          <div style="width: 2px; height: 58px; background: #B08D62; margin: 0 16px;"></div>
+          <div>
+            <div style="font-size: 24px; font-weight: 700; color: #30251F; line-height: 1.1;">VASTRON</div>
+            <div style="font-size: 14px; font-weight: 700; color: #49372B; margin-top: 2px;">— ${factoryName.toUpperCase()}</div>
+            <div style="font-size: 10.5px; color: #6B5B52; margin-top: 3px;">ટેક્સટાઇલ મેન્યુફેક્ચરિંગ મેનેજમેન્ટ  |  Software by DevoTech Solutions</div>
           </div>
         </div>
-      `
-      : `
-        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1.5px solid #cbd5e1; padding-bottom: 6px; margin-bottom: 10px;">
-          <div style="font-size: 14px; font-weight: 700; color: #0f172a;">
-            ${factoryName.toUpperCase()} — ઉત્પાદન રિપોર્ટ (ચાલુ)
-          </div>
-          <div style="font-size: 11px; color: #64748b;">
-            તારીખ: <strong>${friendlyDate}</strong> | શિફ્ટ: <strong>${shiftText}</strong> | સ્થિતિ: <strong style="color: #1d4ed8;">${statusText}</strong>
+
+        <div style="position: relative; z-index: 1; margin-top: 12px;">
+          <div style="display: inline-block; background: #49372B; color: #ffffff; font-size: 12px; font-weight: 700; padding: 6px 24px; border-radius: 999px;">
+            શિફ્ટ ઉત્પાદન અને કાર્યક્ષમતા અહેવાલ
           </div>
         </div>
-      `;
+      </div>
+
+      <div style="padding: 10px 45px 0 45px;">
+        <div style="background: #F7F5F0; border: 1.2px solid #E6E0D8; border-radius: 8px; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: #30251F;">
+          <div style="font-weight: 700; padding-right: 10px; border-right: 1px solid #D8CEC3;">તારીખ: ${friendlyDate}</div>
+          <div style="padding: 0 10px; border-right: 1px solid #D8CEC3;">શિફ્ટ: ${shiftText}</div>
+          <div style="font-weight: 700; padding: 0 10px; border-right: 1px solid #D8CEC3;">${statusText}</div>
+          <div style="color: #6B5B52; padding-left: 10px;">નિકાસ: ${new Date().toLocaleString('en-IN')}</div>
+        </div>
+      </div>
+    `;
 
     const tableHtml =
       plan.entries.length > 0
         ? `
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px; border: 1px solid #cbd5e1; table-layout: fixed;">
-          <thead>
-            <tr style="background: #49372b; color: #ffffff; font-size: 13.5px; text-align: left; line-height: 1.4;">
-              <th style="padding: 9px 10px; width: 75px;">મશીન</th>
-              <th style="padding: 9px 10px; width: 225px;">ફેબ્રિક ગુણવત્તા</th>
-              <th style="padding: 9px 10px; width: 135px; text-align: center;">સ્થિતિ</th>
-              <th style="padding: 9px 10px; width: 65px; text-align: right;">RPM</th>
-              <th style="padding: 9px 10px; width: 65px; text-align: right;">PPI</th>
-              <th style="padding: 9px 10px; width: 75px; text-align: center;">મોડ</th>
-              <th style="padding: 9px 10px; width: 95px; text-align: right;">કાર્યક્ષમતા</th>
-              <th style="padding: 9px 10px; width: 110px; text-align: right;">ઉત્પાદન</th>
-              <th style="padding: 9px 10px;">નોંધ</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${tableRowsHtml}
-          </tbody>
-        </table>
+        <div style="padding: 14px 45px 0 45px;">
+          <table style="width: 100%; border-collapse: collapse; table-layout: fixed;">
+            <thead>
+              <tr style="background: #49372B; color: #ffffff; font-size: 12px; font-weight: 700; text-align: center;">
+                <th style="border: 1px solid #D0C6BA; padding: 9px 4px; width: 8.6%;">મશીન</th>
+                <th style="border: 1px solid #D0C6BA; padding: 9px 4px; width: 22.6%;">ફેબ્રિક ગુણવત્તા</th>
+                <th style="border: 1px solid #D0C6BA; padding: 9px 4px; width: 12.9%;">સ્થિતિ</th>
+                <th style="border: 1px solid #D0C6BA; padding: 9px 4px; width: 7.0%;">RPM</th>
+                <th style="border: 1px solid #D0C6BA; padding: 9px 4px; width: 6.5%;">PPI</th>
+                <th style="border: 1px solid #D0C6BA; padding: 9px 4px; width: 8.1%;">મોડ</th>
+                <th style="border: 1px solid #D0C6BA; padding: 9px 4px; width: 10.2%;">કાર્યક્ષમતા</th>
+                <th style="border: 1px solid #D0C6BA; padding: 9px 4px; width: 10.2%;">મીટર</th>
+                <th style="border: 1px solid #D0C6BA; padding: 9px 4px; width: 13.9%;">નોંધ</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRowsHtml}
+            </tbody>
+          </table>
+        </div>
       `
         : '';
 
+    const kpiCards = [
+      { label: 'કુલ મશીનો', value: String(sheet.entries.length), badge: 'M' },
+      { label: 'ચાલુ મશીનો', value: String(sheet.runningMachineCount), badge: 'R' },
+      {
+        label: 'સરેરાશ કાર્યક્ષમતા',
+        value: sheet.averageEfficiency !== null ? `${sheet.averageEfficiency.toFixed(1)}%` : '—',
+        badge: '%',
+      },
+      {
+        label: 'કુલ મીટર',
+        value: sheet.totalProductionMeters.toLocaleString('en-IN', {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        }),
+        badge: 'm',
+      },
+    ];
+
     const summaryHtml = plan.includeSummary
       ? `
-        <div style="background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; font-size: 11px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;">
-          <div>
-            <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 600;">કુલ ઉત્પાદન (TOTAL)</div>
-            <div style="font-size: 14px; font-weight: 700; color: #1d4ed8; font-family: monospace; margin-top: 2px;">${sheet.totalProductionMeters.toLocaleString('en-IN')} મીટર</div>
-          </div>
-          <div>
-            <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 600;">સરેરાશ કાર્યક્ષમતા (EFFICIENCY)</div>
-            <div style="font-size: 14px; font-weight: 700; color: #047857; font-family: monospace; margin-top: 2px;">${sheet.averageEfficiency !== null ? `${sheet.averageEfficiency.toFixed(2)}%` : '—'}</div>
-          </div>
-          <div>
-            <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 600;">મશીન સ્થિતિ ગણતરી</div>
-            <div style="font-weight: 600; color: #334155; margin-top: 2px; font-size: 11px;">
-              ચાલુ: <span style="color: #16a34a; font-weight: 700;">${sheet.runningMachineCount}</span> | 
-              બંધ: <span style="color: #dc2626; font-weight: 700;">${sheet.stoppedMachineCount}</span> | 
-              મેન્ટેનન્સ: <span style="color: #d97706; font-weight: 700;">${sheet.maintenanceMachineCount}</span>
+        <div style="padding: 18px 45px 0 45px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;">
+          ${kpiCards
+            .map(
+              (c) => `
+            <div style="background: #FAF8F5; border: 1.2px solid #E6E0D8; border-radius: 10px; padding: 12px 10px; display: flex; align-items: center; gap: 10px;">
+              <div style="width: 34px; height: 34px; border-radius: 50%; background: #49372B; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; flex-shrink: 0;">
+                ${c.badge}
+              </div>
+              <div style="min-width: 0;">
+                <div style="font-size: 10px; color: #6B5B52;">${c.label}</div>
+                <div style="font-size: 17px; font-weight: 700; color: #30251F; margin-top: 2px;">${c.value}</div>
+              </div>
             </div>
-          </div>
-          <div>
-            <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 600;">કુલ રેકોર્ડ લૂમ્સ</div>
-            <div style="font-size: 13px; font-weight: 700; color: #1e293b; margin-top: 2px;">${sheet.entries.length} મશીનો</div>
-          </div>
+          `,
+            )
+            .join('')}
         </div>
       `
       : '';
 
-    const remarksHtml = plan.includeRemarks
-      ? `
-        <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; margin-bottom: 8px; font-size: 11px;">
-          <div style="font-weight: 700; color: #475569; font-size: 10px; text-transform: uppercase; margin-bottom: 3px;">
-            પ્રોડક્શન શીટ નોંધો / શિફ્ટ લોગ (PRODUCTION SHEET REMARKS / SHIFT LOG):
+    const remarksHtml =
+      plan.includeRemarks && hasNotes
+        ? `
+        <div style="padding: 14px 45px 0 45px;">
+          <div style="background: #FAF8F5; border: 1.2px solid #E6E0D8; border-radius: 8px; padding: 10px 14px;">
+            <div style="font-size: 10px; font-weight: 700; color: #92714F; margin-bottom: 4px;">શિફ્ટ નોંધ:</div>
+            <div style="font-size: 11px; color: #30251F; white-space: pre-wrap; line-height: 1.4;">${remarksText}</div>
           </div>
-          <div style="color: #0f172a; line-height: 1.4; white-space: pre-wrap; font-size: 11px;">${remarksText}</div>
         </div>
       `
-      : '';
+        : '';
 
     const footerHtml = `
-      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #30251f; border-top: 1.5px solid #cbd5e1; padding-top: 7px; margin-top: 8px; font-weight: 500;">
-        <div>VASTRON — Software by DevoTech Solutions</div>
-        <div>પેજ ${plan.pageNumber} / ${plan.totalPages}</div>
+      <div style="background: #49372B; height: 45px; padding: 0 45px; display: flex; align-items: center; justify-content: space-between; color: #F7F5F0; font-size: 12px;">
+        <div style="font-family: Georgia, 'Times New Roman', serif; font-style: italic;">Weaving Efficiency, Delivering Excellence...</div>
+        <div>Software by DevoTech Solutions  |  પેજ ${plan.pageNumber} / ${plan.totalPages}</div>
       </div>
     `;
 
     return `
       <style>
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap');
         #__sbkt_gujarati_pdf_container * {
-          font-family: Arial, 'Noto Sans Gujarati', 'Nirmala UI', sans-serif !important;
+          font-family: 'Noto Sans Gujarati', 'Nirmala UI', 'Shruti', sans-serif !important;
           letter-spacing: normal !important;
           font-stretch: normal !important;
           box-sizing: border-box;
         }
       </style>
-      ${pageHeaderHtml}
-      ${tableHtml}
-      ${summaryHtml}
-      ${remarksHtml}
+      <div>
+        ${headerHtml}
+        ${tableHtml}
+        ${summaryHtml}
+        ${remarksHtml}
+      </div>
       ${footerHtml}
     `;
   };
 
+  if (!document.getElementById('__noto_sans_gujarati_link')) {
+    const link = document.createElement('link');
+    link.id = '__noto_sans_gujarati_link';
+    link.rel = 'stylesheet';
+    link.href =
+      'https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap';
+    document.head.appendChild(link);
+  }
+
   document.body.appendChild(container);
 
   try {
-    if (document.fonts && document.fonts.ready) {
-      await document.fonts.ready;
+    if (document.fonts) {
+      await Promise.all([
+        document.fonts.load('400 12px "Noto Sans Gujarati"').catch(() => []),
+        document.fonts.load('700 12px "Noto Sans Gujarati"').catch(() => []),
+        document.fonts.ready,
+      ]);
     }
 
     const pdf = new jsPDF({
-      orientation: 'landscape',
+      orientation: 'portrait',
       unit: 'mm',
       format: 'a4',
     });
 
-    // Apply VASTRON background watermark to every page
-    applyWatermarkToPdf(pdf);
-
-    const pageWidth = pdf.internal.pageSize.getWidth(); // 297mm
-    const marginX = 14; // 14mm side margins (matching English autoTable)
-    const marginY = 12; // 12mm top/bottom margins
-    const printWidth = pageWidth - (marginX * 2); // 269mm
+    const pageWidth = pdf.internal.pageSize.getWidth(); // 210mm
+    const pageHeight = pdf.internal.pageSize.getHeight(); // 297mm
 
     for (let i = 0; i < pagePlans.length; i++) {
       const plan = pagePlans[i];
@@ -671,9 +689,7 @@ async function exportProductionSheetPdfGujarati({
         pdf.addPage();
       }
 
-      // Exact 1:1 true aspect ratio - NO vertical squashing or stretching!
-      const printHeight = (canvas.height * printWidth) / canvas.width;
-      pdf.addImage(imgData, 'JPEG', marginX, marginY, printWidth, printHeight);
+      pdf.addImage(imgData, 'JPEG', 0, 0, pageWidth, pageHeight);
     }
 
     const filename = `Production_GU_${sheet.shift}_${sheet.productionDate}.pdf`;

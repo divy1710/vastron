@@ -24,6 +24,7 @@ export interface EditableProductionRow {
   assignedFabricName?: string;
   assignedFabricCode?: string;
   isQualityUnlocked: boolean;
+  isPpiUnlocked?: boolean;
   machineStatus: ProductionMachineStatus;
   rpm: number;
   ppi: number;
@@ -71,6 +72,37 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
     const nextUnlocked = !row.isQualityUnlocked;
     onChangeRow(index, {
       isQualityUnlocked: nextUnlocked,
+    });
+  };
+
+  const handleTogglePpiLock = (index: number) => {
+    if (isReadOnly) return;
+    const row = rows[index];
+    onChangeRow(index, {
+      isPpiUnlocked: !row.isPpiUnlocked,
+    });
+  };
+
+  const handlePpiChange = (index: number, rawVal: string) => {
+    if (isReadOnly) return;
+    const row = rows[index];
+    const parsed = rawVal === '' ? 0 : parseFloat(rawVal);
+    if (Number.isNaN(parsed) || parsed < 0) return;
+
+    const newTheoretical =
+      parsed > 0
+        ? calculateTheoreticalProduction(row.rpm, parsed, row.shiftDurationHours)
+        : null;
+
+    let newEfficiency = row.efficiencyPercent;
+    if (row.efficiencyMode === EfficiencyMode.AUTO) {
+      newEfficiency = calculateEfficiency(row.actualProductionMeters, newTheoretical);
+    }
+
+    onChangeRow(index, {
+      ppi: parsed,
+      theoreticalProductionMeters: newTheoretical,
+      efficiencyPercent: newEfficiency,
     });
   };
 
@@ -342,6 +374,50 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
                     {row.fabricName} {row.fabricCode ? `(${row.fabricCode})` : ''}
                   </div>
                 )}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className={`text-[11px] font-semibold uppercase tracking-wider ${
+                  isLight ? 'text-[#6D5B51]' : 'text-slate-400'
+                }`}>
+                  PPI
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {row.isPpiUnlocked && !isReadOnly ? (
+                    <input
+                      type="number"
+                      min="1"
+                      step="0.01"
+                      value={row.ppi || ''}
+                      onChange={(e) => handlePpiChange(idx, e.target.value)}
+                      className={`w-20 rounded-md border px-2 py-1 text-right font-mono text-xs font-semibold ${
+                        isLight
+                          ? 'border-[#B08D62] bg-white text-[#30251F]'
+                          : 'border-amber-500/50 bg-slate-950 text-amber-300'
+                      }`}
+                    />
+                  ) : (
+                    <span className="font-mono font-semibold">{row.ppi}</span>
+                  )}
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      onClick={() => handleTogglePpiLock(idx)}
+                      title={row.isPpiUnlocked ? 'Lock PPI' : 'Unlock PPI to edit'}
+                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium cursor-pointer ${
+                        row.isPpiUnlocked
+                          ? isLight
+                            ? 'bg-amber-50 text-amber-800 border-amber-300'
+                            : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                          : isLight
+                            ? 'bg-[#FAF8F5] text-[#6B5B52] border-[#D8CEC3]'
+                            : 'bg-slate-800 text-slate-400 border-slate-700'
+                      }`}
+                    >
+                      {row.isPpiUnlocked ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
@@ -757,7 +833,42 @@ export const ProductionTable: React.FC<ProductionTableProps> = ({
 
                 {/* 5. PPI */}
                 <td className={`py-3 px-3 text-right font-mono ${isLight ? 'text-[#30251F]' : 'text-slate-300'}`}>
-                  {row.ppi}
+                  <div className="inline-flex items-center justify-end gap-1.5">
+                    {row.isPpiUnlocked && !isReadOnly ? (
+                      <input
+                        type="number"
+                        min="1"
+                        step="0.01"
+                        value={row.ppi || ''}
+                        onChange={(e) => handlePpiChange(index, e.target.value)}
+                        className={`w-16 px-2 py-1 rounded-md border text-right font-mono text-xs font-bold focus:outline-none ${
+                          isLight
+                            ? 'bg-white border-[#B08D62] text-[#30251F]'
+                            : 'bg-slate-950 border-amber-500/50 text-amber-300'
+                        }`}
+                      />
+                    ) : (
+                      <span>{row.ppi}</span>
+                    )}
+                    {!isReadOnly && (
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePpiLock(index)}
+                        title={row.isPpiUnlocked ? 'Lock PPI' : 'Unlock PPI to edit'}
+                        className={`p-1 rounded border transition-colors cursor-pointer ${
+                          row.isPpiUnlocked
+                            ? isLight
+                              ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                              : 'bg-amber-500/20 text-amber-300 border-amber-500/30 hover:bg-amber-500/30'
+                            : isLight
+                              ? 'bg-[#FAF8F5] text-[#6B5B52] border-[#D8CEC3] hover:bg-[#F5EBE1]'
+                              : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-slate-200'
+                        }`}
+                      >
+                        {row.isPpiUnlocked ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                      </button>
+                    )}
+                  </div>
                 </td>
 
                 {/* 6. Mode (Auto / Manual toggle) */}

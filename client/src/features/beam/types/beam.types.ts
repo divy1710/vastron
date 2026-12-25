@@ -69,6 +69,7 @@ export interface Beam {
   usedLengthMeters: number;
   isLowMeters: boolean;
   ends: number;
+  ppi?: number;
   widthInches?: number;
   status: BeamStatus;
   loadedMachineId?: string;
@@ -93,6 +94,7 @@ export interface CreateBeamInput {
   originalLengthMeters: number;
   remainingLengthMeters?: number;
   ends: number;
+  ppi?: number;
   widthInches?: number;
   alertAtMeters?: number;
   notes?: string;
@@ -107,6 +109,7 @@ export interface UpdateBeamInput {
   originalLengthMeters?: number;
   remainingLengthMeters?: number;
   ends?: number;
+  ppi?: number;
   widthInches?: number;
   alertAtMeters?: number;
   notes?: string;

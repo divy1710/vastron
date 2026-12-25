@@ -69,6 +69,7 @@ export interface SaveProductionEntryInput {
   machineId: string;
   fabricId?: string;
   isQualityUnlocked?: boolean;
+  ppi?: number;
   machineStatus?: ProductionMachineStatus;
   actualProductionMeters: number;
   efficiencyMode: EfficiencyMode;

@@ -15,6 +15,7 @@ export const saveProductionEntrySchema = z.object({
     .nullable()
     .optional(),
   isQualityUnlocked: z.boolean().optional(),
+  ppi: z.number().positive('PPI must be greater than 0').max(2000, 'PPI cannot exceed 2000').optional(),
   machineStatus: z.nativeEnum(ProductionMachineStatus).optional(),
   actualProductionMeters: z
     .number({ required_error: 'Actual production meters is required' })

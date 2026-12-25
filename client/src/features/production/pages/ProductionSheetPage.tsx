@@ -353,6 +353,7 @@ export const ProductionSheetPage: React.FC = () => {
           machineId: r.machineId,
           fabricId: r.fabricId,
           isQualityUnlocked: r.isQualityUnlocked,
+          ppi: r.ppi > 0 ? r.ppi : undefined,
           machineStatus: r.machineStatus,
           actualProductionMeters: r.actualProductionMeters,
           efficiencyMode: r.efficiencyMode,

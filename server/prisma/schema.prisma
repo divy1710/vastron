@@ -455,6 +455,7 @@ model Beam {
   originalLengthMeters  Decimal    @db.Decimal(14, 4)
   remainingLengthMeters Decimal    @db.Decimal(14, 4)
   ends                  Int
+  ppi                   Decimal?   @db.Decimal(10, 4)
   widthInches           Decimal?   @db.Decimal(10, 4)
   status                BeamStatus @default(IN_GODOWN)
   loadedMachineId       String?

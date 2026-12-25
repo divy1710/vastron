@@ -543,12 +543,19 @@ export class MachineService {
         select: { id: true, ppi: true },
       });
 
+      const beamPpi =
+        beam.ppi && toNum(beam.ppi) > 0
+          ? beam.ppi
+          : beamFabric && toNum(beamFabric.ppi) > 0
+            ? beamFabric.ppi
+            : undefined;
+
       const m = await tx.machine.update({
         where: { id: machine.id },
         data: {
           loadedBeamId: beam.id,
           fabricId: beam.fabricId,
-          ...(beamFabric && toNum(beamFabric.ppi) > 0 ? { ppi: beamFabric.ppi } : {}),
+          ...(beamPpi !== undefined ? { ppi: beamPpi } : {}),
           updatedBy: actor.id,
         },
         include: MACHINE_INCLUDE,

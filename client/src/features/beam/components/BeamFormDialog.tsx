@@ -39,6 +39,12 @@ const beamFormSchema = z
       })
       .int('Ends count must be a whole number')
       .min(1, 'Ends count must be at least 1'),
+    ppi: z
+      .number({ invalid_type_error: 'PPI must be a number' })
+      .positive('PPI must be greater than zero')
+      .max(2000, 'PPI cannot exceed 2000')
+      .optional()
+      .or(z.literal(undefined)),
     widthInches: z
       .number({ invalid_type_error: 'Beam width must be a number' })
       .positive('Width must be greater than zero')
@@ -116,6 +122,7 @@ export const BeamFormDialog: React.FC<BeamFormDialogProps> = ({
       originalLengthMeters: 9000,
       remainingLengthMeters: 9000,
       ends: 5000,
+      ppi: undefined,
       widthInches: undefined,
       alertAtMeters: 500,
       notes: '',
@@ -163,15 +170,25 @@ export const BeamFormDialog: React.FC<BeamFormDialogProps> = ({
     }
   };
 
-  // Auto-inherit warp yarn from selected fabric
+  // Auto-inherit warp yarn & PPI from selected fabric
   useEffect(() => {
     if (!selectedFabricId) return;
     const match = fabrics.find((f) => f.id === selectedFabricId);
-    if (match && match.warpYarnId && !isEditing) {
-      setValue('warpYarnId', match.warpYarnId);
-      setAutoInheritedYarn(true);
+    if (!match) return;
+    if (!isEditing) {
+      if (match.warpYarnId) {
+        setValue('warpYarnId', match.warpYarnId);
+        setAutoInheritedYarn(true);
+      }
+      if (match.ppi && match.ppi > 0) {
+        setValue('ppi', match.ppi);
+      }
+    } else if (beamToEdit && selectedFabricId !== beamToEdit.fabricId) {
+      if (match.ppi && match.ppi > 0) {
+        setValue('ppi', match.ppi);
+      }
     }
-  }, [selectedFabricId, fabrics, isEditing, setValue]);
+  }, [selectedFabricId, fabrics, isEditing, beamToEdit, setValue]);
 
   // Populate form when editing or resetting
   useEffect(() => {
@@ -184,6 +201,7 @@ export const BeamFormDialog: React.FC<BeamFormDialogProps> = ({
         originalLengthMeters: beamToEdit.originalLengthMeters,
         remainingLengthMeters: beamToEdit.remainingLengthMeters,
         ends: beamToEdit.ends,
+        ppi: beamToEdit.ppi ?? beamToEdit.fabric?.ppi ?? undefined,
         widthInches: beamToEdit.widthInches ?? undefined,
         alertAtMeters: beamToEdit.alertAtMeters ?? 500,
         notes: beamToEdit.notes || '',
@@ -198,6 +216,7 @@ export const BeamFormDialog: React.FC<BeamFormDialogProps> = ({
         originalLengthMeters: 9000,
         remainingLengthMeters: 9000,
         ends: 5000,
+        ppi: undefined,
         widthInches: undefined,
         alertAtMeters: 500,
         notes: '',
@@ -217,6 +236,7 @@ export const BeamFormDialog: React.FC<BeamFormDialogProps> = ({
       originalLengthMeters: Number(data.originalLengthMeters),
       remainingLengthMeters: Number(data.remainingLengthMeters),
       ends: Number(data.ends),
+      ppi: data.ppi ? Number(data.ppi) : undefined,
       widthInches: data.widthInches ? Number(data.widthInches) : undefined,
       alertAtMeters: Number(data.alertAtMeters),
       notes: data.notes?.trim() || undefined,
@@ -454,7 +474,8 @@ export const BeamFormDialog: React.FC<BeamFormDialogProps> = ({
                 </label>
                 <input
                   type="number"
-                  step="1"
+                  step="any"
+                  min="0"
                   value={watchedOriginalLength ?? ''}
                   onChange={handleOriginalLengthChange}
                   placeholder="e.g. 9300"
@@ -474,7 +495,8 @@ export const BeamFormDialog: React.FC<BeamFormDialogProps> = ({
                 </label>
                 <input
                   type="number"
-                  step="1"
+                  step="any"
+                  min="0"
                   {...register('remainingLengthMeters', { valueAsNumber: true })}
                   placeholder="e.g. 9300"
                   disabled={isSubmitting}
@@ -488,8 +510,8 @@ export const BeamFormDialog: React.FC<BeamFormDialogProps> = ({
               </div>
             </div>
 
-            {/* Row: Ends + Width + Alert Threshold */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* Row: Ends + PPI + Width + Alert Threshold */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
                 <label className={`block text-xs font-semibold uppercase tracking-wider mb-1.5 ${
                   isLight ? 'text-[#49372B]' : 'text-slate-300'
@@ -505,6 +527,25 @@ export const BeamFormDialog: React.FC<BeamFormDialogProps> = ({
                   className={getFieldClass(isLight, Boolean(errors.ends))}
                 />
                 {errors.ends && <p className="text-xs text-rose-500 font-medium mt-1">{errors.ends.message}</p>}
+              </div>
+
+              <div>
+                <label className={`block text-xs font-semibold uppercase tracking-wider mb-1.5 ${
+                  isLight ? 'text-[#49372B]' : 'text-slate-300'
+                }`}>
+                  PPI
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  {...register('ppi', {
+                    setValueAs: (v) => (v === '' || v === undefined || Number.isNaN(Number(v)) ? undefined : Number(v)),
+                  })}
+                  placeholder="Auto from fabric"
+                  disabled={isSubmitting}
+                  className={getFieldClass(isLight, Boolean(errors.ppi))}
+                />
+                {errors.ppi && <p className="text-xs text-rose-500 font-medium mt-1">{errors.ppi.message}</p>}
               </div>
 
               <div>
@@ -537,7 +578,8 @@ export const BeamFormDialog: React.FC<BeamFormDialogProps> = ({
                 </label>
                 <input
                   type="number"
-                  step="1"
+                  step="any"
+                  min="0"
                   {...register('alertAtMeters', { valueAsNumber: true })}
                   placeholder="500"
                   disabled={isSubmitting}

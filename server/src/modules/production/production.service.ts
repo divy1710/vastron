@@ -241,6 +241,7 @@ export class ProductionService {
       let fabricCodeSnapshot: string | null = null;
       let isQualityUnlocked = Boolean(entryInput.isQualityUnlocked);
       let ppiSnapshot = toNum(machine.ppi);
+      const shiftBeam = shiftBeamsMap.get(machine.id);
 
       if (entryInput.fabricId) {
         const customFabric = fabricMap.get(entryInput.fabricId);
@@ -251,6 +252,12 @@ export class ProductionService {
           const customPpi = toNum(customFabric.ppi);
           if (customPpi > 0) ppiSnapshot = customPpi;
         }
+      } else if (shiftBeam && shiftBeam.fabricId) {
+        fabricId = shiftBeam.fabricId;
+        fabricNameSnapshot = shiftBeam.fabricName || 'NOT_ASSIGNED';
+        fabricCodeSnapshot = shiftBeam.fabricCode || null;
+        if (shiftBeam.ppi > 0) ppiSnapshot = shiftBeam.ppi;
+        isQualityUnlocked = false;
       } else if (machine.fabric) {
         fabricId = machine.fabric.id;
         fabricNameSnapshot = machine.fabric.name;
@@ -258,6 +265,14 @@ export class ProductionService {
         const fabPpi = toNum(machine.fabric.ppi);
         if (fabPpi > 0) ppiSnapshot = fabPpi;
         isQualityUnlocked = false;
+      }
+
+      if (!isQualityUnlocked && shiftBeam && shiftBeam.ppi > 0) {
+        ppiSnapshot = shiftBeam.ppi;
+      }
+
+      if (typeof entryInput.ppi === 'number' && entryInput.ppi > 0) {
+        ppiSnapshot = Number(entryInput.ppi.toFixed(2));
       }
 
       const rpmSnapshot = machine.rpm;
@@ -676,6 +691,7 @@ export class ProductionService {
         status: BeamStatus;
         loadedAt: Date | null;
         fabricId: string;
+        ppi: Prisma.Decimal | null;
         fabric?: { id: string; name: string; code: string; ppi: Prisma.Decimal } | null;
       } | null;
     }>,
@@ -742,7 +758,12 @@ export class ProductionService {
         fabricId: h.beam.fabricId,
         fabricName: h.beam.fabric?.name || '',
         fabricCode: h.beam.fabric?.code || '',
-        ppi: h.beam.fabric ? toNum(h.beam.fabric.ppi) : 0,
+        ppi:
+          h.beam.ppi && toNum(h.beam.ppi) > 0
+            ? toNum(h.beam.ppi)
+            : h.beam.fabric
+              ? toNum(h.beam.fabric.ppi)
+              : 0,
       });
     }
 
@@ -763,7 +784,12 @@ export class ProductionService {
           fabricId: m.loadedBeam.fabricId,
           fabricName: m.loadedBeam.fabric?.name || '',
           fabricCode: m.loadedBeam.fabric?.code || '',
-          ppi: m.loadedBeam.fabric ? toNum(m.loadedBeam.fabric.ppi) : 0,
+          ppi:
+            m.loadedBeam.ppi && toNum(m.loadedBeam.ppi) > 0
+              ? toNum(m.loadedBeam.ppi)
+              : m.loadedBeam.fabric
+                ? toNum(m.loadedBeam.fabric.ppi)
+                : 0,
         });
       }
     }

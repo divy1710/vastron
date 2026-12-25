@@ -189,6 +189,7 @@ export const MachineUnloadBeamDialog: React.FC<MachineUnloadBeamDialogProps> = (
             </label>
             <input
               type="number"
+              step="any"
               min="0"
               max={currentRemaining}
               value={endingMeters}

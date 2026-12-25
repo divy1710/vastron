@@ -49,6 +49,7 @@ export interface SafeBeam {
   usedLengthMeters: number;
   isLowMeters: boolean;
   ends: number;
+  ppi?: number;
   widthInches?: number;
   status: BeamStatus;
   loadedMachineId?: string;
@@ -105,6 +106,12 @@ export function toSafeBeam(beam: BeamWithRelations): SafeBeam {
     usedLengthMeters: usedLength,
     isLowMeters,
     ends: beam.ends,
+    ppi:
+      beam.ppi !== null && beam.ppi !== undefined
+        ? toNum(beam.ppi)
+        : beam.fabric
+          ? toNum(beam.fabric.ppi)
+          : undefined,
     widthInches: toOptNum(beam.widthInches),
     status: beam.status,
     loadedMachineId: beam.loadedMachineId ?? undefined,
