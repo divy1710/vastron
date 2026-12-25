@@ -2,7 +2,23 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import html2canvas from 'html2canvas';
 import type { ProductionSheet } from '../types/production.types';
-import { formatFriendlyDate, getShiftTimingText } from './production-calc';
+import { getShiftTimingText } from './production-calc';
+
+function toDDMMYYHyphen(dateInput: Date | string): string {
+  if (typeof dateInput === 'string') {
+    const isoPart = dateInput.trim().split('T')[0];
+    const parts = isoPart.split('-');
+    if (parts.length === 3 && parts[0].length === 4) {
+      return `${parts[2]}-${parts[1]}-${parts[0].slice(-2)}`;
+    }
+  }
+  const d = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
+  if (Number.isNaN(d.getTime())) return String(dateInput);
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yy = String(d.getFullYear()).slice(-2);
+  return `${dd}-${mm}-${yy}`;
+}
 import { applyWatermarkToPdf, VASTRON_WATERMARK_DATA_URL } from '@/utils/pdfWatermark';
 
 export interface ExportPdfOptions {
@@ -133,10 +149,11 @@ export async function exportProductionSheetPdf({
   doc.setLineWidth(0.35);
   doc.roundedRect(margin, metaY, contentWidth, metaH, 2, 2, 'FD');
 
-  const dateFormatted = formatFriendlyDate(sheet.productionDate);
+  const dateFormatted = toDDMMYYHyphen(sheet.productionDate);
   const shiftText = `${sheet.shift} SHIFT (${getShiftTimingText(sheet.shift).replace('–', '-')})`;
   const statusText = `STATUS: ${sheet.status}`;
-  const exportedText = `Exported: ${new Date().toLocaleString('en-IN')}`;
+  const nowDate = new Date();
+  const exportedText = `Exported: ${toDDMMYYHyphen(nowDate)}, ${nowDate.toLocaleTimeString('en-IN')}`;
 
   doc.setFontSize(7.6);
   doc.setTextColor(48, 37, 31);
@@ -347,7 +364,7 @@ export async function exportProductionSheetPdf({
   }
 
   // Save PDF
-  const filename = `Production_${sheet.shift}_${sheet.productionDate}.pdf`;
+  const filename = `Production_${sheet.shift}_${toDDMMYYHyphen(sheet.productionDate)}.pdf`;
   doc.save(filename);
 }
 
@@ -374,7 +391,7 @@ async function exportProductionSheetPdfGujarati({
   const shiftTiming = getShiftTimingText(sheet.shift).replace('–', '-');
   const shiftText = isNight ? `રાત્રિ શિફ્ટ (${shiftTiming})` : `દિવસ શિફ્ટ (${shiftTiming})`;
   const statusText = sheet.status === 'COMPLETED' ? 'સ્થિતિ: પૂર્ણ' : 'સ્થિતિ: ડ્રાફ્ટ';
-  const friendlyDate = formatFriendlyDate(sheet.productionDate);
+  const friendlyDate = toDDMMYYHyphen(sheet.productionDate);
   const hasNotes = Boolean(sheet.notes && sheet.notes.trim());
   const remarksText = hasNotes ? sheet.notes!.trim() : '';
 
@@ -486,22 +503,22 @@ async function exportProductionSheetPdfGujarati({
           : e.fabricNameSnapshot;
 
         return `
-          <tr style="background-color: ${bgColor}; font-size: 12px; line-height: 1.35;">
-            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; font-weight: 700; color: #181412; text-align: left;">${e.machineNumberSnapshot}</td>
-            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; color: #181412; text-align: left;">${qualityText}</td>
-            <td style="border: 1px solid #D0C6BA; padding: 7px 4px; text-align: center; background-color: ${statusBg}; color: ${statusColor}; font-weight: 700; font-size: 10px;">
+          <tr style="background-color: ${bgColor}; font-size: 12px; font-weight: 400; line-height: 1.35;">
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; font-weight: 400; color: #181412; text-align: left;">${e.machineNumberSnapshot}</td>
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; font-weight: 400; color: #181412; text-align: left;">${qualityText}</td>
+            <td style="border: 1px solid #D0C6BA; padding: 7px 4px; text-align: center; background-color: ${statusBg}; color: ${statusColor}; font-weight: 400; font-size: 10.5px;">
               ${statusLabel}
             </td>
-            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 5px; text-align: center; color: #181412;">${e.rpmSnapshot}</td>
-            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 5px; text-align: center; color: #181412;">${e.ppiSnapshot}</td>
-            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 5px; text-align: center; color: #181412;">${e.efficiencyMode === 'AUTO' ? 'ઓટો' : 'મેન્યુઅલ'}</td>
-            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; text-align: right; font-weight: 700; color: #181412;">
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 5px; font-weight: 400; text-align: center; color: #181412;">${e.rpmSnapshot}</td>
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 5px; font-weight: 400; text-align: center; color: #181412;">${e.ppiSnapshot}</td>
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 5px; font-weight: 400; text-align: center; color: #181412;">${e.efficiencyMode === 'AUTO' ? 'ઓટો' : 'મેન્યુઅલ'}</td>
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; text-align: right; font-weight: 400; color: #181412;">
               ${e.efficiencyPercent !== null ? `${e.efficiencyPercent.toFixed(1)}%` : '—'}
             </td>
-            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; text-align: right; font-weight: 700; color: #181412;">
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; text-align: right; font-weight: 400; color: #181412;">
               ${e.actualProductionMeters.toFixed(1)}
             </td>
-            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; text-align: center; color: #181412;">${e.notes || '—'}</td>
+            <td style="border: 1px solid #D0C6BA; background-color: ${bgColor}; padding: 7px 6px; font-weight: 400; text-align: center; color: #181412;">${e.notes || '—'}</td>
           </tr>
         `;
       })
@@ -535,7 +552,7 @@ async function exportProductionSheetPdfGujarati({
           <div style="font-weight: 700; padding-right: 10px; border-right: 1px solid #D8CEC3;">તારીખ: ${friendlyDate}</div>
           <div style="padding: 0 10px; border-right: 1px solid #D8CEC3;">શિફ્ટ: ${shiftText}</div>
           <div style="font-weight: 700; padding: 0 10px; border-right: 1px solid #D8CEC3;">${statusText}</div>
-          <div style="color: #6B5B52; padding-left: 10px;">નિકાસ: ${new Date().toLocaleString('en-IN')}</div>
+          <div style="color: #6B5B52; padding-left: 10px;">નિકાસ: ${toDDMMYYHyphen(new Date())}, ${new Date().toLocaleTimeString('en-IN')}</div>
         </div>
       </div>
     `;
@@ -692,7 +709,9 @@ async function exportProductionSheetPdfGujarati({
       pdf.addImage(imgData, 'JPEG', 0, 0, pageWidth, pageHeight);
     }
 
-    const filename = `Production_GU_${sheet.shift}_${sheet.productionDate}.pdf`;
+    const datePart = toDDMMYYHyphen(sheet.productionDate);
+    const shiftPart = isNight ? 'નાઈટપાળી' : 'દિવસપાળી';
+    const filename = `${datePart}_${shiftPart}_production.pdf`;
     pdf.save(filename);
   } finally {
     if (document.body.contains(container)) {
