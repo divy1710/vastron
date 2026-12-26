@@ -11,6 +11,9 @@ import {
   Trash2,
   ArrowUpRight,
   Search,
+  Cpu,
+  CheckSquare,
+  Square,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTheme } from '@/context/ThemeContext';
@@ -20,6 +23,8 @@ import { FabricService } from '../services/fabric.service';
 import type { Fabric } from '../types/fabric.types';
 import { YarnService } from '@/features/yarn/services/yarn.service';
 import type { Yarn } from '@/features/yarn/types/yarn.types';
+import { MachineService } from '@/features/machine/services/machine.service';
+import type { Machine } from '@/features/machine/types/machine.types';
 import { calculateFabricCosting } from '@/features/fabric-costing/utils/costing-calc';
 import { FabricCostingService } from '@/features/fabric-costing/services/fabric-costing.service';
 import type { FabricCostingRecord } from '@/features/fabric-costing/types/fabric-costing.types';
@@ -38,7 +43,13 @@ export const FabricYarnRequirementPanel: React.FC = () => {
 
   const [fabrics, setFabrics] = useState<Fabric[]>([]);
   const [yarns, setYarns] = useState<Yarn[]>([]);
+  const [machines, setMachines] = useState<Machine[]>([]);
   const [loadingMasters, setLoadingMasters] = useState<boolean>(true);
+
+  const [calcMode, setCalcMode] = useState<'fabric' | 'machine-weft'>('fabric');
+  const [selectedMachineWeftYarnId, setSelectedMachineWeftYarnId] = useState<string>('');
+  const [selectedMachineIds, setSelectedMachineIds] = useState<string[]>([]);
+  const [machineWeftShortage, setMachineWeftShortage] = useState<string>('5');
 
   const [selectedFabricId, setSelectedFabricId] = useState<string>('');
   const [warpYarnId, setWarpYarnId] = useState<string>('');
@@ -63,14 +74,16 @@ export const FabricYarnRequirementPanel: React.FC = () => {
   const loadMasters = useCallback(async () => {
     setLoadingMasters(true);
     try {
-      const [fabricRes, yarnRes] = await Promise.all([
+      const [fabricRes, yarnRes, machineRes] = await Promise.all([
         FabricService.getFabrics({ limit: 100, isActive: 'true' }),
         YarnService.getYarns({ limit: 100, isActive: 'true' }),
+        MachineService.getMachines({ isActive: true, limit: 200, sortBy: 'machineNumber', sortOrder: 'asc' }),
       ]);
       setFabrics(fabricRes.items || []);
       setYarns(yarnRes.items || []);
+      setMachines(machineRes.machines || []);
     } catch {
-      toast.error('Failed to load Fabric & Yarn master records');
+      toast.error('Failed to load Fabric, Yarn & Machine master records');
     } finally {
       setLoadingMasters(false);
     }
@@ -340,8 +353,326 @@ export const FabricYarnRequirementPanel: React.FC = () => {
 
   const numInputCls = `${inputCls} text-right font-mono tabular-nums`;
 
+  // ── Machine Warp Balance -> Weft Requirement Derived Data ──────────────────
+  const fabricById = useMemo(() => new Map(fabrics.map((f) => [f.id, f])), [fabrics]);
+  const yarnById = useMemo(() => new Map(yarns.map((y) => [y.id, y])), [yarns]);
+
+  const machineWeftEntries = useMemo(() => {
+    const shortagePct = Math.max(0, Number(machineWeftShortage || '0') || 0);
+    const multiplier = (100 + shortagePct) / 100;
+
+    return machines
+      .filter((m) => m.loadedBeam && Number(m.loadedBeam.remainingLengthMeters) > 0)
+      .map((m) => {
+        const fab = fabricById.get(m.fabricId);
+        const weftYId = fab?.weftYarnId || '';
+        const weftYarnObj = weftYId ? yarnById.get(weftYId) : undefined;
+        const weftDen = weftYarnObj ? Number(weftYarnObj.denier) : 0;
+        const fabPanno = Number(fab?.panno ?? m.fabric?.panno ?? 0);
+        const effPick = Number(m.ppi > 0 ? m.ppi : fab?.ppi ?? m.fabric?.ppi ?? 0);
+        const warpBalance = Number(m.loadedBeam?.remainingLengthMeters ?? 0);
+
+        const valid = weftDen > 0 && fabPanno > 0 && effPick > 0 && warpBalance > 0;
+        const rawWeftKg = valid
+          ? (weftDen * fabPanno * effPick * multiplier * warpBalance) / 9_000_000
+          : 0;
+        const weftKg = Math.round(rawWeftKg * 10000) / 10000;
+
+        return {
+          machineId: m.id,
+          machineNumber: m.machineNumber,
+          beamNumber: m.loadedBeam?.beamNumber || '—',
+          warpBalance,
+          fabricName: fab?.name || m.fabric?.name || '—',
+          weftYarnId: weftYId,
+          weftYarnName: weftYarnObj?.name || fab?.weftYarn?.name || '—',
+          weftDenier: weftDen,
+          panno: fabPanno,
+          pick: effPick,
+          weftKg,
+        };
+      });
+  }, [machines, fabricById, yarnById, machineWeftShortage]);
+
+  const availableWeftYarns = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; denier: number; count: number }>();
+    for (const item of machineWeftEntries) {
+      if (!item.weftYarnId) continue;
+      const existing = map.get(item.weftYarnId);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        map.set(item.weftYarnId, {
+          id: item.weftYarnId,
+          name: item.weftYarnName,
+          denier: item.weftDenier,
+          count: 1,
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }, [machineWeftEntries]);
+
+  useEffect(() => {
+    if (
+      availableWeftYarns.length > 0 &&
+      (!selectedMachineWeftYarnId || !availableWeftYarns.some((y) => y.id === selectedMachineWeftYarnId))
+    ) {
+      setSelectedMachineWeftYarnId(availableWeftYarns[0]!.id);
+    }
+  }, [availableWeftYarns, selectedMachineWeftYarnId]);
+
+  const matchingMachines = useMemo(
+    () => machineWeftEntries.filter((e) => e.weftYarnId === selectedMachineWeftYarnId),
+    [machineWeftEntries, selectedMachineWeftYarnId],
+  );
+
+  useEffect(() => {
+    setSelectedMachineIds(matchingMachines.map((m) => m.machineId));
+  }, [selectedMachineWeftYarnId, machines.length]);
+
+  const selectedMachineTotals = useMemo(() => {
+    const selectedSet = new Set(selectedMachineIds);
+    const active = matchingMachines.filter((m) => selectedSet.has(m.machineId));
+    const totalWarpBalance = active.reduce((s, m) => s + m.warpBalance, 0);
+    const totalWeftKg = Math.round(active.reduce((s, m) => s + m.weftKg, 0) * 10000) / 10000;
+    return {
+      count: active.length,
+      totalWarpBalance,
+      totalWeftKg,
+    };
+  }, [matchingMachines, selectedMachineIds]);
+
+  const toggleMachineSelection = (id: string) => {
+    setSelectedMachineIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
   return (
     <div className="space-y-4 sm:space-y-6">
+      {/* ── Mode Switcher ──────────────────────────────────────────────────── */}
+      <div className={`inline-flex w-full sm:w-auto rounded-xl border p-1 ${
+        isLight ? 'bg-[#FAF8F5] border-[#E6E0D8]' : 'bg-slate-900 border-slate-800'
+      }`}>
+        <button
+          type="button"
+          onClick={() => setCalcMode('fabric')}
+          className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+            calcMode === 'fabric'
+              ? isLight
+                ? 'bg-[#49372B] text-white shadow-xs'
+                : 'bg-emerald-500 text-slate-950'
+              : isLight
+                ? 'text-[#6B5B52] hover:text-[#30251F]'
+                : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Scale className="w-3.5 h-3.5" />
+          <span>By Fabric &amp; Length</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setCalcMode('machine-weft')}
+          className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+            calcMode === 'machine-weft'
+              ? isLight
+                ? 'bg-[#49372B] text-white shadow-xs'
+                : 'bg-emerald-500 text-slate-950'
+              : isLight
+                ? 'text-[#6B5B52] hover:text-[#30251F]'
+                : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Cpu className="w-3.5 h-3.5" />
+          <span>Machine Warp Balance → Weft</span>
+        </button>
+      </div>
+
+      {calcMode === 'machine-weft' ? (
+        <div className="space-y-4 sm:space-y-6">
+          <div className={`rounded-2xl border p-4 sm:p-6 shadow-xs space-y-4 ${cardBg}`}>
+            <div>
+              <h2 className={`text-lg sm:text-xl font-bold flex items-center gap-2 ${isLight ? 'text-[#30251F]' : 'text-white'}`}>
+                <Cpu className={`w-5 h-5 shrink-0 ${isLight ? 'text-[#49372B]' : 'text-emerald-400'}`} />
+                <span>Weft Requirement from Machine Warp Balance</span>
+              </h2>
+              <p className={`text-xs sm:text-sm mt-1 ${isLight ? 'text-[#92714F]' : 'text-slate-400'}`}>
+                Select a weft yarn and choose multiple machines running that weft yarn to calculate total weft required for their remaining beam warp balance (with 5% shortage).
+              </p>
+            </div>
+
+            {loadingMasters ? (
+              <div className="py-10 flex items-center justify-center gap-2 text-xs">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Loading machines and beams...</span>
+              </div>
+            ) : availableWeftYarns.length === 0 ? (
+              <div className={`p-4 rounded-xl border text-xs ${
+                isLight ? 'bg-[#FAF8F5] border-[#E6E0D8] text-[#6B5B52]' : 'bg-slate-950 border-slate-800 text-slate-400'
+              }`}>
+                No active machines currently have a loaded beam with remaining warp balance.
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="sm:col-span-2">
+                    <label className={labelCls}>Select Weft Yarn</label>
+                    <select
+                      value={selectedMachineWeftYarnId}
+                      onChange={(e) => setSelectedMachineWeftYarnId(e.target.value)}
+                      className={inputCls}
+                    >
+                      {availableWeftYarns.map((y) => (
+                        <option key={y.id} value={y.id}>
+                          {y.name} ({y.denier}D) — {y.count} machine{y.count > 1 ? 's' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className={labelCls}>Weft Shortage (%)</label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      value={machineWeftShortage}
+                      onChange={(e) => setMachineWeftShortage(e.target.value)}
+                      className={numInputCls}
+                    />
+                  </div>
+                </div>
+
+                {/* Machine Multi-Select List */}
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className={`text-xs font-semibold ${isLight ? 'text-[#49372B]' : 'text-slate-300'}`}>
+                      Machines using this Weft Yarn ({matchingMachines.length})
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedMachineIds(matchingMachines.map((m) => m.machineId))}
+                        className={`px-2.5 py-1 rounded-md border text-[11px] font-semibold cursor-pointer ${
+                          isLight
+                            ? 'bg-[#FAF8F5] border-[#D8CEC3] text-[#49372B] hover:bg-[#F2EFEB]'
+                            : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
+                        }`}
+                      >
+                        Select All
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedMachineIds([])}
+                        className={`px-2.5 py-1 rounded-md border text-[11px] font-semibold cursor-pointer ${
+                          isLight
+                            ? 'bg-white border-[#D8CEC3] text-[#6B5B52] hover:bg-[#FAF8F5]'
+                            : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-800'
+                        }`}
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {matchingMachines.map((m) => {
+                      const checked = selectedMachineIds.includes(m.machineId);
+                      return (
+                        <button
+                          key={m.machineId}
+                          type="button"
+                          onClick={() => toggleMachineSelection(m.machineId)}
+                          className={`text-left rounded-xl border p-3.5 transition-all cursor-pointer space-y-2 ${
+                            checked
+                              ? isLight
+                                ? 'bg-[#FAF8F5] border-[#49372B] ring-1 ring-[#49372B]/20'
+                                : 'bg-emerald-500/10 border-emerald-500/50'
+                              : isLight
+                                ? 'bg-white border-[#E6E0D8] opacity-75 hover:opacity-100'
+                                : 'bg-slate-950/60 border-slate-800 opacity-75 hover:opacity-100'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              {checked ? (
+                                <CheckSquare className={`w-4 h-4 shrink-0 ${isLight ? 'text-[#49372B]' : 'text-emerald-400'}`} />
+                              ) : (
+                                <Square className="w-4 h-4 shrink-0 opacity-50" />
+                              )}
+                              <span className="font-mono text-sm font-bold">{m.machineNumber}</span>
+                            </div>
+                            <span className={`font-mono text-xs font-bold ${isLight ? 'text-[#49372B]' : 'text-emerald-400'}`}>
+                              {m.weftKg.toFixed(2)} KG
+                            </span>
+                          </div>
+
+                          <div className={`text-[11px] truncate ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>
+                            {m.fabricName} • Beam: <span className="font-mono font-semibold">{m.beamNumber}</span>
+                          </div>
+
+                          <div className={`grid grid-cols-3 gap-1 pt-1.5 border-t text-[11px] font-mono ${
+                            isLight ? 'border-[#E6E0D8] text-[#30251F]' : 'border-slate-800 text-slate-300'
+                          }`}>
+                            <div>
+                              <span className="block text-[9px] font-sans opacity-70">Warp Bal.</span>
+                              <strong>{m.warpBalance.toLocaleString('en-IN')} m</strong>
+                            </div>
+                            <div>
+                              <span className="block text-[9px] font-sans opacity-70">Panno</span>
+                              <strong>{m.panno}</strong>
+                            </div>
+                            <div>
+                              <span className="block text-[9px] font-sans opacity-70">PPI</span>
+                              <strong>{m.pick}</strong>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Summary Card */}
+          <div
+            className={`rounded-2xl border p-5 sm:p-6 shadow-sm ${
+              isLight
+                ? 'bg-[#49372B] border-[#30251F] text-white'
+                : 'bg-slate-900 border-emerald-500/30 text-slate-100'
+            }`}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+              <div>
+                <p className="text-[11px] uppercase tracking-wider opacity-80">Selected Machines</p>
+                <p className="text-2xl font-bold font-mono mt-1">{selectedMachineTotals.count}</p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase tracking-wider opacity-80">Total Warp Balance</p>
+                <p className="text-2xl font-bold font-mono mt-1">
+                  {selectedMachineTotals.totalWarpBalance.toLocaleString('en-IN', { maximumFractionDigits: 2 })} m
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase tracking-wider opacity-80">
+                  Total Weft Required ({machineWeftShortage || 0}% Shortage)
+                </p>
+                <p className={`text-2xl sm:text-3xl font-bold font-mono mt-1 ${isLight ? 'text-[#F5EBE1]' : 'text-emerald-400'}`}>
+                  {selectedMachineTotals.totalWeftKg.toLocaleString('en-IN', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 4,
+                  })}{' '}
+                  KG
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
       {/* ── TOP: Quality & Length Selection ────────────────────────────────── */}
       <div className={`rounded-2xl border p-4 sm:p-6 shadow-xs space-y-4 ${cardBg}`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -847,6 +1178,8 @@ export const FabricYarnRequirementPanel: React.FC = () => {
           </div>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 };
