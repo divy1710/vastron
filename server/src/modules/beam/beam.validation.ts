@@ -201,6 +201,11 @@ export const queryBeamSchema = z.object({
   status: z.nativeEnum(BeamStatus).optional(),
   fabricId: objectIdSchema.optional(),
   warpYarnId: objectIdSchema.optional(),
+  machineNumber: z.string().trim().optional(),
+  loadedDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Loaded date must be YYYY-MM-DD')
+    .optional(),
   isActive: z
     .union([z.enum(['true', 'false', 'all']), z.boolean()])
     .optional(),

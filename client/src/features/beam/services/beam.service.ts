@@ -60,6 +60,8 @@ export const BeamService = {
       if (params.status) cleanParams['status'] = params.status;
       if (params.fabricId) cleanParams['fabricId'] = params.fabricId;
       if (params.warpYarnId) cleanParams['warpYarnId'] = params.warpYarnId;
+      if (params.machineNumber?.trim()) cleanParams['machineNumber'] = params.machineNumber.trim();
+      if (params.loadedDate) cleanParams['loadedDate'] = params.loadedDate;
       if (params.isActive !== undefined && params.isActive !== '') {
         cleanParams['isActive'] = params.isActive;
       }

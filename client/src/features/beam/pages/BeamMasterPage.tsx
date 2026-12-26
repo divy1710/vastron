@@ -23,9 +23,12 @@ import type {
   UpdateBeamInput,
   BeamQueryParams,
   BeamPagination,
+  FabricOption,
 } from '../types/beam.types';
 import { BeamStatus } from '../types/beam.types';
 import { BeamService } from '../services/beam.service';
+import { MachineService } from '@/features/machine/services/machine.service';
+import type { Machine } from '@/features/machine/types/machine.types';
 import { BeamTable } from '../components/BeamTable';
 import { BeamFormDialog } from '../components/BeamFormDialog';
 import { BeamDetailDialog } from '../components/BeamDetailDialog';
@@ -89,9 +92,15 @@ export const BeamMasterPage: React.FC = () => {
   const [searchInput, setSearchInput] = useState('');
   const [activeSearch, setActiveSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [machineFilter, setMachineFilter] = useState<string>('');
+  const [fabricFilter, setFabricFilter] = useState<string>('');
+  const [loadedDateFilter, setLoadedDateFilter] = useState<string>('');
   const [lowMetersOnly, setLowMetersOnly] = useState<boolean>(false);
   const [activeFilter, setActiveFilter] = useState<string>('true');
   const [currentPage, setCurrentPage] = useState(1);
+
+  const [machineOptions, setMachineOptions] = useState<Machine[]>([]);
+  const [fabricOptions, setFabricOptions] = useState<FabricOption[]>([]);
 
   // Dialog states
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -130,6 +139,9 @@ export const BeamMasterPage: React.FC = () => {
       };
       if (activeSearch.trim()) params.search = activeSearch.trim();
       if (statusFilter) params.status = statusFilter as BeamStatus;
+      if (machineFilter) params.machineNumber = machineFilter;
+      if (fabricFilter) params.fabricId = fabricFilter;
+      if (loadedDateFilter) params.loadedDate = loadedDateFilter;
       if (lowMetersOnly) params.lowMeters = true;
       if (activeFilter !== 'all') params.isActive = activeFilter === 'true';
 
@@ -145,11 +157,30 @@ export const BeamMasterPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, activeSearch, statusFilter, lowMetersOnly, activeFilter]);
+  }, [
+    currentPage,
+    activeSearch,
+    statusFilter,
+    machineFilter,
+    fabricFilter,
+    loadedDateFilter,
+    lowMetersOnly,
+    activeFilter,
+  ]);
 
   useEffect(() => {
     void fetchBeams();
   }, [fetchBeams]);
+
+  useEffect(() => {
+    Promise.all([
+      MachineService.getMachines({ isActive: true, limit: 200, sortBy: 'machineNumber', sortOrder: 'asc' }).catch(() => null),
+      BeamService.getActiveFabrics().catch(() => [] as FabricOption[]),
+    ]).then(([mRes, fList]) => {
+      if (mRes?.machines) setMachineOptions(mRes.machines);
+      if (Array.isArray(fList)) setFabricOptions(fList);
+    });
+  }, []);
 
   // Quick stats
   const stats = useMemo(() => {
@@ -171,13 +202,22 @@ export const BeamMasterPage: React.FC = () => {
     setSearchInput('');
     setActiveSearch('');
     setStatusFilter('');
+    setMachineFilter('');
+    setFabricFilter('');
+    setLoadedDateFilter('');
     setLowMetersOnly(false);
     setActiveFilter('true');
     setCurrentPage(1);
   };
 
   const hasActiveFilters = Boolean(
-    activeSearch || statusFilter || lowMetersOnly || activeFilter !== 'true',
+    activeSearch ||
+      statusFilter ||
+      machineFilter ||
+      fabricFilter ||
+      loadedDateFilter ||
+      lowMetersOnly ||
+      activeFilter !== 'true',
   );
 
   // ── Form Submissions (Create / Edit) ─────────────────────────────────────────
@@ -541,6 +581,77 @@ export const BeamMasterPage: React.FC = () => {
                 <option value={BeamStatus.FINISHED}>{t('beam.statusExhausted')}</option>
                 <option value={BeamStatus.SHORTAGE}>{t('common.filter')}</option>
               </select>
+
+              {/* Machine Wise Filter */}
+              <select
+                value={machineFilter}
+                onChange={(e) => {
+                  setMachineFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                aria-label="Filter by Machine"
+                className={`rounded-md border px-3 py-2 text-xs font-semibold transition-colors focus:outline-none focus:ring-1 ${
+                  isLight
+                    ? machineFilter !== ''
+                      ? 'border-[#49372B] bg-[#49372B] text-white focus:ring-[#B08D62]'
+                      : 'border-[#D8CEC3] bg-[#FAF8F5] text-[#30251F] focus:border-[#B08D62] focus:ring-[#B08D62]'
+                    : 'border-slate-700 bg-slate-950/80 text-slate-200 focus:border-emerald-400 focus:ring-emerald-400'
+                }`}
+              >
+                <option value="">All Machines</option>
+                {machineOptions.map((m) => (
+                  <option key={m.id} value={m.machineNumber}>
+                    {m.machineNumber}
+                  </option>
+                ))}
+              </select>
+
+              {/* Fabric Quality Wise Filter */}
+              <select
+                value={fabricFilter}
+                onChange={(e) => {
+                  setFabricFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                aria-label="Filter by Fabric Quality"
+                className={`rounded-md border px-3 py-2 text-xs font-semibold transition-colors focus:outline-none focus:ring-1 max-w-[180px] ${
+                  isLight
+                    ? fabricFilter !== ''
+                      ? 'border-[#49372B] bg-[#49372B] text-white focus:ring-[#B08D62]'
+                      : 'border-[#D8CEC3] bg-[#FAF8F5] text-[#30251F] focus:border-[#B08D62] focus:ring-[#B08D62]'
+                    : 'border-slate-700 bg-slate-950/80 text-slate-200 focus:border-emerald-400 focus:ring-emerald-400'
+                }`}
+              >
+                <option value="">All Fabrics</option>
+                {fabricOptions.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </select>
+
+              {/* Date Loaded Wise Filter */}
+              <div
+                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold ${
+                  isLight
+                    ? loadedDateFilter
+                      ? 'border-[#49372B] bg-[#FAF8F5] text-[#49372B]'
+                      : 'border-[#D8CEC3] bg-[#FAF8F5] text-[#6B5B52]'
+                    : 'border-slate-700 bg-slate-950/80 text-slate-200'
+                }`}
+              >
+                <span className="text-[11px] whitespace-nowrap">Loaded:</span>
+                <input
+                  type="date"
+                  value={loadedDateFilter}
+                  onChange={(e) => {
+                    setLoadedDateFilter(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  aria-label="Filter by Loaded Date"
+                  className="bg-transparent text-xs font-mono focus:outline-none cursor-pointer"
+                />
+              </div>
 
               {/* Low Meters Toggle */}
               <button

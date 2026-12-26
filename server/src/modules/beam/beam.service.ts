@@ -173,12 +173,41 @@ export class BeamService {
       where.id = { in: lowRows.map((r) => r.id) };
     }
 
+    const andConditions: Prisma.BeamWhereInput[] = [];
+
+    if (query.machineNumber && query.machineNumber.trim().length > 0) {
+      const normalizedMc = query.machineNumber.trim().toUpperCase();
+      andConditions.push({
+        OR: [
+          { loadedMachineNumber: { equals: normalizedMc, mode: 'insensitive' } },
+          { histories: { some: { machineNumber: { equals: normalizedMc, mode: 'insensitive' } } } },
+        ],
+      });
+    }
+
+    if (query.loadedDate && /^\d{4}-\d{2}-\d{2}$/.test(query.loadedDate)) {
+      const startOfDay = new Date(`${query.loadedDate}T00:00:00.000+05:30`);
+      const endOfDay = new Date(`${query.loadedDate}T23:59:59.999+05:30`);
+      andConditions.push({
+        OR: [
+          { loadedAt: { gte: startOfDay, lte: endOfDay } },
+          { histories: { some: { loadedAt: { gte: startOfDay, lte: endOfDay } } } },
+        ],
+      });
+    }
+
     if (query.search && query.search.trim().length > 0) {
       const term = query.search.trim();
-      where.OR = [
-        { beamNumber: { contains: term, mode: 'insensitive' } },
-        { pipeNumber: { contains: term, mode: 'insensitive' } },
-      ];
+      andConditions.push({
+        OR: [
+          { beamNumber: { contains: term, mode: 'insensitive' } },
+          { pipeNumber: { contains: term, mode: 'insensitive' } },
+        ],
+      });
+    }
+
+    if (andConditions.length > 0) {
+      where.AND = andConditions;
     }
 
     const page = Math.max(1, query.page);

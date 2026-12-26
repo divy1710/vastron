@@ -106,6 +106,8 @@ export interface UpdateBeamInput {
   pipeNumber?: string;
   fabricId?: string;
   warpYarnId?: string;
+  machineNumber?: string;
+  loadedDate?: string;
   originalLengthMeters?: number;
   remainingLengthMeters?: number;
   ends?: number;
@@ -157,6 +159,8 @@ export interface BeamQueryParams {
   status?: BeamStatus;
   fabricId?: string;
   warpYarnId?: string;
+  machineNumber?: string;
+  loadedDate?: string;
   isActive?: string | boolean;
   lowMeters?: string | boolean;
   sortBy?:
