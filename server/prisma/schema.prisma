@@ -311,6 +311,7 @@ model Factory {
   auditLogs                AuditLog[]
   fabricDefectReports      DailyFabricDefectReport[]
   fabricCostings           FabricCosting[]
+  storedFiles              StoredFile[]
 
   @@index([isActive])
   @@map("factories")
@@ -1256,21 +1257,25 @@ model InvoiceLineItem {
 }
 
 model InvoiceAttachment {
-  id             String             @id @default(cuid())
-  invoiceId      String
-  invoice        Invoice            @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  driveFileId    String             @default("")
-  driveViewLink  String             @default("")
-  originalName   String
-  mimeType       String
-  size           Int
-  uploadDate     DateTime           @default(now())
-  category       AttachmentCategory @default(OTHER)
-  isDriveStorage Boolean            @default(false)
-  localPath      String             @default("")
-  uploadedBy     String?
+  id              String             @id @default(cuid())
+  invoiceId       String
+  invoice         Invoice            @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  driveFileId     String             @default("")
+  driveViewLink   String             @default("")
+  originalName    String
+  mimeType        String
+  size            Int
+  uploadDate      DateTime           @default(now())
+  category        AttachmentCategory @default(OTHER)
+  isDriveStorage  Boolean            @default(false)
+  localPath       String             @default("")
+  storedFileId    String?
+  objectKey       String             @default("")
+  storageProvider String             @default("legacy")
+  uploadedBy      String?
 
   @@index([invoiceId])
+  @@index([storedFileId])
   @@map("invoice_attachments")
 }
 
@@ -1303,21 +1308,25 @@ model Payment {
 }
 
 model PaymentAttachment {
-  id             String             @id @default(cuid())
-  paymentId      String
-  payment        Payment            @relation(fields: [paymentId], references: [id], onDelete: Cascade)
-  driveFileId    String             @default("")
-  driveViewLink  String             @default("")
-  originalName   String
-  mimeType       String
-  size           Int
-  uploadDate     DateTime           @default(now())
-  category       AttachmentCategory @default(PAYMENT_PROOF)
-  isDriveStorage Boolean            @default(false)
-  localPath      String             @default("")
-  uploadedBy     String?
+  id              String             @id @default(cuid())
+  paymentId       String
+  payment         Payment            @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  driveFileId     String             @default("")
+  driveViewLink   String             @default("")
+  originalName    String
+  mimeType        String
+  size            Int
+  uploadDate      DateTime           @default(now())
+  category        AttachmentCategory @default(PAYMENT_PROOF)
+  isDriveStorage  Boolean            @default(false)
+  localPath       String             @default("")
+  storedFileId    String?
+  objectKey       String             @default("")
+  storageProvider String             @default("legacy")
+  uploadedBy      String?
 
   @@index([paymentId])
+  @@index([storedFileId])
   @@map("payment_attachments")
 }
 
@@ -1460,4 +1469,30 @@ model FabricCosting {
   @@index([factoryId, createdAt(sort: Desc)])
   @@index([factoryId, fabricId])
   @@map("fabric_costings")
+}
+
+// ============================================================================
+// NEON OBJECT STORAGE — CENTRAL FILE METADATA
+// ============================================================================
+
+model StoredFile {
+  id               String   @id @default(cuid())
+  factoryId        String
+  factory          Factory  @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  module           String
+  entityType       String
+  entityId         String
+  originalFileName String
+  objectKey        String   @unique
+  bucket           String
+  mimeType         String
+  fileSize         Int
+  category         String   @default("OTHER")
+  uploadedBy       String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([factoryId, module, entityType, entityId])
+  @@index([factoryId, createdAt(sort: Desc)])
+  @@map("stored_files")
 }

@@ -19,6 +19,7 @@ import {
 import { prisma } from '../../config/prisma';
 import { ApiError } from '../../utils/ApiError';
 import { googleDriveService } from './google-drive.service';
+import { neonStorageService } from '../storage/storage.service';
 import { isValidId, toNum } from '../../utils/decimal';
 
 export interface IInvoiceLineItemInput {
@@ -54,6 +55,9 @@ export interface IInvoiceAttachmentInput {
   category?: AttachmentCategory;
   isDriveStorage?: boolean;
   localPath?: string;
+  storedFileId?: string;
+  objectKey?: string;
+  storageProvider?: string;
   uploadedBy?: string;
 }
 
@@ -516,6 +520,9 @@ export class SalesPurchaseService {
       category: a.category || 'OTHER',
       isDriveStorage: Boolean(a.isDriveStorage),
       localPath: a.localPath || '',
+      storedFileId: a.storedFileId || null,
+      objectKey: a.objectKey || '',
+      storageProvider: a.storageProvider || 'legacy',
       uploadedBy: a.uploadedBy || userId || null,
     }));
 
@@ -759,6 +766,13 @@ export class SalesPurchaseService {
       status = 'PARTIALLY_PAID';
     }
 
+    const oldNeonAttachments = dto.attachments
+      ? await prisma.invoiceAttachment.findMany({
+          where: { invoiceId: existing.id, storageProvider: 'neon_s3' },
+          select: { storedFileId: true, objectKey: true },
+        })
+      : [];
+
     const updated = await prisma.$transaction(async (tx) => {
       if (newItemsData) {
         await tx.invoiceLineItem.deleteMany({ where: { invoiceId: existing.id } });
@@ -811,6 +825,9 @@ export class SalesPurchaseService {
                 category: a.category || 'OTHER',
                 isDriveStorage: Boolean(a.isDriveStorage),
                 localPath: a.localPath || '',
+                storedFileId: a.storedFileId || null,
+                objectKey: a.objectKey || '',
+                storageProvider: a.storageProvider || 'legacy',
                 uploadedBy: a.uploadedBy || userId || null,
               })),
             },
@@ -819,6 +836,16 @@ export class SalesPurchaseService {
         include: { items: true, attachments: true },
       });
     });
+
+    // Clean up replaced Neon Object Storage files (never delete legacy Drive/local files)
+    for (const old of oldNeonAttachments) {
+      if (old.objectKey) {
+        await neonStorageService.deleteFile(old.objectKey).catch(() => {});
+      }
+      if (old.storedFileId) {
+        await prisma.storedFile.delete({ where: { id: old.storedFileId } }).catch(() => {});
+      }
+    }
 
     return toInvoiceDTO(updated);
   }
@@ -886,6 +913,9 @@ export class SalesPurchaseService {
               category: a.category || 'PAYMENT_PROOF',
               isDriveStorage: Boolean(a.isDriveStorage),
               localPath: a.localPath || '',
+              storedFileId: a.storedFileId || null,
+              objectKey: a.objectKey || '',
+              storageProvider: a.storageProvider || 'legacy',
               uploadedBy: a.uploadedBy || userId || null,
             })),
           },
@@ -969,7 +999,10 @@ export class SalesPurchaseService {
 
   public async deletePayment(factoryId: string, paymentId: string) {
     if (!isValidId(paymentId)) throw ApiError.badRequest('Invalid Payment ID.');
-    const payment = await prisma.payment.findFirst({ where: { id: paymentId, factoryId } });
+    const payment = await prisma.payment.findFirst({
+      where: { id: paymentId, factoryId },
+      include: { proofAttachments: true },
+    });
     if (!payment) throw ApiError.notFound('Payment record not found.');
 
     const updatedInvoice = await prisma.$transaction(async (tx) => {
@@ -1006,6 +1039,17 @@ export class SalesPurchaseService {
         include: { items: true, attachments: true },
       });
     });
+
+    for (const att of payment.proofAttachments) {
+      if (att.storageProvider === 'neon_s3') {
+        if (att.objectKey) {
+          await neonStorageService.deleteFile(att.objectKey).catch(() => {});
+        }
+        if (att.storedFileId) {
+          await prisma.storedFile.delete({ where: { id: att.storedFileId } }).catch(() => {});
+        }
+      }
+    }
 
     return { invoice: toInvoiceDTO(updatedInvoice) };
   }

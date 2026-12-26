@@ -2,6 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../../config/prisma';
 import { salesPurchaseService, IInvoiceAttachmentInput } from './sales-purchase.service';
 import { googleDriveService } from './google-drive.service';
+import { fileMetadataService } from '../storage/file-metadata.service';
+import { neonStorageService } from '../storage/storage.service';
 import { ApiError } from '../../utils/ApiError';
 import { UserRole } from '../user/user.model';
 
@@ -85,35 +87,39 @@ export class SalesPurchaseController {
         }
       }
 
-      if (req.file) {
-        const factory = await prisma.factory.findUnique({
-          where: { id: factoryId },
-          select: { name: true },
-        });
-        const factoryName = factory?.name || 'Textile Plant';
+      if (req.file && req.user) {
         const category =
-          (req.body.invoiceType || 'PURCHASE') === 'SALES' ? 'Sales_Bills' : 'Purchase_Bills';
-        const uploadRes = await googleDriveService.uploadFile({
-          buffer: req.file.buffer,
-          fileName: req.file.originalname,
-          mimeType: req.file.mimetype,
-          factoryName,
-          category,
-          date: req.body.invoiceDate ? new Date(req.body.invoiceDate) : new Date(),
-        });
+          (req.body.invoiceType || 'PURCHASE') === 'SALES' ? 'SALES_BILL' : 'PURCHASE_BILL';
+        const stored = await fileMetadataService.uploadAndRecord(
+          {
+            buffer: req.file.buffer,
+            originalFileName: req.file.originalname,
+            mimeType: req.file.mimetype,
+            factoryId,
+            module: 'sales-purchase',
+            entityType: 'invoice',
+            entityId: 'pending',
+            category,
+            date: req.body.invoiceDate ? new Date(req.body.invoiceDate) : new Date(),
+          },
+          req.user,
+        );
 
         attachments = [
           {
-            driveFileId: uploadRes.fileId,
-            driveViewLink: uploadRes.webViewLink || '',
-            originalName: req.file.originalname,
-            mimeType: req.file.mimetype,
-            size: req.file.size,
-            uploadDate: new Date(),
-            category: category === 'Sales_Bills' ? 'SALES_BILL' : 'PURCHASE_BILL',
-            isDriveStorage: uploadRes.isDriveStorage,
-            localPath: uploadRes.localPath,
-            uploadedBy: req.user?._id,
+            driveFileId: stored.id,
+            driveViewLink: '',
+            originalName: stored.originalFileName,
+            mimeType: stored.mimeType,
+            size: stored.fileSize,
+            uploadDate: stored.createdAt,
+            category,
+            isDriveStorage: false,
+            localPath: '',
+            storedFileId: stored.id,
+            objectKey: stored.objectKey,
+            storageProvider: 'neon_s3',
+            uploadedBy: req.user._id,
           },
           ...attachments,
         ];
@@ -125,6 +131,18 @@ export class SalesPurchaseController {
       };
 
       const invoice = await salesPurchaseService.createInvoice(factoryId, dto, req.user?._id);
+
+      // Link any uploaded StoredFile records to the newly created invoice ID
+      const storedIds = attachments
+        .map((a) => a.storedFileId)
+        .filter((id): id is string => Boolean(id));
+      if (storedIds.length > 0) {
+        await prisma.storedFile.updateMany({
+          where: { id: { in: storedIds }, factoryId },
+          data: { entityId: invoice.id },
+        });
+      }
+
       res.status(201).json({ success: true, message: 'Invoice saved successfully', data: invoice });
     } catch (err) {
       next(err);
@@ -183,34 +201,38 @@ export class SalesPurchaseController {
         }
       }
 
-      if (req.file) {
-        const factory = await prisma.factory.findUnique({
-          where: { id: factoryId },
-          select: { name: true },
-        });
-        const factoryName = factory?.name || 'Textile Plant';
+      if (req.file && req.user) {
         const category =
-          (req.body.invoiceType || 'PURCHASE') === 'SALES' ? 'Sales_Bills' : 'Purchase_Bills';
-        const uploadRes = await googleDriveService.uploadFile({
-          buffer: req.file.buffer,
-          fileName: req.file.originalname,
-          mimeType: req.file.mimetype,
-          factoryName,
-          category,
-          date: req.body.invoiceDate ? new Date(req.body.invoiceDate) : new Date(),
-        });
+          (req.body.invoiceType || 'PURCHASE') === 'SALES' ? 'SALES_BILL' : 'PURCHASE_BILL';
+        const stored = await fileMetadataService.uploadAndRecord(
+          {
+            buffer: req.file.buffer,
+            originalFileName: req.file.originalname,
+            mimeType: req.file.mimetype,
+            factoryId,
+            module: 'sales-purchase',
+            entityType: 'invoice',
+            entityId: req.params['id'] as string,
+            category,
+            date: req.body.invoiceDate ? new Date(req.body.invoiceDate) : new Date(),
+          },
+          req.user,
+        );
 
-        const newAttachment = {
-          driveFileId: uploadRes.fileId,
-          driveViewLink: uploadRes.webViewLink || '',
-          originalName: req.file.originalname,
-          mimeType: req.file.mimetype,
-          size: req.file.size,
-          uploadDate: new Date(),
-          category: category === 'Sales_Bills' ? 'SALES_BILL' : 'PURCHASE_BILL',
-          isDriveStorage: uploadRes.isDriveStorage,
-          localPath: uploadRes.localPath,
-          uploadedBy: req.user?._id,
+        const newAttachment: IInvoiceAttachmentInput = {
+          driveFileId: stored.id,
+          driveViewLink: '',
+          originalName: stored.originalFileName,
+          mimeType: stored.mimeType,
+          size: stored.fileSize,
+          uploadDate: stored.createdAt,
+          category,
+          isDriveStorage: false,
+          localPath: '',
+          storedFileId: stored.id,
+          objectKey: stored.objectKey,
+          storageProvider: 'neon_s3',
+          uploadedBy: req.user._id,
         };
 
         // When a new file is uploaded on edit, it replaces the primary bill attachment
@@ -268,36 +290,46 @@ export class SalesPurchaseController {
       const factoryId = req.user?.factoryId;
       if (!factoryId) throw ApiError.badRequest('User is not assigned to a factory');
 
-      // Check if files (payment proofs) were uploaded
-      let proofAttachments: any[] = [];
+      // Check if files (payment proofs / cheque photos) were uploaded
+      let proofAttachments: IInvoiceAttachmentInput[] = [];
       const files = req.files as Express.Multer.File[] | undefined;
-      if (files && files.length > 0) {
-        const factory = await prisma.factory.findUnique({
-          where: { id: factoryId },
-          select: { name: true },
-        });
-        const factoryName = factory?.name || 'Textile Plant';
+      if (files && files.length > 0 && req.user) {
+        const isCheque =
+          String(req.body.paymentMode || '').toUpperCase() === 'CHEQUE' ||
+          Boolean(req.body.chequeNumber);
+        const storageModule = isCheque ? 'cheque-photos' : 'sales-purchase';
+        const entityType = isCheque ? 'cheque_photo' : 'payment_proof';
 
         for (const file of files) {
-          const uploadRes = await googleDriveService.uploadFile({
-            buffer: file.buffer,
-            fileName: file.originalname,
-            mimeType: file.mimetype,
-            factoryName,
-            category: 'Payment_Proofs',
-          });
+          const stored = await fileMetadataService.uploadAndRecord(
+            {
+              buffer: file.buffer,
+              originalFileName: file.originalname,
+              mimeType: file.mimetype,
+              factoryId,
+              module: storageModule,
+              entityType,
+              entityId: (req.body.invoiceId as string) || 'pending',
+              category: 'PAYMENT_PROOF',
+              date: req.body.paymentDate ? new Date(req.body.paymentDate) : new Date(),
+            },
+            req.user,
+          );
 
           proofAttachments.push({
-            driveFileId: uploadRes.fileId,
-            driveViewLink: uploadRes.webViewLink || '',
-            originalName: file.originalname,
-            mimeType: file.mimetype,
-            size: file.size,
-            uploadDate: new Date(),
+            driveFileId: stored.id,
+            driveViewLink: '',
+            originalName: stored.originalFileName,
+            mimeType: stored.mimeType,
+            size: stored.fileSize,
+            uploadDate: stored.createdAt,
             category: 'PAYMENT_PROOF',
-            isDriveStorage: uploadRes.isDriveStorage,
-            localPath: uploadRes.localPath,
-            uploadedBy: req.user?._id,
+            isDriveStorage: false,
+            localPath: '',
+            storedFileId: stored.id,
+            objectKey: stored.objectKey,
+            storageProvider: 'neon_s3',
+            uploadedBy: req.user._id,
           });
         }
       }
@@ -309,6 +341,17 @@ export class SalesPurchaseController {
       };
 
       const result = await salesPurchaseService.recordPayment(factoryId, dto, req.user?._id);
+
+      const storedIds = proofAttachments
+        .map((a) => a.storedFileId)
+        .filter((id): id is string => Boolean(id));
+      if (storedIds.length > 0 && result.payment?.id) {
+        await prisma.storedFile.updateMany({
+          where: { id: { in: storedIds }, factoryId },
+          data: { entityId: result.payment.id },
+        });
+      }
+
       res.status(201).json({ success: true, message: 'Payment recorded successfully', data: result });
     } catch (err) {
       next(err);
@@ -411,13 +454,14 @@ export class SalesPurchaseController {
       // 1. Locate the document attachment to verify existence & factory ownership
       const invAttachment = await prisma.invoiceAttachment.findFirst({
         where: {
-          OR: [{ driveFileId: fileId }, { id: fileId }],
+          OR: [{ storedFileId: fileId }, { driveFileId: fileId }, { id: fileId }],
         },
         include: { invoice: { select: { factoryId: true } } },
       });
 
       let targetAttachment: IInvoiceAttachmentInput | undefined;
       let matchedFactoryId: string | undefined;
+      let isChequeProof = false;
 
       if (invAttachment) {
         matchedFactoryId = invAttachment.invoice.factoryId;
@@ -431,17 +475,23 @@ export class SalesPurchaseController {
           category: invAttachment.category,
           isDriveStorage: invAttachment.isDriveStorage,
           localPath: invAttachment.localPath,
+          storedFileId: invAttachment.storedFileId ?? undefined,
+          objectKey: invAttachment.objectKey,
+          storageProvider: invAttachment.storageProvider,
         };
       } else {
         const payAttachment = await prisma.paymentAttachment.findFirst({
           where: {
-            OR: [{ driveFileId: fileId }, { id: fileId }],
+            OR: [{ storedFileId: fileId }, { driveFileId: fileId }, { id: fileId }],
           },
-          include: { payment: { select: { factoryId: true } } },
+          include: { payment: { select: { factoryId: true, paymentMode: true, chequeNumber: true } } },
         });
 
         if (payAttachment) {
           matchedFactoryId = payAttachment.payment.factoryId;
+          isChequeProof =
+            payAttachment.payment.paymentMode === 'CHEQUE' ||
+            Boolean(payAttachment.payment.chequeNumber);
           targetAttachment = {
             driveFileId: payAttachment.driveFileId,
             driveViewLink: payAttachment.driveViewLink,
@@ -452,11 +502,14 @@ export class SalesPurchaseController {
             category: payAttachment.category,
             isDriveStorage: payAttachment.isDriveStorage,
             localPath: payAttachment.localPath,
+            storedFileId: payAttachment.storedFileId ?? undefined,
+            objectKey: payAttachment.objectKey,
+            storageProvider: payAttachment.storageProvider,
           };
         }
       }
 
-      // 2. Multi-factory access control: verify user belongs to the owning factory
+      // 2. Multi-factory access control & sensitive cheque photo authorization
       if (user.role !== UserRole.SUPER_ADMIN) {
         if (!user.factoryId) {
           throw ApiError.forbidden('User has no assigned factory.');
@@ -465,8 +518,34 @@ export class SalesPurchaseController {
           throw ApiError.forbidden('Access restricted to your own factory documents.');
         }
       }
+      if (isChequeProof) {
+        fileMetadataService.assertModulePermission(
+          'cheque-photos',
+          user,
+          req.query['download'] === 'true' ? 'download' : 'view',
+        );
+      }
 
-      // 3. Resolve binary content via Google Drive or local storage
+      const isDownload = req.query['download'] === 'true';
+
+      // 3. If stored in Neon Object Storage, return redirect to short-lived presigned URL
+      if (targetAttachment?.storageProvider === 'neon_s3' && targetAttachment.objectKey) {
+        const presignedUrl = isDownload
+          ? await neonStorageService.getPresignedDownloadUrl(
+              targetAttachment.objectKey,
+              targetAttachment.originalName,
+              targetAttachment.mimeType,
+            )
+          : await neonStorageService.getPresignedViewUrl(
+              targetAttachment.objectKey,
+              targetAttachment.originalName,
+              targetAttachment.mimeType,
+            );
+        res.redirect(302, presignedUrl);
+        return;
+      }
+
+      // 4. Legacy fallback: Resolve binary content via Google Drive or local storage
       const effectiveFileId = targetAttachment?.driveFileId || fileId;
       const effectiveLocalPath = targetAttachment?.localPath;
 
@@ -475,7 +554,6 @@ export class SalesPurchaseController {
         effectiveLocalPath,
       );
 
-      const isDownload = req.query['download'] === 'true';
       const disposition = isDownload ? 'attachment' : 'inline';
       const outputFilename = targetAttachment?.originalName || fileName || 'document.pdf';
 
@@ -488,6 +566,95 @@ export class SalesPurchaseController {
       res.setHeader('Cache-Control', 'private, max-age=3600');
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.send(buffer);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  getPresignedFileUrl = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const user = req.user;
+      if (!user) throw ApiError.unauthorized('Authentication required');
+
+      const fileIdParam = req.params['fileId'];
+      const fileId = Array.isArray(fileIdParam) ? fileIdParam[0] : fileIdParam;
+      if (!fileId) throw ApiError.badRequest('File ID is required');
+
+      const isDownload = req.query['download'] === 'true';
+
+      const invAttachment = await prisma.invoiceAttachment.findFirst({
+        where: { OR: [{ storedFileId: fileId }, { driveFileId: fileId }, { id: fileId }] },
+        include: { invoice: { select: { factoryId: true } } },
+      });
+
+      const payAttachment = !invAttachment
+        ? await prisma.paymentAttachment.findFirst({
+            where: { OR: [{ storedFileId: fileId }, { driveFileId: fileId }, { id: fileId }] },
+            include: { payment: { select: { factoryId: true, paymentMode: true, chequeNumber: true } } },
+          })
+        : null;
+
+      if (!invAttachment && !payAttachment) {
+        throw ApiError.notFound('Attachment not found');
+      }
+
+      const matchedFactoryId = invAttachment
+        ? invAttachment.invoice.factoryId
+        : payAttachment!.payment.factoryId;
+
+      if (user.role !== UserRole.SUPER_ADMIN) {
+        if (!user.factoryId || user.factoryId.toString() !== matchedFactoryId.toString()) {
+          throw ApiError.forbidden('Access restricted to your own factory documents.');
+        }
+      }
+
+      const isChequeProof = Boolean(
+        payAttachment &&
+          (payAttachment.payment.paymentMode === 'CHEQUE' || payAttachment.payment.chequeNumber),
+      );
+      if (isChequeProof) {
+        fileMetadataService.assertModulePermission(
+          'cheque-photos',
+          user,
+          isDownload ? 'download' : 'view',
+        );
+      }
+
+      const att = invAttachment || payAttachment!;
+      if (att.storageProvider === 'neon_s3' && att.objectKey) {
+        const url = isDownload
+          ? await neonStorageService.getPresignedDownloadUrl(
+              att.objectKey,
+              att.originalName,
+              att.mimeType,
+            )
+          : await neonStorageService.getPresignedViewUrl(
+              att.objectKey,
+              att.originalName,
+              att.mimeType,
+            );
+        res.status(200).json({
+          success: true,
+          data: {
+            url,
+            storageProvider: 'neon_s3',
+            mimeType: att.mimeType,
+            originalName: att.originalName,
+            expiresInSeconds: 300,
+          },
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: {
+          url: null,
+          storageProvider: att.isDriveStorage ? 'google_drive' : 'local',
+          mimeType: att.mimeType,
+          originalName: att.originalName,
+        },
+      });
     } catch (err) {
       next(err);
     }

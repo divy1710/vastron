@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   FileText,
@@ -36,11 +36,47 @@ export const BillPdfViewerModal: React.FC<BillPdfViewerModalProps> = ({
   if (!isOpen || !invoice) return null;
 
   const attachment = invoice.attachments && invoice.attachments.length > 0 ? invoice.attachments[0] : null;
-  const fileId = attachment?.driveFileId || (attachment as any)?._id || '';
-  const streamUrl = fileId ? SalesPurchaseService.getFileStreamUrl(fileId) : '';
-  const downloadUrl = fileId ? SalesPurchaseService.getFileStreamUrl(fileId, true) : '';
-  const isDriveStorage = attachment?.isDriveStorage ?? Boolean(fileId && !fileId.startsWith('local_'));
+  const fileId = attachment?.storedFileId || attachment?.driveFileId || (attachment as any)?._id || '';
+  const isNeonStorage = attachment?.storageProvider === 'neon_s3' || Boolean(attachment?.objectKey);
+  const isDriveStorage = !isNeonStorage && (attachment?.isDriveStorage ?? Boolean(fileId && !fileId.startsWith('local_')));
   const isImage = attachment?.mimeType?.startsWith('image/');
+
+  const [presignedViewUrl, setPresignedViewUrl] = useState<string>('');
+  const [presignedDownloadUrl, setPresignedDownloadUrl] = useState<string>('');
+
+  useEffect(() => {
+    let active = true;
+    setPresignedViewUrl('');
+    setPresignedDownloadUrl('');
+    if (!isOpen || !fileId || !isNeonStorage) return;
+
+    SalesPurchaseService.getPresignedFileUrl(fileId, false)
+      .then((res) => {
+        if (active && res.url) setPresignedViewUrl(res.url);
+      })
+      .catch(() => {});
+
+    SalesPurchaseService.getPresignedFileUrl(fileId, true)
+      .then((res) => {
+        if (active && res.url) setPresignedDownloadUrl(res.url);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [isOpen, fileId, isNeonStorage]);
+
+  const streamUrl = isNeonStorage
+    ? presignedViewUrl || (fileId ? SalesPurchaseService.getFileStreamUrl(fileId) : '')
+    : fileId
+      ? SalesPurchaseService.getFileStreamUrl(fileId)
+      : '';
+  const downloadUrl = isNeonStorage
+    ? presignedDownloadUrl || (fileId ? SalesPurchaseService.getFileStreamUrl(fileId, true) : '')
+    : fileId
+      ? SalesPurchaseService.getFileStreamUrl(fileId, true)
+      : '';
 
   return (
     <div
@@ -82,7 +118,15 @@ export const BillPdfViewerModal: React.FC<BillPdfViewerModalProps> = ({
                 >
                   {invoice.invoiceType === 'PURCHASE' ? 'Purchase Bill' : 'Sales Bill'}
                 </span>
-                {isDriveStorage ? (
+                {isNeonStorage ? (
+                  <span
+                    className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    title="Stored in Neon Object Storage"
+                  >
+                    <Cloud size={11} />
+                    <span>Neon Storage</span>
+                  </span>
+                ) : isDriveStorage ? (
                   <span
                     className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                     title="Stored in Google Drive"

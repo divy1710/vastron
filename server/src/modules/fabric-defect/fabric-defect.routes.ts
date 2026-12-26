@@ -1,7 +1,9 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { authenticate, authorize } from '../../middleware/auth.middleware';
 import { requireFactoryModule } from '../../middleware/factory-module.middleware';
 import { validate } from '../../middleware/validate';
+import { ApiError } from '../../utils/ApiError';
 import { UserRole } from '../user/user.model';
 import {
   listMachinesForInspection,
@@ -10,6 +12,10 @@ import {
   getDefectReportById,
   updateDefectReport,
   deleteDefectReport,
+  uploadDefectReportPdf,
+  getDefectReportPdfViewUrl,
+  getDefectReportPdfDownloadUrl,
+  deleteDefectReportPdf,
 } from './fabric-defect.controller';
 import {
   createDefectReportSchema,
@@ -18,6 +24,17 @@ import {
 } from './fabric-defect.validation';
 
 const router = Router();
+
+const pdfUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 25 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype !== 'application/pdf') {
+      return cb(new ApiError(400, 'Only PDF files are allowed for fabric defect reports.'));
+    }
+    cb(null, true);
+  },
+});
 
 const INSPECTION_ROLES = [
   UserRole.SUPER_ADMIN,
@@ -63,5 +80,11 @@ router.patch(
 );
 
 router.delete('/:id', authorize(...ADMIN_DELETE_ROLES), deleteDefectReport);
+
+// Report PDF endpoints (workers can view/download/upload for reports in their factory; delete is admin/manager only)
+router.post('/:id/pdf', authorize(...INSPECTION_ROLES), pdfUpload.single('file'), uploadDefectReportPdf);
+router.get('/:id/pdf/view-url', authorize(...INSPECTION_ROLES), getDefectReportPdfViewUrl);
+router.get('/:id/pdf/download-url', authorize(...INSPECTION_ROLES), getDefectReportPdfDownloadUrl);
+router.delete('/:id/pdf', authorize(...ADMIN_DELETE_ROLES), deleteDefectReportPdf);
 
 export default router;

@@ -21,6 +21,7 @@ import salesPurchaseRouter from '../modules/sales-purchase/sales-purchase.routes
 import greyDeliveryRouter from '../modules/grey-delivery/grey-delivery.routes';
 import fabricDefectRouter from '../modules/fabric-defect/fabric-defect.routes';
 import fabricCostingRouter from '../modules/fabric-costing/fabric-costing.routes';
+import storageRouter from '../modules/storage/storage.routes';
 
 const apiV1Router = Router();
 
@@ -49,5 +50,6 @@ apiV1Router.use('/sales-purchase', salesPurchaseRouter);
 apiV1Router.use('/grey-delivery', greyDeliveryRouter);
 apiV1Router.use('/fabric-defects', fabricDefectRouter);
 apiV1Router.use('/fabric-costings', fabricCostingRouter);
+apiV1Router.use('/files', storageRouter);
 
 export default apiV1Router;

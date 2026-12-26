@@ -243,6 +243,31 @@ export const SalesPurchaseService = {
     return query ? `${url}?${query}` : url;
   },
 
+  async getPresignedFileUrl(
+    fileId: string,
+    download?: boolean,
+  ): Promise<{
+    url: string | null;
+    storageProvider: string;
+    mimeType: string;
+    originalName: string;
+    expiresInSeconds?: number;
+  }> {
+    const cleanFileId = encodeURIComponent(fileId);
+    const res = await apiClient.get<
+      ApiResponse<{
+        url: string | null;
+        storageProvider: string;
+        mimeType: string;
+        originalName: string;
+        expiresInSeconds?: number;
+      }>
+    >(`/sales-purchase/files/${cleanFileId}/presigned-url`, {
+      params: download ? { download: 'true' } : undefined,
+    });
+    return res.data.data;
+  },
+
   // ── Google Drive Diagnostics ────────────────────────────────────────────────
   async getGoogleDriveStatus(): Promise<any> {
     const res = await apiClient.get<ApiResponse<any>>('/sales-purchase/google-drive/status');

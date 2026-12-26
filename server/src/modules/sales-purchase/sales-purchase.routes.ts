@@ -77,8 +77,9 @@ router.delete('/payments/:id', salesPurchaseController.deletePayment);
 router.get('/outstanding/summary', salesPurchaseController.getOutstandingSummary);
 router.get('/outstanding/reports', salesPurchaseController.getOutstandingReports);
 
-// ── Secure File Stream / Preview ─────────────────────────────────────────────
+// ── Secure File Stream / Preview / Presigned URL ─────────────────────────────
 router.get('/files/:fileId/stream', salesPurchaseController.streamFile);
+router.get('/files/:fileId/presigned-url', salesPurchaseController.getPresignedFileUrl);
 
 // ── Google Drive Diagnostics & Status ────────────────────────────────────────
 router.get('/google-drive/status', salesPurchaseController.getGoogleDriveStatus);

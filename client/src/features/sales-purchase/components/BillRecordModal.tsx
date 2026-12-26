@@ -272,7 +272,7 @@ export const BillRecordModal: React.FC<BillRecordModalProps> = ({
                   : `New ${invoiceType === 'PURCHASE' ? 'Purchase' : 'Sales'} Bill`}
               </h2>
               <p className={`text-[11px] ${isLight ? 'text-[#6B5B52]' : 'text-stone-400'}`}>
-                Enter bill details and upload invoice PDF to Google Drive
+                Enter bill details and upload invoice PDF to Neon Object Storage
               </p>
             </div>
           </div>
@@ -682,7 +682,7 @@ export const BillRecordModal: React.FC<BillRecordModalProps> = ({
               {submitting ? (
                 <>
                   <Loader2 size={14} className="animate-spin" />
-                  <span>Saving & Uploading to Drive...</span>
+                  <span>Saving & Uploading...</span>
                 </>
               ) : (
                 <span>{editingInvoice ? 'Update Bill Record' : 'Save Bill Record'}</span>

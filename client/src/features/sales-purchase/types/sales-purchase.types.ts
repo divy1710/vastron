@@ -42,6 +42,9 @@ export interface InvoiceAttachment {
   category: 'PURCHASE_BILL' | 'SALES_BILL' | 'PAYMENT_PROOF' | 'SUPPORTING_DOC' | 'OTHER';
   isDriveStorage?: boolean;
   localPath?: string;
+  storedFileId?: string;
+  objectKey?: string;
+  storageProvider?: string;
 }
 
 export interface TradeParty {

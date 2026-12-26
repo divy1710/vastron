@@ -37,6 +37,13 @@ const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.string().trim().optional(),
   CLOUDINARY_API_KEY: z.string().trim().optional(),
   CLOUDINARY_API_SECRET: z.string().trim().optional(),
+
+  // ── Neon Object Storage (S3-Compatible Central File Storage) ───────────────
+  AWS_ACCESS_KEY_ID: z.string().trim().optional(),
+  AWS_SECRET_ACCESS_KEY: z.string().trim().optional(),
+  AWS_ENDPOINT_URL_S3: z.string().trim().optional(),
+  AWS_REGION: z.string().trim().default('aws-ap-southeast-1'),
+  NEON_STORAGE_BUCKET: z.string().trim().default('vastron-files'),
 });
 
 // ─── Parse & Validate ────────────────────────────────────────────────────────
