@@ -216,6 +216,7 @@ export class BeamService {
 
     const allowedSortFields = [
       'beamNumber',
+      'machineNumber',
       'originalLengthMeters',
       'remainingLengthMeters',
       'ends',
@@ -227,6 +228,39 @@ export class BeamService {
       ? query.sortBy
       : 'updatedAt';
     const sortDirection: Prisma.SortOrder = query.sortOrder === 'asc' ? 'asc' : 'desc';
+
+    if (sortBy === 'machineNumber') {
+      const allBeams = await prisma.beam.findMany({
+        where,
+        orderBy: { updatedAt: 'desc' },
+        include: BEAM_INCLUDE,
+      });
+
+      allBeams.sort((a, b) => {
+        const mcA = a.loadedMachineNumber?.trim() || '';
+        const mcB = b.loadedMachineNumber?.trim() || '';
+        if (mcA && !mcB) return -1;
+        if (!mcA && mcB) return 1;
+        if (mcA && mcB) {
+          const cmp = mcA.localeCompare(mcB, undefined, { numeric: true, sensitivity: 'base' });
+          if (cmp !== 0) return sortDirection === 'asc' ? cmp : -cmp;
+        }
+        return a.beamNumber.localeCompare(b.beamNumber, undefined, { numeric: true, sensitivity: 'base' });
+      });
+
+      const totalItems = allBeams.length;
+      const pagedBeams = allBeams.slice(skip, skip + limit);
+
+      return {
+        items: pagedBeams.map(toSafeBeam),
+        pagination: {
+          page,
+          limit,
+          totalItems,
+          totalPages: Math.ceil(totalItems / limit),
+        },
+      };
+    }
 
     const [totalItems, beams] = await Promise.all([
       prisma.beam.count({ where }),

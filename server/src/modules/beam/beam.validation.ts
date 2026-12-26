@@ -215,6 +215,7 @@ export const queryBeamSchema = z.object({
   sortBy: z
     .enum([
       'beamNumber',
+      'machineNumber',
       'originalLengthMeters',
       'remainingLengthMeters',
       'ends',

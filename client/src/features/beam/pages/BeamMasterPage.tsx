@@ -97,6 +97,7 @@ export const BeamMasterPage: React.FC = () => {
   const [loadedDateFilter, setLoadedDateFilter] = useState<string>('');
   const [lowMetersOnly, setLowMetersOnly] = useState<boolean>(false);
   const [activeFilter, setActiveFilter] = useState<string>('true');
+  const [sortOption, setSortOption] = useState<string>('updatedAt:desc');
   const [currentPage, setCurrentPage] = useState(1);
 
   const [machineOptions, setMachineOptions] = useState<Machine[]>([]);
@@ -131,11 +132,15 @@ export const BeamMasterPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
+      const [sortByField, sortOrderVal] = sortOption.split(':') as [
+        BeamQueryParams['sortBy'],
+        'asc' | 'desc',
+      ];
       const params: BeamQueryParams = {
         page: currentPage,
         limit: 10,
-        sortBy: 'updatedAt',
-        sortOrder: 'desc',
+        sortBy: sortByField || 'updatedAt',
+        sortOrder: sortOrderVal || 'desc',
       };
       if (activeSearch.trim()) params.search = activeSearch.trim();
       if (statusFilter) params.status = statusFilter as BeamStatus;
@@ -166,6 +171,7 @@ export const BeamMasterPage: React.FC = () => {
     loadedDateFilter,
     lowMetersOnly,
     activeFilter,
+    sortOption,
   ]);
 
   useEffect(() => {
@@ -177,7 +183,12 @@ export const BeamMasterPage: React.FC = () => {
       MachineService.getMachines({ isActive: true, limit: 200, sortBy: 'machineNumber', sortOrder: 'asc' }).catch(() => null),
       BeamService.getActiveFabrics().catch(() => [] as FabricOption[]),
     ]).then(([mRes, fList]) => {
-      if (mRes?.machines) setMachineOptions(mRes.machines);
+      if (mRes?.machines) {
+        const sortedMachines = [...mRes.machines].sort((a, b) =>
+          a.machineNumber.localeCompare(b.machineNumber, undefined, { numeric: true, sensitivity: 'base' }),
+        );
+        setMachineOptions(sortedMachines);
+      }
       if (Array.isArray(fList)) setFabricOptions(fList);
     });
   }, []);
@@ -703,6 +714,29 @@ export const BeamMasterPage: React.FC = () => {
                 <option value="true">Active Only</option>
                 <option value="false">Archived Only</option>
                 <option value="all">All Beams</option>
+              </select>
+
+              {/* Sort Order */}
+              <select
+                value={sortOption}
+                onChange={(e) => {
+                  setSortOption(e.target.value);
+                  setCurrentPage(1);
+                }}
+                aria-label="Sort Beams"
+                className={`rounded-md border px-3 py-2 text-xs font-semibold transition-colors focus:outline-none focus:ring-1 ${
+                  isLight
+                    ? sortOption !== 'updatedAt:desc'
+                      ? 'border-[#49372B] bg-[#49372B] text-white focus:ring-[#B08D62]'
+                      : 'border-[#D8CEC3] bg-[#FAF8F5] text-[#30251F] focus:border-[#B08D62] focus:ring-[#B08D62]'
+                    : 'border-slate-700 bg-slate-950/80 text-slate-200 focus:border-emerald-400 focus:ring-emerald-400'
+                }`}
+              >
+                <option value="updatedAt:desc">Sort: Recent</option>
+                <option value="machineNumber:asc">Sort: Machine Wise (1 → 24)</option>
+                <option value="machineNumber:desc">Sort: Machine Wise (24 → 1)</option>
+                <option value="beamNumber:asc">Sort: Beam No. (A → Z)</option>
+                <option value="remainingLengthMeters:asc">Sort: Remaining (Low → High)</option>
               </select>
 
               {/* Clear Filters */}

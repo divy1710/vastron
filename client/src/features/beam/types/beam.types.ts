@@ -165,6 +165,7 @@ export interface BeamQueryParams {
   lowMeters?: string | boolean;
   sortBy?:
     | 'beamNumber'
+    | 'machineNumber'
     | 'originalLengthMeters'
     | 'remainingLengthMeters'
     | 'ends'
