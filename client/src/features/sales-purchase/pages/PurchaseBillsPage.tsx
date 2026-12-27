@@ -102,6 +102,24 @@ export const PurchaseBillsPage: React.FC = () => {
     setIsPdfViewerOpen(true);
   };
 
+  const handleOpenChequePhoto = async (inv: Invoice) => {
+    const att = inv.payments?.[0]?.proofAttachments?.[0];
+    if (!att) return;
+    const fileId = att.storedFileId || att.driveFileId || att._id || '';
+    if (!fileId) return;
+    try {
+      const isNeon = att.storageProvider === 'neon_s3' || Boolean(att.objectKey);
+      let url = SalesPurchaseService.getFileStreamUrl(fileId);
+      if (isNeon) {
+        const res = await SalesPurchaseService.getPresignedFileUrl(fileId, false);
+        if (res.url) url = res.url;
+      }
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch {
+      toast.error('Unable to open cheque photo');
+    }
+  };
+
   const handleDeleteInvoice = async (inv: Invoice) => {
     if (!window.confirm(`Are you sure you want to delete purchase bill #${inv.invoiceNumber} for ${inv.partyName}?`)) {
       return;
@@ -369,16 +387,28 @@ export const PurchaseBillsPage: React.FC = () => {
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
                               PAID {latestPayment ? `• ${formatDateDDMMYY(latestPayment.paymentDate)}` : ''}
                             </span>
-                            {latestPayment?.chequeNumber && (
-                              <div className="text-[11px] font-mono text-slate-500">
-                                Chq: {latestPayment.chequeNumber}
-                              </div>
-                            )}
+                            <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500">
+                              {latestPayment?.chequeNumber && <span>Chq: {latestPayment.chequeNumber}</span>}
+                              {latestPayment?.proofAttachments && latestPayment.proofAttachments.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleOpenChequePhoto(inv)}
+                                  className="text-emerald-700 dark:text-emerald-400 hover:underline font-sans font-semibold"
+                                >
+                                  View Cheque
+                                </button>
+                              )}
+                            </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-400">
-                            NOT PAID
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setPaymentModalInvoice(inv)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25 transition-colors cursor-pointer"
+                            title="Click to record cheque payment & upload cheque photo"
+                          >
+                            <span>NOT PAID • Pay Now</span>
+                          </button>
                         )}
                       </td>
 

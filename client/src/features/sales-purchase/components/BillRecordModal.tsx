@@ -13,6 +13,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import jsPDF from 'jspdf';
 import { useTheme } from '@/context/ThemeContext';
 import { SalesPurchaseService } from '../services/sales-purchase.service';
 import { TradePartyModal } from './TradePartyModal';
@@ -27,6 +28,47 @@ const DOC_LABELS: Record<InvoiceType, string> = {
   CREDIT_NOTE: 'Credit Note',
   DEBIT_NOTE: 'Debit Note',
 };
+
+async function convertImageFileToPdf(file: File): Promise<File> {
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('Failed to read image file'));
+    reader.readAsDataURL(file);
+  });
+
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('Failed to decode image'));
+    image.src = dataUrl;
+  });
+
+  const isLandscape = img.width > img.height;
+  const doc = new jsPDF({
+    orientation: isLandscape ? 'landscape' : 'portrait',
+    unit: 'pt',
+    format: 'a4',
+  });
+
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const margin = 20;
+  const maxW = pageW - margin * 2;
+  const maxH = pageH - margin * 2;
+  const ratio = Math.min(maxW / img.width, maxH / img.height);
+  const drawW = img.width * ratio;
+  const drawH = img.height * ratio;
+  const x = (pageW - drawW) / 2;
+  const y = (pageH - drawH) / 2;
+
+  const imgFormat = file.type === 'image/png' ? 'PNG' : 'JPEG';
+  doc.addImage(dataUrl, imgFormat, x, y, drawW, drawH);
+
+  const pdfBlob = doc.output('blob');
+  const baseName = file.name.replace(/\.[^.]+$/, '') || 'bill';
+  return new File([pdfBlob], `${baseName}.pdf`, { type: 'application/pdf' });
+}
 
 interface BillRecordModalProps {
   isOpen: boolean;
@@ -210,7 +252,10 @@ export const BillRecordModal: React.FC<BillRecordModalProps> = ({
       }
 
       if (billFile) {
-        formData.append('billFile', billFile);
+        const fileToUpload = billFile.type.startsWith('image/')
+          ? await convertImageFileToPdf(billFile)
+          : billFile;
+        formData.append('billFile', fileToUpload);
       }
 
       const saved = await SalesPurchaseService.saveBill(formData, editingInvoice?._id);
