@@ -12,12 +12,14 @@ import {
   Cloud,
   HardDrive,
   FilterX,
+  CreditCard,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTheme } from '@/context/ThemeContext';
 import { SalesPurchaseService } from '../services/sales-purchase.service';
 import { BillRecordModal } from '../components/BillRecordModal';
 import { BillPdfViewerModal } from '../components/BillPdfViewerModal';
+import { PaymentRecordModal } from '../components/PaymentRecordModal';
 import { exportBillRecordsExcel } from '../utils/sales-purchase-export';
 import type { Invoice, TradeParty } from '../types/sales-purchase.types';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
@@ -41,6 +43,7 @@ export const SalesBillsPage: React.FC = () => {
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
   const [isPdfViewerOpen, setIsPdfViewerOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
+  const [paymentModalInvoice, setPaymentModalInvoice] = useState<Invoice | null>(null);
 
   // Delete Confirmation state
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -309,12 +312,10 @@ export const SalesBillsPage: React.FC = () => {
                 }`}
               >
                 <tr>
-                  <th className="p-3">Invoice Number</th>
+                  <th className="p-3">Bill No.</th>
                   <th className="p-3">Bill Date</th>
-                  <th className="p-3">Customer Name</th>
-                  <th className="p-3">GSTIN</th>
-                  <th className="p-3">Challan No</th>
-                  <th className="p-3">Challan Date</th>
+                  <th className="p-3">Customer</th>
+                  <th className="p-3">Paid Date & Cheque</th>
                   <th className="p-3 text-center">Bill PDF</th>
                   <th className="p-3 text-right">Actions</th>
                 </tr>
@@ -323,6 +324,8 @@ export const SalesBillsPage: React.FC = () => {
                 {invoices.map((inv) => {
                   const att = inv.attachments && inv.attachments.length > 0 ? inv.attachments[0] : null;
                   const hasDrive = att?.isDriveStorage ?? Boolean(att?.driveFileId && !att?.driveFileId.startsWith('local_'));
+                  const latestPayment = inv.payments && inv.payments.length > 0 ? inv.payments[0] : null;
+                  const isPaid = inv.status === 'PAID' || Boolean(latestPayment);
 
                   return (
                     <tr
@@ -359,26 +362,23 @@ export const SalesBillsPage: React.FC = () => {
                         <span title={inv.partyName}>{inv.partyName}</span>
                       </td>
 
-                      {/* GSTIN */}
-                      <td className="p-3 font-mono text-slate-500">
-                        {inv.partyGstin || <span className="text-slate-400">—</span>}
-                      </td>
-
-                      {/* Challan No */}
-                      <td className="p-3 font-mono text-slate-600 dark:text-slate-300">
-                        {inv.challanNo ? (
-                          <span>{inv.challanNo}</span>
+                      {/* Paid Date & Cheque */}
+                      <td className="p-3">
+                        {isPaid ? (
+                          <div className="space-y-0.5">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+                              PAID {latestPayment ? `• ${formatDateDDMMYY(latestPayment.paymentDate)}` : ''}
+                            </span>
+                            {latestPayment?.chequeNumber && (
+                              <div className="text-[11px] font-mono text-slate-500">
+                                Chq: {latestPayment.chequeNumber}
+                              </div>
+                            )}
+                          </div>
                         ) : (
-                          <span className="text-slate-400">—</span>
-                        )}
-                      </td>
-
-                      {/* Challan Date */}
-                      <td className="p-3 font-mono text-slate-500">
-                        {inv.challanDate ? (
-                          formatDateDDMMYY(inv.challanDate)
-                        ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-400">
+                            NOT PAID
+                          </span>
                         )}
                       </td>
 
@@ -419,6 +419,17 @@ export const SalesBillsPage: React.FC = () => {
                             title="View PDF"
                           >
                             <Eye size={14} />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setPaymentModalInvoice(inv)}
+                            className={`p-1.5 rounded-md transition-colors ${
+                              isLight ? 'hover:bg-[#F2EFEB] text-emerald-700' : 'hover:bg-slate-800 text-emerald-400'
+                            }`}
+                            title="Record Payment / Upload Cheque Photo"
+                          >
+                            <CreditCard size={14} />
                           </button>
 
                           <button
@@ -466,9 +477,6 @@ export const SalesBillsPage: React.FC = () => {
           <span>
             Total Sales Bills: <strong className="text-slate-800 dark:text-slate-200">{invoices.length}</strong>
           </span>
-          <span className="text-slate-400">
-            PDFs are stored securely in Google Drive: VASTRON / SBKT / Sales_Purchase / Sales_Bills
-          </span>
         </div>
       </div>
 
@@ -492,6 +500,16 @@ export const SalesBillsPage: React.FC = () => {
         }}
         invoice={selectedInvoice}
         onEdit={(inv) => handleOpenEditBill(inv)}
+      />
+
+      {/* Record Payment Modal */}
+      <PaymentRecordModal
+        isOpen={Boolean(paymentModalInvoice)}
+        onClose={() => setPaymentModalInvoice(null)}
+        preselectedInvoice={paymentModalInvoice}
+        onSuccess={() => {
+          fetchSalesBills();
+        }}
       />
     </div>
   );

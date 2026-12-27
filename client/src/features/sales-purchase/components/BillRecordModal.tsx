@@ -16,15 +16,22 @@ import { toast } from 'sonner';
 import { useTheme } from '@/context/ThemeContext';
 import { SalesPurchaseService } from '../services/sales-purchase.service';
 import { TradePartyModal } from './TradePartyModal';
-import type { Invoice, TradeParty, InvoiceAttachment } from '../types/sales-purchase.types';
+import type { Invoice, InvoiceType, TradeParty, InvoiceAttachment } from '../types/sales-purchase.types';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
 
 const FONT_SANS = "'Inter', var(--font-body, ui-sans-serif), system-ui, sans-serif";
 
+const DOC_LABELS: Record<InvoiceType, string> = {
+  PURCHASE: 'Purchase Bill',
+  SALES: 'Sales Bill',
+  CREDIT_NOTE: 'Credit Note',
+  DEBIT_NOTE: 'Debit Note',
+};
+
 interface BillRecordModalProps {
   isOpen: boolean;
   onClose: () => void;
-  invoiceType: 'PURCHASE' | 'SALES';
+  invoiceType: InvoiceType;
   editingInvoice?: Invoice | null;
   onSaved: (invoice: Invoice) => void;
 }
@@ -43,8 +50,6 @@ export const BillRecordModal: React.FC<BillRecordModalProps> = ({
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split('T')[0] || '');
   const [selectedParty, setSelectedParty] = useState<TradeParty | null>(null);
-  const [challanNo, setChallanNo] = useState('');
-  const [challanDate, setChallanDate] = useState('');
   const [billFile, setBillFile] = useState<File | null>(null);
   const [existingAttachment, setExistingAttachment] = useState<InvoiceAttachment | null>(null);
 
@@ -110,12 +115,6 @@ export const BillRecordModal: React.FC<BillRecordModalProps> = ({
             ? new Date(editingInvoice.invoiceDate).toISOString().split('T')[0] || ''
             : new Date().toISOString().split('T')[0] || '',
         );
-        setChallanNo(editingInvoice.challanNo || '');
-        setChallanDate(
-          editingInvoice.challanDate
-            ? new Date(editingInvoice.challanDate).toISOString().split('T')[0] || ''
-            : '',
-        );
         setSelectedParty({
           _id: (editingInvoice.partyId as any) || '',
           name: editingInvoice.partyName || '',
@@ -130,8 +129,6 @@ export const BillRecordModal: React.FC<BillRecordModalProps> = ({
         setInvoiceNumber('');
         setInvoiceDate(new Date().toISOString().split('T')[0] || '');
         setSelectedParty(null);
-        setChallanNo('');
-        setChallanDate('');
         setBillFile(null);
         setExistingAttachment(null);
       }
@@ -212,13 +209,6 @@ export const BillRecordModal: React.FC<BillRecordModalProps> = ({
         if (selectedParty.address) formData.append('partyAddress', selectedParty.address.trim());
       }
 
-      if (challanNo.trim()) {
-        formData.append('challanNo', challanNo.trim());
-      }
-      if (challanDate) {
-        formData.append('challanDate', challanDate);
-      }
-
       if (billFile) {
         formData.append('billFile', billFile);
       }
@@ -228,7 +218,7 @@ export const BillRecordModal: React.FC<BillRecordModalProps> = ({
       toast.success(
         editingInvoice
           ? `${invoiceType === 'PURCHASE' ? 'Purchase' : 'Sales'} bill updated successfully`
-          : `${invoiceType === 'PURCHASE' ? 'Purchase' : 'Sales'} bill saved to Google Drive successfully`,
+          : `${invoiceType === 'PURCHASE' ? 'Purchase' : 'Sales'} bill saved successfully`,
       );
 
       onSaved(saved);
@@ -268,8 +258,8 @@ export const BillRecordModal: React.FC<BillRecordModalProps> = ({
             <div>
               <h2 className={`text-base font-bold tracking-tight ${isLight ? 'text-[#30251F]' : 'text-slate-100'}`}>
                 {editingInvoice
-                  ? `Edit ${invoiceType === 'PURCHASE' ? 'Purchase' : 'Sales'} Bill`
-                  : `New ${invoiceType === 'PURCHASE' ? 'Purchase' : 'Sales'} Bill`}
+                  ? `Edit ${DOC_LABELS[invoiceType]}`
+                  : `New ${DOC_LABELS[invoiceType]}`}
               </h2>
               <p className={`text-[11px] ${isLight ? 'text-[#6B5B52]' : 'text-stone-400'}`}>
                 Enter bill details and upload invoice PDF to Neon Object Storage
@@ -468,52 +458,6 @@ export const BillRecordModal: React.FC<BillRecordModalProps> = ({
                 <AlertCircle size={11} /> {errors.party}
               </p>
             )}
-          </div>
-
-          {/* Row 3: Optional Challan Number & Challan Date */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label
-                className={`block text-xs font-medium mb-1 ${
-                  isLight ? 'text-[#49372B]' : 'text-stone-300'
-                }`}
-              >
-                Challan Number <span className="text-slate-400 text-[10px] font-normal">(Optional)</span>
-              </label>
-              <input
-                type="text"
-                value={challanNo}
-                onChange={(e) => setChallanNo(e.target.value)}
-                placeholder="e.g. CH-2910, DC-948"
-                className={`w-full px-3 py-2 text-xs rounded-lg border font-mono transition-colors outline-hidden ${
-                  isLight
-                    ? 'border-[#D8CEC3] bg-[#FAF8F5] focus:border-[#49372B] focus:bg-white text-slate-900'
-                    : 'border-stone-700 bg-stone-900 focus:border-emerald-400 focus:bg-stone-950 text-slate-100'
-                }`}
-                disabled={submitting}
-              />
-            </div>
-
-            <div>
-              <label
-                className={`block text-xs font-medium mb-1 ${
-                  isLight ? 'text-[#49372B]' : 'text-stone-300'
-                }`}
-              >
-                Challan Date <span className="text-slate-400 text-[10px] font-normal">(Optional)</span>
-              </label>
-              <input
-                type="date"
-                value={challanDate}
-                onChange={(e) => setChallanDate(e.target.value)}
-                className={`w-full px-3 py-2 text-xs rounded-lg border transition-colors outline-hidden ${
-                  isLight
-                    ? 'border-[#D8CEC3] bg-[#FAF8F5] focus:border-[#49372B] focus:bg-white text-slate-900'
-                    : 'border-stone-700 bg-stone-900 focus:border-emerald-400 focus:bg-stone-950 text-slate-100'
-                }`}
-                disabled={submitting}
-              />
-            </div>
           </div>
 
           {/* Row 4: Bill PDF Upload Area */}

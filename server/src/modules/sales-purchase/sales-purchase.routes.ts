@@ -76,6 +76,8 @@ router.delete('/payments/:id', salesPurchaseController.deletePayment);
 // ── Outstanding & Reports ────────────────────────────────────────────────────
 router.get('/outstanding/summary', salesPurchaseController.getOutstandingSummary);
 router.get('/outstanding/reports', salesPurchaseController.getOutstandingReports);
+router.get('/reports/register', salesPurchaseController.getRegisterReport);
+router.get('/reports/bills-zip', salesPurchaseController.downloadBillsZip);
 
 // ── Secure File Stream / Preview / Presigned URL ─────────────────────────────
 router.get('/files/:fileId/stream', salesPurchaseController.streamFile);

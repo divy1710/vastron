@@ -198,6 +198,8 @@ enum BalanceType {
 enum InvoiceType {
   PURCHASE
   SALES
+  CREDIT_NOTE
+  DEBIT_NOTE
 }
 
 enum InvoicePaymentStatus {

@@ -1,4 +1,4 @@
-export type InvoiceType = 'PURCHASE' | 'SALES';
+export type InvoiceType = 'PURCHASE' | 'SALES' | 'CREDIT_NOTE' | 'DEBIT_NOTE';
 export type InvoicePaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'OVERDUE';
 export type PartyTradeType = 'SUPPLIER' | 'CUSTOMER' | 'BOTH';
 export type PaymentMode = 'RTGS' | 'NEFT' | 'IMPS' | 'CHEQUE' | 'UPI' | 'CASH' | 'OTHER';
@@ -129,6 +129,7 @@ export interface Invoice {
   interestAmount?: number;
   interestHistory?: InterestHistoryItem[];
   attachments: InvoiceAttachment[];
+  payments?: Payment[];
   ocrExtracted?: boolean;
   ocrConfidence?: 'high' | 'medium' | 'low';
   ocrWarnings?: string[];

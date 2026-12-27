@@ -7,6 +7,27 @@ import { neonStorageService } from '../storage/storage.service';
 import { ApiError } from '../../utils/ApiError';
 import { UserRole } from '../user/user.model';
 
+function formatBillPdfFilename(
+  invoiceNumber?: string,
+  partyName?: string,
+  originalName?: string,
+): string {
+  const safeBillNo = String(invoiceNumber || 'BILL')
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]+/g, '_')
+    .replace(/^_+|_+$/g, '') || 'BILL';
+  const safeParty = String(partyName || 'PARTY')
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]+/g, '_')
+    .replace(/^_+|_+$/g, '') || 'PARTY';
+  const orig = String(originalName || 'bill.pdf').trim();
+  const prefix = `${safeBillNo}_${safeParty}_`;
+  if (orig.toLowerCase().startsWith(prefix.toLowerCase())) {
+    return orig;
+  }
+  return `${prefix}${orig}`;
+}
+
 export class SalesPurchaseController {
   // ── Parties ────────────────────────────────────────────────────────────────
   getParties = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -88,12 +109,22 @@ export class SalesPurchaseController {
       }
 
       if (req.file && req.user) {
+        const invType = String(req.body.invoiceType || 'PURCHASE').toUpperCase();
         const category =
-          (req.body.invoiceType || 'PURCHASE') === 'SALES' ? 'SALES_BILL' : 'PURCHASE_BILL';
+          invType === 'SALES'
+            ? 'SALES_BILL'
+            : invType === 'PURCHASE'
+              ? 'PURCHASE_BILL'
+              : 'SUPPORTING_DOC';
+        const renamedFileName = formatBillPdfFilename(
+          req.body.invoiceNumber,
+          req.body.partyName,
+          req.file.originalname,
+        );
         const stored = await fileMetadataService.uploadAndRecord(
           {
             buffer: req.file.buffer,
-            originalFileName: req.file.originalname,
+            originalFileName: renamedFileName,
             mimeType: req.file.mimetype,
             factoryId,
             module: 'sales-purchase',
@@ -202,12 +233,22 @@ export class SalesPurchaseController {
       }
 
       if (req.file && req.user) {
+        const invType = String(req.body.invoiceType || 'PURCHASE').toUpperCase();
         const category =
-          (req.body.invoiceType || 'PURCHASE') === 'SALES' ? 'SALES_BILL' : 'PURCHASE_BILL';
+          invType === 'SALES'
+            ? 'SALES_BILL'
+            : invType === 'PURCHASE'
+              ? 'PURCHASE_BILL'
+              : 'SUPPORTING_DOC';
+        const renamedFileName = formatBillPdfFilename(
+          req.body.invoiceNumber,
+          req.body.partyName,
+          req.file.originalname,
+        );
         const stored = await fileMetadataService.uploadAndRecord(
           {
             buffer: req.file.buffer,
-            originalFileName: req.file.originalname,
+            originalFileName: renamedFileName,
             mimeType: req.file.mimetype,
             factoryId,
             module: 'sales-purchase',
@@ -336,7 +377,7 @@ export class SalesPurchaseController {
 
       const dto = {
         ...req.body,
-        amount: Number(req.body.amount),
+        amount: Number(req.body.amount || 0),
         proofAttachments: [...(req.body.proofAttachments || []), ...proofAttachments],
       };
 
@@ -683,6 +724,55 @@ export class SalesPurchaseController {
     try {
       const result = await salesPurchaseService.migrateLocalFiles();
       res.status(200).json({ success: true, message: 'Local files migrated to Google Drive successfully', data: result });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  // ── Register Report & Bulk Bills ZIP ───────────────────────────────────────
+  getRegisterReport = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const factoryId = req.user?.factoryId;
+      if (!factoryId) throw ApiError.badRequest('User is not assigned to a factory');
+
+      const { startDate, endDate, invoiceType } = req.query;
+      const protocol = req.protocol;
+      const host = req.get('host');
+      const apiBaseUrl = host ? `${protocol}://${host}/api/v1` : undefined;
+
+      const rows = await salesPurchaseService.getRegisterReport(factoryId, {
+        startDate: startDate as string | undefined,
+        endDate: endDate as string | undefined,
+        invoiceType: invoiceType as any,
+        apiBaseUrl,
+      });
+
+      res.status(200).json({ success: true, data: rows });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  downloadBillsZip = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const factoryId = req.user?.factoryId;
+      if (!factoryId) throw ApiError.badRequest('User is not assigned to a factory');
+
+      const { startDate, endDate, invoiceType } = req.query;
+      const { zipBuffer } = await salesPurchaseService.buildBillsZip(factoryId, {
+        startDate: startDate as string | undefined,
+        endDate: endDate as string | undefined,
+        invoiceType: invoiceType as any,
+      });
+
+      const fromStr = (startDate as string) || 'all';
+      const toStr = (endDate as string) || 'all';
+      const fileName = `VASTRON_Bills_${fromStr}_to_${toStr}.zip`;
+
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      res.setHeader('Content-Length', zipBuffer.length);
+      res.send(zipBuffer);
     } catch (err) {
       next(err);
     }

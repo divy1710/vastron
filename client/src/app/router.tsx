@@ -61,6 +61,9 @@ import { SizingReportsPage } from '@/features/sizing/pages/SizingReportsPage';
 import { SalesPurchaseLayout } from '@/features/sales-purchase/layouts/SalesPurchaseLayout';
 import { PurchaseBillsPage } from '@/features/sales-purchase/pages/PurchaseBillsPage';
 import { SalesBillsPage } from '@/features/sales-purchase/pages/SalesBillsPage';
+import { PaymentsPage } from '@/features/sales-purchase/pages/PaymentsPage';
+import { CreditDebitNotesPage } from '@/features/sales-purchase/pages/CreditDebitNotesPage';
+import { SalesPurchaseReportsPage } from '@/features/sales-purchase/pages/SalesPurchaseReportsPage';
 import { TradePartyMasterPage } from '@/features/sales-purchase/pages/TradePartyMasterPage';
 
 // Grey Delivery (Soda)
@@ -322,6 +325,9 @@ export const router = createBrowserRouter([
           { path: 'overview', element: <Navigate to="/sales-purchase/purchase-bills" replace /> },
           { path: 'purchase-bills', element: <PurchaseBillsPage /> },
           { path: 'sales-bills', element: <SalesBillsPage /> },
+          { path: 'notes', element: <CreditDebitNotesPage /> },
+          { path: 'payments', element: <PaymentsPage /> },
+          { path: 'reports', element: <SalesPurchaseReportsPage /> },
           { path: 'parties', element: <TradePartyMasterPage /> },
         ],
       },

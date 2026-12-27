@@ -133,7 +133,7 @@ export const SalesPurchaseService = {
     data: {
       invoiceId: string;
       paymentDate: string;
-      amount: number;
+      amount?: number;
       paymentMode: PaymentMode;
       bankName?: string;
       transactionRef?: string;
@@ -145,7 +145,7 @@ export const SalesPurchaseService = {
     const formData = new FormData();
     formData.append('invoiceId', data.invoiceId);
     formData.append('paymentDate', data.paymentDate);
-    formData.append('amount', data.amount.toString());
+    formData.append('amount', String(data.amount ?? 0));
     formData.append('paymentMode', data.paymentMode);
     if (data.bankName) formData.append('bankName', data.bankName);
     if (data.transactionRef) formData.append('transactionRef', data.transactionRef);
@@ -272,6 +272,42 @@ export const SalesPurchaseService = {
   async getGoogleDriveStatus(): Promise<any> {
     const res = await apiClient.get<ApiResponse<any>>('/sales-purchase/google-drive/status');
     return res.data.data;
+  },
+
+  async getRegisterReport(params: {
+    startDate?: string;
+    endDate?: string;
+    invoiceType?: InvoiceType;
+  }): Promise<
+    Array<{
+      id: string;
+      invoiceType: InvoiceType;
+      invoiceNumber: string;
+      invoiceDate: string;
+      partyName: string;
+      billFileName: string;
+      billPdfUrl: string;
+      paidStatus: 'PAID' | 'NOT PAID';
+      paidDate: string | null;
+      chequeNumber: string;
+      chequePhotoName: string;
+      chequePhotoUrl: string;
+    }>
+  > {
+    const res = await apiClient.get<ApiResponse<any>>('/sales-purchase/reports/register', { params });
+    return res.data.data;
+  },
+
+  async downloadBillsZip(params: {
+    startDate?: string;
+    endDate?: string;
+    invoiceType?: InvoiceType;
+  }): Promise<Blob> {
+    const res = await apiClient.get('/sales-purchase/reports/bills-zip', {
+      params,
+      responseType: 'blob',
+    });
+    return res.data as Blob;
   },
 
   async testGoogleDrive(): Promise<any> {

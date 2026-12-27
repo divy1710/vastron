@@ -3,6 +3,9 @@ import { NavLink, Outlet } from 'react-router-dom';
 import {
   ShoppingBag,
   TrendingUp,
+  CreditCard,
+  FileSpreadsheet,
+  FileText,
   Users,
 } from 'lucide-react';
 import { GlobalFooter } from '@/components/common/GlobalFooter';
@@ -20,6 +23,9 @@ export const SalesPurchaseLayout: React.FC = () => {
   const navItems = [
     { name: t('nav.spTabs.purchaseBills', { defaultValue: 'Purchase Bills' }), to: '/sales-purchase/purchase-bills', icon: ShoppingBag },
     { name: t('nav.spTabs.salesBills', { defaultValue: 'Sales Bills' }), to: '/sales-purchase/sales-bills', icon: TrendingUp },
+    { name: t('nav.spTabs.notes', { defaultValue: 'Credit & Debit Notes' }), to: '/sales-purchase/notes', icon: FileText },
+    { name: t('nav.spTabs.payments', { defaultValue: 'Payments' }), to: '/sales-purchase/payments', icon: CreditCard },
+    { name: t('nav.spTabs.reports', { defaultValue: 'Reports' }), to: '/sales-purchase/reports', icon: FileSpreadsheet },
     { name: t('nav.spTabs.parties', { defaultValue: 'Party Master' }), to: '/sales-purchase/parties', icon: Users },
   ];
 

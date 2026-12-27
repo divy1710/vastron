@@ -18,6 +18,7 @@ import {
 } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { ApiError } from '../../utils/ApiError';
+import AdmZip from 'adm-zip';
 import { googleDriveService } from './google-drive.service';
 import { neonStorageService } from '../storage/storage.service';
 import { isValidId, toNum } from '../../utils/decimal';
@@ -121,6 +122,7 @@ function toInvoiceDTO(
   inv: PrismaInvoice & {
     items?: PrismaInvoiceLineItem[];
     attachments?: PrismaInvoiceAttachment[];
+    payments?: Array<PrismaPayment & { proofAttachments?: PrismaPaymentAttachment[] }>;
   },
 ) {
   const now = new Date();
@@ -171,6 +173,15 @@ function toInvoiceDTO(
     attachments: (inv.attachments || []).map((a) => ({
       ...a,
       _id: a.id,
+    })),
+    payments: (inv.payments || []).map((p) => ({
+      ...p,
+      _id: p.id,
+      amount: toNum(p.amount),
+      proofAttachments: (p.proofAttachments || []).map((pa) => ({
+        ...pa,
+        _id: pa.id,
+      })),
     })),
   };
 }
@@ -618,7 +629,14 @@ export class SalesPurchaseService {
     const invoices = await prisma.invoice.findMany({
       where,
       orderBy: [{ invoiceDate: 'desc' }, { createdAt: 'desc' }],
-      include: { items: true, attachments: true },
+      include: {
+        items: true,
+        attachments: true,
+        payments: {
+          orderBy: [{ paymentDate: 'desc' }, { createdAt: 'desc' }],
+          include: { proofAttachments: true },
+        },
+      },
     });
 
     return invoices.map(toInvoiceDTO);
@@ -749,8 +767,12 @@ export class SalesPurchaseService {
 
     const otherCharges = dto.otherCharges !== undefined ? Number(dto.otherCharges) : toNum(existing.otherCharges);
     const roundOff = dto.roundOff !== undefined ? Number(dto.roundOff) : toNum(existing.roundOff);
-    const grandTotal =
+    const computedGrandTotal =
       Math.round((taxableAmount + cgstTotal + sgstTotal + igstTotal + otherCharges + roundOff) * 100) / 100;
+    const grandTotal =
+      dto.grandTotal !== undefined && dto.grandTotal !== null && String(dto.grandTotal) !== ''
+        ? Number(dto.grandTotal)
+        : computedGrandTotal;
     const paidAmount = toNum(existing.paidAmount);
     const outstandingAmount = Math.max(0, Math.round((grandTotal - paidAmount) * 100) / 100);
 
@@ -875,11 +897,11 @@ export class SalesPurchaseService {
   ) {
     const { invoice } = await this.getInvoiceById(factoryId, dto.invoiceId);
 
-    const payAmount = Number(dto.amount);
-    if (!payAmount || payAmount <= 0) {
-      throw ApiError.badRequest('Payment amount must be greater than zero.');
+    const payAmount = Number(dto.amount || 0);
+    if (Number.isNaN(payAmount) || payAmount < 0) {
+      throw ApiError.badRequest('Payment amount cannot be negative.');
     }
-    if (invoice.outstandingAmount <= 0) {
+    if (invoice.grandTotal > 0 && invoice.outstandingAmount <= 0) {
       throw ApiError.badRequest('This invoice is already fully settled.');
     }
 
@@ -1374,7 +1396,7 @@ export class SalesPurchaseService {
 
     interface RawEvent {
       date: Date;
-      type: 'PURCHASE' | 'SALES' | 'PAYMENT_MADE' | 'PAYMENT_RECEIVED';
+      type: 'PURCHASE' | 'SALES' | 'CREDIT_NOTE' | 'DEBIT_NOTE' | 'PAYMENT_MADE' | 'PAYMENT_RECEIVED';
       ref: string;
       desc: string;
       amount: number;
@@ -1386,7 +1408,7 @@ export class SalesPurchaseService {
         date: inv.invoiceDate,
         type: inv.invoiceType,
         ref: inv.invoiceNumber,
-        desc: `${inv.invoiceType === 'PURCHASE' ? 'Purchase Bill' : 'Sales Invoice'} #${inv.invoiceNumber}`,
+        desc: `${inv.invoiceType.replace('_', ' ')} #${inv.invoiceNumber}`,
         amount: toNum(inv.grandTotal),
       });
     }
@@ -1645,6 +1667,173 @@ export class SalesPurchaseService {
       duplicateMatches,
       failed,
       errors,
+    };
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // BILL REGISTER REPORT (WITH PRESIGNED URLS) & BULK PDF ZIP EXTRACTION
+  // ───────────────────────────────────────────────────────────────────────────
+
+  public async getRegisterReport(
+    factoryId: string,
+    params: {
+      startDate?: string;
+      endDate?: string;
+      invoiceType?: InvoiceType;
+      apiBaseUrl?: string;
+    },
+  ) {
+    const where: Prisma.InvoiceWhereInput = { factoryId, isActive: true };
+    if (params.invoiceType) where.invoiceType = params.invoiceType;
+    if (params.startDate || params.endDate) {
+      const dateFilter: Prisma.DateTimeFilter = {};
+      if (params.startDate) dateFilter.gte = new Date(params.startDate);
+      if (params.endDate) {
+        const end = new Date(params.endDate);
+        end.setUTCHours(23, 59, 59, 999);
+        dateFilter.lte = end;
+      }
+      where.invoiceDate = dateFilter;
+    }
+
+    const invoices = await prisma.invoice.findMany({
+      where,
+      orderBy: [{ invoiceDate: 'desc' }, { createdAt: 'desc' }],
+      include: {
+        attachments: true,
+        payments: {
+          orderBy: [{ paymentDate: 'desc' }, { createdAt: 'desc' }],
+          include: { proofAttachments: true },
+        },
+      },
+    });
+
+    const rows = await Promise.all(
+      invoices.map(async (inv) => {
+        const billAtt = inv.attachments[0] || null;
+        let billPdfUrl = '';
+        if (billAtt) {
+          if (billAtt.storageProvider === 'neon_s3' && billAtt.objectKey) {
+            billPdfUrl = await neonStorageService
+              .getPresignedViewUrl(billAtt.objectKey, billAtt.originalName, billAtt.mimeType, 3600)
+              .catch(() => '');
+          } else if (billAtt.driveViewLink) {
+            billPdfUrl = billAtt.driveViewLink;
+          } else if (billAtt.driveFileId && params.apiBaseUrl) {
+            billPdfUrl = `${params.apiBaseUrl}/sales-purchase/files/${encodeURIComponent(billAtt.driveFileId)}/stream`;
+          }
+        }
+
+        const latestPayment = inv.payments[0] || null;
+        const isPaid = inv.status === 'PAID' || inv.payments.length > 0;
+        const chequeAtt = latestPayment?.proofAttachments?.[0] || null;
+        let chequePhotoUrl = '';
+        if (chequeAtt) {
+          if (chequeAtt.storageProvider === 'neon_s3' && chequeAtt.objectKey) {
+            chequePhotoUrl = await neonStorageService
+              .getPresignedViewUrl(chequeAtt.objectKey, chequeAtt.originalName, chequeAtt.mimeType, 3600)
+              .catch(() => '');
+          } else if (chequeAtt.driveViewLink) {
+            chequePhotoUrl = chequeAtt.driveViewLink;
+          } else if (chequeAtt.driveFileId && params.apiBaseUrl) {
+            chequePhotoUrl = `${params.apiBaseUrl}/sales-purchase/files/${encodeURIComponent(chequeAtt.driveFileId)}/stream`;
+          }
+        }
+
+        return {
+          id: inv.id,
+          invoiceType: inv.invoiceType,
+          invoiceNumber: inv.invoiceNumber,
+          invoiceDate: inv.invoiceDate,
+          partyName: inv.partyName,
+          billFileName: billAtt?.originalName || '',
+          billPdfUrl,
+          paidStatus: isPaid ? 'PAID' : 'NOT PAID',
+          paidDate: isPaid && latestPayment ? latestPayment.paymentDate : null,
+          chequeNumber: latestPayment?.chequeNumber || '',
+          chequePhotoName: chequeAtt?.originalName || '',
+          chequePhotoUrl,
+        };
+      }),
+    );
+
+    return rows;
+  }
+
+  public async buildBillsZip(
+    factoryId: string,
+    params: {
+      startDate?: string;
+      endDate?: string;
+      invoiceType?: InvoiceType;
+    },
+  ): Promise<{ zipBuffer: Buffer; fileCount: number }> {
+    const where: Prisma.InvoiceWhereInput = { factoryId, isActive: true };
+    if (params.invoiceType) where.invoiceType = params.invoiceType;
+    if (params.startDate || params.endDate) {
+      const dateFilter: Prisma.DateTimeFilter = {};
+      if (params.startDate) dateFilter.gte = new Date(params.startDate);
+      if (params.endDate) {
+        const end = new Date(params.endDate);
+        end.setUTCHours(23, 59, 59, 999);
+        dateFilter.lte = end;
+      }
+      where.invoiceDate = dateFilter;
+    }
+
+    const invoices = await prisma.invoice.findMany({
+      where,
+      orderBy: [{ invoiceDate: 'asc' }, { invoiceNumber: 'asc' }],
+      include: { attachments: true },
+    });
+
+    const zip = new AdmZip();
+    let fileCount = 0;
+    const usedNames = new Set<string>();
+
+    for (const inv of invoices) {
+      const att = inv.attachments[0];
+      if (!att) continue;
+
+      let buffer: Buffer | null = null;
+      try {
+        if (att.storageProvider === 'neon_s3' && att.objectKey) {
+          buffer = await neonStorageService.getFileBuffer(att.objectKey);
+        } else if (att.driveFileId || att.localPath) {
+          const res = await googleDriveService.getFileStreamOrBuffer(att.driveFileId, att.localPath);
+          buffer = res.buffer;
+        }
+      } catch {
+        // Skip unreadable attachment without failing the whole zip
+        continue;
+      }
+
+      if (!buffer) continue;
+
+      const safeInvNo = inv.invoiceNumber.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const safeParty = inv.partyName.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const safeOrig = att.originalName.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const prefix = `${safeInvNo}_${safeParty}_`;
+      const baseEntry = safeOrig.toLowerCase().startsWith(prefix.toLowerCase())
+        ? safeOrig
+        : `${prefix}${safeOrig}`;
+      let entryName = `${inv.invoiceType}/${baseEntry}`;
+      if (usedNames.has(entryName)) {
+        entryName = `${inv.invoiceType}/${fileCount + 1}_${baseEntry}`;
+      }
+      usedNames.add(entryName);
+
+      zip.addFile(entryName, buffer);
+      fileCount++;
+    }
+
+    if (fileCount === 0) {
+      throw ApiError.notFound('No bill PDFs found for the selected date range.');
+    }
+
+    return {
+      zipBuffer: zip.toBuffer(),
+      fileCount,
     };
   }
 }
