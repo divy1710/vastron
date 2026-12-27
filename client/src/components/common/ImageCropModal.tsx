@@ -18,6 +18,66 @@ interface CropRect {
 }
 
 type DragHandle = 'move' | 'nw' | 'ne' | 'sw' | 'se' | null;
+type ScanFilter = 'original' | 'magic' | 'grayscale' | 'bw';
+
+const SCAN_FILTERS: { id: ScanFilter; label: string }[] = [
+  { id: 'original', label: 'Original' },
+  { id: 'magic', label: 'Magic Color' },
+  { id: 'grayscale', label: 'Grayscale' },
+  { id: 'bw', label: 'B&W' },
+];
+
+function applyScanFilter(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  filter: ScanFilter,
+): void {
+  if (filter === 'original') return;
+  const imgData = ctx.getImageData(0, 0, width, height);
+  const d = imgData.data;
+
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i];
+    const g = d[i + 1];
+    const b = d[i + 2];
+
+    if (filter === 'magic') {
+      // CamScanner-style Magic Color: whiten paper background & boost text/ink contrast
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (lum > 185) {
+        // Push light background toward crisp white
+        const t = Math.min(1, (lum - 185) / 50);
+        d[i] = Math.round(r + (255 - r) * t * 0.85);
+        d[i + 1] = Math.round(g + (255 - g) * t * 0.85);
+        d[i + 2] = Math.round(b + (255 - b) * t * 0.85);
+      } else {
+        // Contrast & slight saturation boost for ink/stamps
+        const factor = 1.32;
+        const nr = Math.min(255, Math.max(0, (r - 128) * factor + 120));
+        const ng = Math.min(255, Math.max(0, (g - 128) * factor + 120));
+        const nb = Math.min(255, Math.max(0, (b - 128) * factor + 120));
+        d[i] = nr;
+        d[i + 1] = ng;
+        d[i + 2] = nb;
+      }
+    } else if (filter === 'grayscale') {
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const stretched = Math.min(255, Math.max(0, (lum - 128) * 1.25 + 138));
+      d[i] = stretched;
+      d[i + 1] = stretched;
+      d[i + 2] = stretched;
+    } else if (filter === 'bw') {
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const val = lum > 155 ? 255 : lum < 110 ? 0 : Math.round(((lum - 110) / 45) * 255);
+      d[i] = val;
+      d[i + 1] = val;
+      d[i + 2] = val;
+    }
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+}
 
 export const ImageCropModal: React.FC<ImageCropModalProps> = ({
   isOpen,
@@ -31,6 +91,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
 
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const [rotation, setRotation] = useState<number>(0);
+  const [scanFilter, setScanFilter] = useState<ScanFilter>('original');
   const [crop, setCrop] = useState<CropRect>({ x: 5, y: 5, w: 90, h: 90 });
   const [processing, setProcessing] = useState(false);
 
@@ -69,9 +130,10 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
         ctx.translate(canvas.width / 2, canvas.height / 2);
         ctx.rotate((rotation * Math.PI) / 180);
         ctx.drawImage(img, -w / 2, -h / 2, w, h);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        applyScanFilter(ctx, canvas.width, canvas.height, scanFilter);
 
         setPreviewUrl(canvas.toDataURL('image/jpeg', 0.9));
-        setCrop({ x: 5, y: 5, w: 90, h: 90 });
       };
       img.src = String(reader.result);
     };
@@ -80,11 +142,12 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
     return () => {
       active = false;
     };
-  }, [isOpen, imageFile, rotation]);
+  }, [isOpen, imageFile, rotation, scanFilter]);
 
   useEffect(() => {
     if (isOpen) {
       setRotation(0);
+      setScanFilter('original');
       setCrop({ x: 5, y: 5, w: 90, h: 90 });
     }
   }, [isOpen, imageFile]);
@@ -232,6 +295,33 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
               <X size={18} />
             </button>
           </div>
+        </div>
+
+        {/* Filter Bar (CamScanner-style) */}
+        <div
+          className={`px-4 py-2 border-b flex items-center gap-1.5 overflow-x-auto ${
+            isLight ? 'bg-white border-[#E6E0D8]' : 'bg-[#1f1915] border-stone-800'
+          }`}
+        >
+          <span className="text-[11px] font-semibold text-slate-500 mr-1 shrink-0">Filter:</span>
+          {SCAN_FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setScanFilter(f.id)}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                scanFilter === f.id
+                  ? isLight
+                    ? 'bg-[#49372B] text-white'
+                    : 'bg-emerald-500 text-slate-950'
+                  : isLight
+                    ? 'bg-[#FAF8F5] text-[#49372B] border border-[#D8CEC3] hover:bg-[#F2EFEB]'
+                    : 'bg-stone-900 text-stone-300 border border-stone-700 hover:bg-stone-800'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
         </div>
 
         {/* Crop Canvas Area */}

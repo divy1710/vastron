@@ -351,7 +351,7 @@ export const PaymentRecordModal: React.FC<PaymentRecordModalProps> = ({
           </div>
 
           <div>
-            <label className={labelClass}>Cheque Photo Upload (Neon Object Storage)</label>
+            <label className={labelClass}>Cheque Photo Upload</label>
             <label
               className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-4 text-center cursor-pointer transition-colors ${
                 isLight
@@ -364,7 +364,7 @@ export const PaymentRecordModal: React.FC<PaymentRecordModalProps> = ({
                 Click to upload Cheque Photo (JPG, PNG, WebP, PDF)
               </span>
               <span className="text-[11px] text-slate-400 mt-0.5">
-                Stored privately in Neon Object Storage
+                Stored privately &amp; securely
               </span>
               <input
                 type="file"

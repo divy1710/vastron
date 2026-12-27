@@ -776,12 +776,16 @@ export class SalesPurchaseService {
     const paidAmount = toNum(existing.paidAmount);
     const outstandingAmount = Math.max(0, Math.round((grandTotal - paidAmount) * 100) / 100);
 
+    const paymentCount = await prisma.payment.count({
+      where: { invoiceId: existing.id, factoryId },
+    });
+
     const now = new Date();
     let status: InvoicePaymentStatus = 'UNPAID';
     let overdueDays = 0;
-    if (outstandingAmount <= 0) {
+    if (outstandingAmount <= 0 && (grandTotal > 0 || paidAmount > 0 || paymentCount > 0)) {
       status = 'PAID';
-    } else if (now > dueDate) {
+    } else if (outstandingAmount > 0 && now > dueDate) {
       status = 'OVERDUE';
       overdueDays = Math.ceil((now.getTime() - dueDate.getTime()) / 86400000);
     } else if (paidAmount > 0) {

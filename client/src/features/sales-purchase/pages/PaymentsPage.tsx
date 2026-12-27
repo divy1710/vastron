@@ -128,7 +128,7 @@ export const PaymentsPage: React.FC = () => {
             Cheque Payments & Photos
           </h1>
           <p className={`text-xs mt-0.5 ${isLight ? 'text-[#6B5B52]' : 'text-stone-400'}`}>
-            Bill-wise paid date, cheque number, and cheque photo stored in Neon Object Storage
+            Bill-wise paid date, cheque number, and cheque photo stored securely
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

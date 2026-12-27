@@ -277,7 +277,7 @@ export const BillRecordModal: React.FC<BillRecordModalProps> = ({
                   : `New ${DOC_LABELS[invoiceType]}`}
               </h2>
               <p className={`text-[11px] ${isLight ? 'text-[#6B5B52]' : 'text-stone-400'}`}>
-                Enter bill details and upload invoice PDF to Neon Object Storage
+                Enter bill details and upload PDF or photo
               </p>
             </div>
           </div>

@@ -121,10 +121,10 @@ export const BillPdfViewerModal: React.FC<BillPdfViewerModalProps> = ({
                 {isNeonStorage ? (
                   <span
                     className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                    title="Stored in Neon Object Storage"
+                    title="Stored in Cloud Storage"
                   >
                     <Cloud size={11} />
-                    <span>Neon Storage</span>
+                    <span>Cloud Storage</span>
                   </span>
                 ) : isDriveStorage ? (
                   <span
