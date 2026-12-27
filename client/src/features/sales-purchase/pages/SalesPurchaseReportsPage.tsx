@@ -342,7 +342,58 @@ export const SalesPurchaseReportsPage: React.FC = () => {
             No bills found for the selected date range.
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile Card View */}
+            <div className="md:hidden divide-y divide-[#E6E0D8] dark:divide-stone-800">
+              {rows.map((r) => (
+                <div key={`m-${r.id}`} className="p-3.5 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="text-[10px] font-semibold uppercase text-slate-500">
+                        {r.invoiceType.replace('_', ' ')}
+                      </span>
+                      <div className="font-mono font-bold text-sm">{r.invoiceNumber}</div>
+                    </div>
+                    <span className="text-[11px] font-mono text-slate-500">
+                      {formatDateDDMMYY(r.invoiceDate)}
+                    </span>
+                  </div>
+
+                  <div className="text-xs font-medium truncate">{r.partyName}</div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          r.paidStatus === 'PAID'
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                            : 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
+                        }`}
+                      >
+                        {r.paidStatus} {r.paidDate ? `• ${formatDateDDMMYY(r.paidDate)}` : ''}
+                      </span>
+                      {r.chequeNumber && <span className="text-[11px] font-mono text-slate-500">Chq: {r.chequeNumber}</span>}
+                    </div>
+
+                    <div className="flex items-center gap-2 text-[11px] font-semibold">
+                      {r.billPdfUrl && (
+                        <a href={r.billPdfUrl} target="_blank" rel="noopener noreferrer" className="text-emerald-700 dark:text-emerald-400 underline">
+                          Bill PDF
+                        </a>
+                      )}
+                      {r.chequePhotoUrl && (
+                        <a href={r.chequePhotoUrl} target="_blank" rel="noopener noreferrer" className="text-emerald-700 dark:text-emerald-400 underline">
+                          Cheque
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead
                 className={`border-b text-[11px] uppercase tracking-wider ${
@@ -415,7 +466,8 @@ export const SalesPurchaseReportsPage: React.FC = () => {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
     </div>

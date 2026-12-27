@@ -210,7 +210,77 @@ export const PaymentsPage: React.FC = () => {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile Card View */}
+            <div className="md:hidden divide-y divide-[#E6E0D8] dark:divide-stone-800">
+              {filteredPayments.map((p) => {
+                const inv = typeof p.invoiceId === 'object' ? p.invoiceId : null;
+                return (
+                  <div key={`m-${p._id}`} className="p-3.5 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-mono font-bold text-sm">{inv?.invoiceNumber || '—'}</div>
+                        <div className="text-xs font-medium text-slate-600 dark:text-stone-300">
+                          {inv?.partyName || '—'}
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                          p.paymentType === 'PAYMENT_MADE'
+                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
+                            : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                        }`}
+                      >
+                        {p.paymentType === 'PAYMENT_MADE' ? 'Purchase' : 'Sales'}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                      <span className="font-mono">Paid: {formatDateDDMMYY(p.paymentDate)}</span>
+                      <span className="font-mono font-semibold">Chq: {p.chequeNumber || '—'}</span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <div className="flex flex-wrap gap-1.5">
+                        {p.proofAttachments && p.proofAttachments.length > 0 ? (
+                          p.proofAttachments.map((att, idx) => (
+                            <button
+                              key={att._id || idx}
+                              type="button"
+                              disabled={loadingPreview}
+                              onClick={() => void handleOpenProof(att, p)}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border text-[11px] font-semibold ${
+                                isLight
+                                  ? 'border-[#92714F]/30 bg-[#FAF8F5] text-[#49372B]'
+                                  : 'border-stone-700 bg-stone-800 text-emerald-400'
+                              }`}
+                            >
+                              {att.mimeType === 'application/pdf' ? <FileText size={12} /> : <FileImage size={12} />}
+                              <span>View Cheque</span>
+                            </button>
+                          ))
+                        ) : (
+                          <span className="text-[11px] text-slate-400">No photo</span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={deletingId === p._id}
+                        onClick={() => void handleDeletePayment(p._id)}
+                        className="p-1.5 rounded text-rose-500"
+                        title="Delete Payment"
+                      >
+                        {deletingId === p._id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead
                 className={`border-b text-[11px] uppercase tracking-wider ${
@@ -301,7 +371,8 @@ export const PaymentsPage: React.FC = () => {
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
 

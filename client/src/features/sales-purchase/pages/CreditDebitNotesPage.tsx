@@ -237,7 +237,75 @@ export const CreditDebitNotesPage: React.FC = () => {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile Card View */}
+            <div className="md:hidden divide-y divide-[#E6E0D8] dark:divide-stone-800">
+              {filteredNotes.map((note) => {
+                const att = note.attachments?.[0] || null;
+                return (
+                  <div key={`m-${note._id}`} className="p-3.5 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span
+                          className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold mb-1 ${
+                            note.invoiceType === 'CREDIT_NOTE'
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                              : 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
+                          }`}
+                        >
+                          {note.invoiceType === 'CREDIT_NOTE' ? 'Credit Note' : 'Debit Note'}
+                        </span>
+                        <div className="font-mono font-bold text-sm">{note.invoiceNumber}</div>
+                      </div>
+                      <span className="text-[11px] font-mono text-slate-500">
+                        {formatDateDDMMYY(note.invoiceDate)}
+                      </span>
+                    </div>
+
+                    <div className="text-xs font-semibold truncate">{note.partyName}</div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      {att ? (
+                        <button
+                          type="button"
+                          onClick={() => setViewerNote(note)}
+                          className={`px-2.5 py-1 rounded text-[11px] font-semibold border ${
+                            isLight ? 'border-[#D8CEC3] bg-[#FAF8F5] text-[#49372B]' : 'border-stone-700 bg-stone-800 text-emerald-400'
+                          }`}
+                        >
+                          View PDF
+                        </button>
+                      ) : (
+                        <span className="text-[11px] text-slate-400">No PDF</span>
+                      )}
+
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleEditNote(note)}
+                          className="p-1.5 rounded text-[#92714F]"
+                          title="Edit"
+                        >
+                          <Edit2 size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingId === note._id}
+                          onClick={() => void handleDeleteNote(note)}
+                          className="p-1.5 rounded text-rose-500"
+                          title="Delete"
+                        >
+                          {deletingId === note._id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead
                 className={`border-b text-[11px] uppercase tracking-wider ${
@@ -335,7 +403,8 @@ export const CreditDebitNotesPage: React.FC = () => {
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
 

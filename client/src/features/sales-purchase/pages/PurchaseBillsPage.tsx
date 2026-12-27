@@ -320,7 +320,100 @@ export const PurchaseBillsPage: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile Card View */}
+            <div className="md:hidden divide-y divide-[#E6E0D8] dark:divide-stone-800">
+              {invoices.map((inv) => {
+                const att = inv.attachments && inv.attachments.length > 0 ? inv.attachments[0] : null;
+                const latestPayment = inv.payments && inv.payments.length > 0 ? inv.payments[0] : null;
+                const isPaid = inv.status === 'PAID' || Boolean(latestPayment);
+                return (
+                  <div key={`m-${inv._id}`} className="p-3.5 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleViewPdf(inv)}
+                        className="text-left inline-flex items-center gap-1.5 font-mono font-bold text-sm text-slate-900 dark:text-slate-100"
+                      >
+                        <FileText size={15} className={isLight ? 'text-[#92714F]' : 'text-emerald-400'} />
+                        <span>{inv.invoiceNumber}</span>
+                      </button>
+                      <span className="text-[11px] font-mono text-slate-500 shrink-0">
+                        {formatDateDDMMYY(inv.invoiceDate)}
+                      </span>
+                    </div>
+
+                    <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                      {inv.partyName}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      {isPaid ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+                            PAID {latestPayment ? `• ${formatDateDDMMYY(latestPayment.paymentDate)}` : ''}
+                          </span>
+                          {latestPayment?.chequeNumber && (
+                            <span className="text-[11px] font-mono text-slate-500">Chq: {latestPayment.chequeNumber}</span>
+                          )}
+                          {latestPayment?.proofAttachments && latestPayment.proofAttachments.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => void handleOpenChequePhoto(inv)}
+                              className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 underline"
+                            >
+                              View Cheque
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setPaymentModalInvoice(inv)}
+                          className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                        >
+                          NOT PAID • Pay Now
+                        </button>
+                      )}
+
+                      <div className="flex items-center gap-1">
+                        {att?.driveFileId && (
+                          <button
+                            type="button"
+                            onClick={() => handleViewPdf(inv)}
+                            className={`px-2 py-1 rounded text-[11px] font-semibold border ${
+                              isLight ? 'border-[#D8CEC3] bg-[#FAF8F5] text-[#49372B]' : 'border-stone-700 bg-stone-800 text-emerald-400'
+                            }`}
+                          >
+                            PDF
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditBill(inv)}
+                          className="p-1.5 rounded text-[#92714F]"
+                          title="Edit"
+                        >
+                          <Edit2 size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteInvoice(inv)}
+                          disabled={deletingId === inv._id}
+                          className="p-1.5 rounded text-rose-500"
+                          title="Delete"
+                        >
+                          {deletingId === inv._id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead
                 className={`border-b font-semibold uppercase tracking-wider text-[11px] ${
@@ -495,7 +588,8 @@ export const PurchaseBillsPage: React.FC = () => {
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
 
         {/* Footer Summary */}
