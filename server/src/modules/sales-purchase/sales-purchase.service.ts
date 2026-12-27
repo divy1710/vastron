@@ -98,7 +98,8 @@ export interface CreateInvoiceDto {
 }
 
 export interface RecordPaymentDto {
-  invoiceId: string;
+  invoiceId?: string;
+  invoiceIds?: string[];
   paymentDate: string | Date;
   amount: number;
   paymentMode: PaymentMode;
@@ -899,81 +900,112 @@ export class SalesPurchaseService {
     dto: RecordPaymentDto,
     userId?: string,
   ) {
-    const { invoice } = await this.getInvoiceById(factoryId, dto.invoiceId);
+    const targetIds = Array.from(
+      new Set(
+        [
+          ...(Array.isArray(dto.invoiceIds) ? dto.invoiceIds : []),
+          ...(dto.invoiceId ? [dto.invoiceId] : []),
+        ]
+          .map((id) => String(id).trim())
+          .filter(Boolean),
+      ),
+    );
+    if (targetIds.length === 0) {
+      throw ApiError.badRequest('At least one bill must be selected.');
+    }
 
     const payAmount = Number(dto.amount || 0);
     if (Number.isNaN(payAmount) || payAmount < 0) {
       throw ApiError.badRequest('Payment amount cannot be negative.');
     }
-    if (invoice.grandTotal > 0 && invoice.outstandingAmount <= 0) {
-      throw ApiError.badRequest('This invoice is already fully settled.');
+
+    const invoicesToPay: Array<ReturnType<typeof toInvoiceDTO>> = [];
+    for (const id of targetIds) {
+      const { invoice } = await this.getInvoiceById(factoryId, id);
+      if (invoice.grandTotal > 0 && invoice.outstandingAmount <= 0) {
+        throw ApiError.badRequest(`Invoice ${invoice.invoiceNumber} is already fully settled.`);
+      }
+      invoicesToPay.push(invoice);
     }
 
-    const paymentType: PaymentType =
-      invoice.invoiceType === 'PURCHASE' ? 'PAYMENT_MADE' : 'PAYMENT_RECEIVED';
-
     const result = await prisma.$transaction(async (tx) => {
-      const payment = await tx.payment.create({
-        data: {
-          factoryId,
-          invoiceId: invoice.id,
-          partyId: invoice.partyId ?? null,
-          paymentType,
-          paymentDate: new Date(dto.paymentDate),
-          amount: payAmount,
-          paymentMode: dto.paymentMode || 'RTGS',
-          bankName: dto.bankName?.trim() || '',
-          transactionRef: dto.transactionRef?.trim() || '',
-          chequeNumber: dto.chequeNumber?.trim() || '',
-          remarks: dto.remarks?.trim() || '',
-          createdBy: userId ?? null,
-          updatedBy: userId ?? null,
-          proofAttachments: {
-            create: (dto.proofAttachments || []).map((a) => ({
-              driveFileId: a.driveFileId || '',
-              driveViewLink: a.driveViewLink || '',
-              originalName: a.originalName,
-              mimeType: a.mimeType,
-              size: a.size,
-              uploadDate: a.uploadDate || new Date(),
-              category: a.category || 'PAYMENT_PROOF',
-              isDriveStorage: Boolean(a.isDriveStorage),
-              localPath: a.localPath || '',
-              storedFileId: a.storedFileId || null,
-              objectKey: a.objectKey || '',
-              storageProvider: a.storageProvider || 'legacy',
-              uploadedBy: a.uploadedBy || userId || null,
-            })),
+      const createdPayments: Array<ReturnType<typeof toPaymentDTO>> = [];
+      const updatedInvoices: Array<ReturnType<typeof toInvoiceDTO>> = [];
+
+      for (const invoice of invoicesToPay) {
+        const paymentType: PaymentType =
+          invoice.invoiceType === 'PURCHASE' ? 'PAYMENT_MADE' : 'PAYMENT_RECEIVED';
+
+        const payment = await tx.payment.create({
+          data: {
+            factoryId,
+            invoiceId: invoice.id,
+            partyId: invoice.partyId ?? null,
+            paymentType,
+            paymentDate: new Date(dto.paymentDate),
+            amount: payAmount,
+            paymentMode: dto.paymentMode || 'RTGS',
+            bankName: dto.bankName?.trim() || '',
+            transactionRef: dto.transactionRef?.trim() || '',
+            chequeNumber: dto.chequeNumber?.trim() || '',
+            remarks: dto.remarks?.trim() || '',
+            createdBy: userId ?? null,
+            updatedBy: userId ?? null,
+            proofAttachments: {
+              create: (dto.proofAttachments || []).map((a) => ({
+                driveFileId: a.driveFileId || '',
+                driveViewLink: a.driveViewLink || '',
+                originalName: a.originalName,
+                mimeType: a.mimeType,
+                size: a.size,
+                uploadDate: a.uploadDate || new Date(),
+                category: a.category || 'PAYMENT_PROOF',
+                isDriveStorage: Boolean(a.isDriveStorage),
+                localPath: a.localPath || '',
+                storedFileId: a.storedFileId || null,
+                objectKey: a.objectKey || '',
+                storageProvider: a.storageProvider || 'legacy',
+                uploadedBy: a.uploadedBy || userId || null,
+              })),
+            },
           },
-        },
-        include: { proofAttachments: true },
-      });
+          include: { proofAttachments: true },
+        });
 
-      const allPayments = await tx.payment.findMany({
-        where: { invoiceId: invoice.id, factoryId },
-      });
-      const totalPaid = Math.round(allPayments.reduce((sum, p) => sum + toNum(p.amount), 0) * 100) / 100;
-      const outstandingAmount = Math.max(0, Math.round((invoice.grandTotal - totalPaid) * 100) / 100);
+        const allPayments = await tx.payment.findMany({
+          where: { invoiceId: invoice.id, factoryId },
+        });
+        const totalPaid = Math.round(allPayments.reduce((sum, p) => sum + toNum(p.amount), 0) * 100) / 100;
+        const outstandingAmount = Math.max(0, Math.round((invoice.grandTotal - totalPaid) * 100) / 100);
 
-      const now = new Date();
-      let status: InvoicePaymentStatus = 'UNPAID';
-      let overdueDays = 0;
-      if (outstandingAmount <= 0) {
-        status = 'PAID';
-      } else if (now > invoice.dueDate) {
-        status = 'OVERDUE';
-        overdueDays = Math.ceil((now.getTime() - invoice.dueDate.getTime()) / 86400000);
-      } else if (totalPaid > 0) {
-        status = 'PARTIALLY_PAID';
+        const now = new Date();
+        let status: InvoicePaymentStatus = 'UNPAID';
+        let overdueDays = 0;
+        if (outstandingAmount <= 0) {
+          status = 'PAID';
+        } else if (now > invoice.dueDate) {
+          status = 'OVERDUE';
+          overdueDays = Math.ceil((now.getTime() - invoice.dueDate.getTime()) / 86400000);
+        } else if (totalPaid > 0) {
+          status = 'PARTIALLY_PAID';
+        }
+
+        const updatedInvoice = await tx.invoice.update({
+          where: { id: invoice.id },
+          data: { paidAmount: totalPaid, outstandingAmount, status, overdueDays },
+          include: { items: true, attachments: true },
+        });
+
+        createdPayments.push(toPaymentDTO(payment));
+        updatedInvoices.push(toInvoiceDTO(updatedInvoice));
       }
 
-      const updatedInvoice = await tx.invoice.update({
-        where: { id: invoice.id },
-        data: { paidAmount: totalPaid, outstandingAmount, status, overdueDays },
-        include: { items: true, attachments: true },
-      });
-
-      return { payment: toPaymentDTO(payment), invoice: toInvoiceDTO(updatedInvoice) };
+      return {
+        payment: createdPayments[0],
+        payments: createdPayments,
+        invoice: updatedInvoices[0],
+        invoices: updatedInvoices,
+      };
     });
 
     return result;
@@ -1069,10 +1101,20 @@ export class SalesPurchaseService {
     for (const att of payment.proofAttachments) {
       if (att.storageProvider === 'neon_s3') {
         if (att.objectKey) {
-          await neonStorageService.deleteFile(att.objectKey).catch(() => {});
+          const remainingRefs = await prisma.paymentAttachment.count({
+            where: { objectKey: att.objectKey },
+          });
+          if (remainingRefs === 0) {
+            await neonStorageService.deleteFile(att.objectKey).catch(() => {});
+          }
         }
         if (att.storedFileId) {
-          await prisma.storedFile.delete({ where: { id: att.storedFileId } }).catch(() => {});
+          const remainingStoredRefs = await prisma.paymentAttachment.count({
+            where: { storedFileId: att.storedFileId },
+          });
+          if (remainingStoredRefs === 0) {
+            await prisma.storedFile.delete({ where: { id: att.storedFileId } }).catch(() => {});
+          }
         }
       }
     }

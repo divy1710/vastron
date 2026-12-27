@@ -131,7 +131,8 @@ export const SalesPurchaseService = {
   // ── Payments ────────────────────────────────────────────────────────────────
   async recordPayment(
     data: {
-      invoiceId: string;
+      invoiceId?: string;
+      invoiceIds?: string[];
       paymentDate: string;
       amount?: number;
       paymentMode: PaymentMode;
@@ -143,7 +144,12 @@ export const SalesPurchaseService = {
     proofFiles?: File[],
   ): Promise<{ payment: Payment; invoice: Invoice }> {
     const formData = new FormData();
-    formData.append('invoiceId', data.invoiceId);
+    if (data.invoiceIds && data.invoiceIds.length > 0) {
+      formData.append('invoiceIds', JSON.stringify(data.invoiceIds));
+      formData.append('invoiceId', data.invoiceIds[0]);
+    } else if (data.invoiceId) {
+      formData.append('invoiceId', data.invoiceId);
+    }
     formData.append('paymentDate', data.paymentDate);
     formData.append('amount', String(data.amount ?? 0));
     formData.append('paymentMode', data.paymentMode);

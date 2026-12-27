@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   X,
   CreditCard,
@@ -9,6 +9,9 @@ import {
   Loader2,
   AlertCircle,
   Calendar,
+  ChevronDown,
+  Check,
+  Search,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTheme } from '@/context/ThemeContext';
@@ -44,7 +47,11 @@ export const PaymentRecordModal: React.FC<PaymentRecordModalProps> = ({
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loadingBills, setLoadingBills] = useState(false);
 
-  const [selectedInvoiceId, setSelectedInvoiceId] = useState('');
+  const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<string[]>([]);
+  const [billDropdownOpen, setBillDropdownOpen] = useState(false);
+  const [billSearch, setBillSearch] = useState('');
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
   const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [chequeNumber, setChequeNumber] = useState('');
   const [proofFiles, setProofFiles] = useState<File[]>([]);
@@ -58,6 +65,8 @@ export const PaymentRecordModal: React.FC<PaymentRecordModalProps> = ({
     setErrors({});
     setProofFiles([]);
     setChequeNumber('');
+    setBillDropdownOpen(false);
+    setBillSearch('');
     setPaymentDate(new Date().toISOString().split('T')[0]);
 
     if (preselectedInvoice) {
@@ -68,35 +77,75 @@ export const PaymentRecordModal: React.FC<PaymentRecordModalProps> = ({
             ? 'PURCHASE'
             : 'ALL',
       );
-      setSelectedInvoiceId(preselectedInvoice._id);
-      setInvoices([preselectedInvoice]);
-      return;
+      setSelectedInvoiceIds([preselectedInvoice._id]);
+    } else {
+      setBillTypeFilter(
+        defaultInvoiceType === 'SALES'
+          ? 'SALES'
+          : defaultInvoiceType === 'PURCHASE'
+            ? 'PURCHASE'
+            : 'ALL',
+      );
+      setSelectedInvoiceIds([]);
     }
 
-    setBillTypeFilter(
-      defaultInvoiceType === 'SALES'
-        ? 'SALES'
-        : defaultInvoiceType === 'PURCHASE'
-          ? 'PURCHASE'
-          : 'ALL',
-    );
-    setSelectedInvoiceId('');
     setLoadingBills(true);
     SalesPurchaseService.getInvoices()
-      .then((list) => setInvoices(list))
-      .catch(() => toast.error('Failed to load bills'))
+      .then((list) => {
+        if (preselectedInvoice && !list.some((i) => i._id === preselectedInvoice._id)) {
+          setInvoices([preselectedInvoice, ...list]);
+        } else {
+          setInvoices(list);
+        }
+      })
+      .catch(() => {
+        if (preselectedInvoice) setInvoices([preselectedInvoice]);
+        else toast.error('Failed to load bills');
+      })
       .finally(() => setLoadingBills(false));
   }, [isOpen, preselectedInvoice, defaultInvoiceType]);
 
+  // Close dropdown on outside click
+  useEffect(() => {
+    if (!billDropdownOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setBillDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [billDropdownOpen]);
+
   const filteredBills = useMemo(() => {
+    const q = billSearch.trim().toLowerCase();
     return invoices.filter((inv) => {
       if (inv.invoiceType !== 'PURCHASE' && inv.invoiceType !== 'SALES') return false;
       if (billTypeFilter !== 'ALL' && inv.invoiceType !== billTypeFilter) return false;
-      if (preselectedInvoice && inv._id === preselectedInvoice._id) return true;
+      const isSelected = selectedInvoiceIds.includes(inv._id);
       const hasPayments = (inv.payments && inv.payments.length > 0) || inv.status === 'PAID';
-      return !hasPayments;
+      if (!isSelected && hasPayments) return false;
+      if (q) {
+        return (
+          inv.invoiceNumber.toLowerCase().includes(q) ||
+          inv.partyName.toLowerCase().includes(q)
+        );
+      }
+      return true;
     });
-  }, [invoices, billTypeFilter, preselectedInvoice]);
+  }, [invoices, billTypeFilter, selectedInvoiceIds, billSearch]);
+
+  const selectedBills = useMemo(
+    () => invoices.filter((inv) => selectedInvoiceIds.includes(inv._id)),
+    [invoices, selectedInvoiceIds],
+  );
+
+  const toggleBillSelection = (id: string) => {
+    setSelectedInvoiceIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+    setErrors((prev) => ({ ...prev, invoiceId: '' }));
+  };
 
   const handleFilesSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -133,7 +182,7 @@ export const PaymentRecordModal: React.FC<PaymentRecordModalProps> = ({
     e.preventDefault();
     const errs: Record<string, string> = {};
 
-    if (!selectedInvoiceId) errs.invoiceId = 'Please select a bill';
+    if (selectedInvoiceIds.length === 0) errs.invoiceId = 'Please select at least one bill';
     if (!paymentDate) errs.paymentDate = 'Paid date is required';
     if (!chequeNumber.trim() && proofFiles.length === 0) {
       errs.chequeNumber = 'Enter cheque number or upload cheque photo';
@@ -155,7 +204,7 @@ export const PaymentRecordModal: React.FC<PaymentRecordModalProps> = ({
       );
       await SalesPurchaseService.recordPayment(
         {
-          invoiceId: selectedInvoiceId,
+          invoiceIds: selectedInvoiceIds,
           paymentDate,
           amount: 0,
           paymentMode: 'CHEQUE',
@@ -163,7 +212,11 @@ export const PaymentRecordModal: React.FC<PaymentRecordModalProps> = ({
         },
         processedFiles,
       );
-      toast.success('Cheque payment recorded successfully');
+      toast.success(
+        selectedInvoiceIds.length > 1
+          ? `Cheque payment recorded for ${selectedInvoiceIds.length} bills`
+          : 'Cheque payment recorded successfully',
+      );
       onSuccess();
       onClose();
     } catch (err: any) {
@@ -213,7 +266,7 @@ export const PaymentRecordModal: React.FC<PaymentRecordModalProps> = ({
                 Record Cheque Payment
               </h2>
               <p className={`text-[11px] ${isLight ? 'text-[#6B5B52]' : 'text-stone-400'}`}>
-                Select bill, enter paid date, cheque number, and upload cheque photo
+                Select one or more bills, enter paid date, cheque number, and cheque photo
               </p>
             </div>
           </div>
@@ -229,78 +282,153 @@ export const PaymentRecordModal: React.FC<PaymentRecordModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-4">
-          {!preselectedInvoice && (
-            <div>
-              <label className={labelClass}>Bill Type</label>
-              <div className="inline-flex rounded-lg border p-0.5 gap-1 border-[#D8CEC3] dark:border-stone-700">
-                {(['ALL', 'PURCHASE', 'SALES'] as const).map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => {
-                      setBillTypeFilter(type);
-                      setSelectedInvoiceId('');
-                    }}
-                    className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
-                      billTypeFilter === type
-                        ? isLight
-                          ? 'bg-[#49372B] text-white'
-                          : 'bg-emerald-500 text-slate-950'
-                        : isLight
-                          ? 'text-[#6B5B52] hover:bg-[#F2EFEB]'
-                          : 'text-stone-300 hover:bg-stone-800'
-                    }`}
-                  >
-                    {type === 'ALL' ? 'All Unpaid Bills' : type === 'PURCHASE' ? 'Purchase Bills' : 'Sales Bills'}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           <div>
+            <label className={labelClass}>Bill Type</label>
+            <div className="inline-flex rounded-lg border p-0.5 gap-1 border-[#D8CEC3] dark:border-stone-700">
+              {(['ALL', 'PURCHASE', 'SALES'] as const).map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => setBillTypeFilter(type)}
+                  className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                    billTypeFilter === type
+                      ? isLight
+                        ? 'bg-[#49372B] text-white'
+                        : 'bg-emerald-500 text-slate-950'
+                      : isLight
+                        ? 'text-[#6B5B52] hover:bg-[#F2EFEB]'
+                        : 'text-stone-300 hover:bg-stone-800'
+                  }`}
+                >
+                  {type === 'ALL' ? 'All Unpaid Bills' : type === 'PURCHASE' ? 'Purchase Bills' : 'Sales Bills'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Multi-Bill Selection Dropdown */}
+          <div ref={dropdownRef} className="relative">
             <label className={labelClass}>
-              Select Particular Bill <span className="text-rose-500">*</span>
+              Select Bills (One or Multiple) <span className="text-rose-500">*</span>
             </label>
-            {preselectedInvoice ? (
+            <button
+              type="button"
+              onClick={() => setBillDropdownOpen((prev) => !prev)}
+              className={`${inputClass} flex items-center justify-between text-left`}
+            >
+              <span className={selectedInvoiceIds.length === 0 ? 'text-slate-400' : 'font-semibold'}>
+                {loadingBills
+                  ? 'Loading unpaid bills...'
+                  : selectedInvoiceIds.length === 0
+                    ? '-- Select one or more bills --'
+                    : `${selectedInvoiceIds.length} bill${selectedInvoiceIds.length > 1 ? 's' : ''} selected`}
+              </span>
+              <ChevronDown size={15} className="text-slate-400 shrink-0" />
+            </button>
+
+            {billDropdownOpen && (
               <div
-                className={`rounded-lg border px-3 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 ${
-                  isLight ? 'border-[#D8CEC3] bg-[#FAF8F5]' : 'border-stone-700 bg-stone-900'
+                className={`absolute z-30 mt-1 w-full rounded-xl border shadow-xl overflow-hidden ${
+                  isLight ? 'bg-white border-[#D8CEC3]' : 'bg-stone-900 border-stone-700'
                 }`}
               >
-                <div>
-                  <span className="font-bold font-mono">{preselectedInvoice.invoiceNumber}</span>
-                  <span className="mx-2 text-slate-400">•</span>
-                  <span className="font-semibold">{preselectedInvoice.partyName}</span>
+                <div className="p-2 border-b border-[#E6E0D8] dark:border-stone-800">
+                  <div className="relative">
+                    <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      value={billSearch}
+                      onChange={(e) => setBillSearch(e.target.value)}
+                      placeholder="Search bill # or party..."
+                      className={`w-full rounded-md border pl-7 pr-2.5 py-1.5 text-xs focus:outline-none ${
+                        isLight
+                          ? 'border-[#D8CEC3] bg-[#FAF8F5] text-[#30251F]'
+                          : 'border-stone-700 bg-stone-950 text-slate-100'
+                      }`}
+                    />
+                  </div>
                 </div>
-                <span className="text-[11px] font-mono text-slate-500">
-                  {formatDateDDMMYY(preselectedInvoice.invoiceDate)}
-                </span>
+
+                <div className="max-h-52 overflow-y-auto divide-y divide-[#E6E0D8]/60 dark:divide-stone-800">
+                  {filteredBills.length === 0 ? (
+                    <div className="p-3 text-center text-xs text-slate-500">
+                      No unpaid bills found
+                    </div>
+                  ) : (
+                    filteredBills.map((inv) => {
+                      const checked = selectedInvoiceIds.includes(inv._id);
+                      return (
+                        <button
+                          key={inv._id}
+                          type="button"
+                          onClick={() => toggleBillSelection(inv._id)}
+                          className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors ${
+                            checked
+                              ? isLight
+                                ? 'bg-[#F2EFEB]'
+                                : 'bg-emerald-500/10'
+                              : isLight
+                                ? 'hover:bg-[#FAF8F5]'
+                                : 'hover:bg-stone-800/70'
+                          }`}
+                        >
+                          <div className="min-w-0 flex items-center gap-2">
+                            <span
+                              className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
+                                checked
+                                  ? isLight
+                                    ? 'bg-[#49372B] border-[#49372B] text-white'
+                                    : 'bg-emerald-500 border-emerald-500 text-slate-950'
+                                  : 'border-slate-300 dark:border-stone-600'
+                              }`}
+                            >
+                              {checked && <Check size={11} />}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="font-mono font-bold truncate">
+                                [{inv.invoiceType}] {inv.invoiceNumber}
+                              </div>
+                              <div className="text-[11px] text-slate-500 truncate">
+                                {inv.partyName} • {formatDateDDMMYY(inv.invoiceDate)}
+                              </div>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
               </div>
-            ) : (
-              <select
-                value={selectedInvoiceId}
-                onChange={(e) => {
-                  setSelectedInvoiceId(e.target.value);
-                  setErrors((prev) => ({ ...prev, invoiceId: '' }));
-                }}
-                disabled={loadingBills}
-                className={inputClass}
-              >
-                <option value="">
-                  {loadingBills
-                    ? 'Loading unpaid bills...'
-                    : filteredBills.length === 0
-                      ? 'No unpaid bills found'
-                      : '-- Select bill --'}
-                </option>
-                {filteredBills.map((inv) => (
-                  <option key={inv._id} value={inv._id}>
-                    [{inv.invoiceType}] {inv.invoiceNumber} — {inv.partyName} ({formatDateDDMMYY(inv.invoiceDate)})
-                  </option>
-                ))}
-              </select>
             )}
+
+            {/* Selected Bills Chips */}
+            {selectedBills.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {selectedBills.map((inv) => (
+                  <span
+                    key={inv._id}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                      isLight
+                        ? 'border-[#D8CEC3] bg-[#FAF8F5] text-[#49372B]'
+                        : 'border-stone-700 bg-stone-900 text-emerald-300'
+                    }`}
+                  >
+                    <span className="font-mono">{inv.invoiceNumber}</span>
+                    <span className="text-slate-400">•</span>
+                    <span className="max-w-[110px] truncate">{inv.partyName}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleBillSelection(inv._id)}
+                      className="text-slate-400 hover:text-rose-500"
+                      title="Remove bill"
+                    >
+                      <X size={12} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+
             {errors.invoiceId && (
               <p className="mt-1 flex items-center gap-1 text-[11px] text-rose-500">
                 <AlertCircle size={11} /> {errors.invoiceId}
@@ -450,7 +578,11 @@ export const PaymentRecordModal: React.FC<PaymentRecordModalProps> = ({
                   <span>Saving Payment...</span>
                 </>
               ) : (
-                <span>Save Payment</span>
+                <span>
+                  {selectedInvoiceIds.length > 1
+                    ? `Save Payment (${selectedInvoiceIds.length} Bills)`
+                    : 'Save Payment'}
+                </span>
               )}
             </button>
           </div>

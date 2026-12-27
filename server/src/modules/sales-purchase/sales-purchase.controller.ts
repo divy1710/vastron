@@ -375,8 +375,23 @@ export class SalesPurchaseController {
         }
       }
 
+      let parsedInvoiceIds: string[] = [];
+      if (req.body.invoiceIds) {
+        if (typeof req.body.invoiceIds === 'string') {
+          try {
+            const arr = JSON.parse(req.body.invoiceIds);
+            if (Array.isArray(arr)) parsedInvoiceIds = arr.map(String);
+          } catch {
+            parsedInvoiceIds = req.body.invoiceIds.split(',').map((s: string) => s.trim()).filter(Boolean);
+          }
+        } else if (Array.isArray(req.body.invoiceIds)) {
+          parsedInvoiceIds = req.body.invoiceIds.map(String);
+        }
+      }
+
       const dto = {
         ...req.body,
+        ...(parsedInvoiceIds.length > 0 ? { invoiceIds: parsedInvoiceIds } : {}),
         amount: Number(req.body.amount || 0),
         proofAttachments: [...(req.body.proofAttachments || []), ...proofAttachments],
       };

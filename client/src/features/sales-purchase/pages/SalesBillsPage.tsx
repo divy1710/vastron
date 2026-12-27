@@ -15,6 +15,7 @@ import {
   CreditCard,
   LayoutGrid,
   Table2,
+  FileStack,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTheme } from '@/context/ThemeContext';
@@ -22,6 +23,7 @@ import { SalesPurchaseService } from '../services/sales-purchase.service';
 import { BillRecordModal } from '../components/BillRecordModal';
 import { BillPdfViewerModal } from '../components/BillPdfViewerModal';
 import { PaymentRecordModal } from '../components/PaymentRecordModal';
+import { BatchSplitBillModal } from '../components/BatchSplitBillModal';
 import { exportBillRecordsExcel } from '../utils/sales-purchase-export';
 import type { Invoice, TradeParty } from '../types/sales-purchase.types';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
@@ -46,6 +48,7 @@ export const SalesBillsPage: React.FC = () => {
   const [isPdfViewerOpen, setIsPdfViewerOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [paymentModalInvoice, setPaymentModalInvoice] = useState<Invoice | null>(null);
+  const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
 
   // Delete Confirmation state
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -206,6 +209,20 @@ export const SalesBillsPage: React.FC = () => {
           >
             <Download size={14} />
             <span>Excel</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsBatchModalOpen(true)}
+            className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border transition-colors ${
+              isLight
+                ? 'border-[#D8CEC3] bg-white text-[#49372B] hover:bg-[#F2EFEB]'
+                : 'border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800'
+            }`}
+            title="Split one multi-page PDF into multiple bills"
+          >
+            <FileStack size={14} />
+            <span>Batch PDF</span>
           </button>
 
           <button
@@ -677,6 +694,16 @@ export const SalesBillsPage: React.FC = () => {
         onClose={() => setPaymentModalInvoice(null)}
         preselectedInvoice={paymentModalInvoice}
         onSuccess={() => {
+          fetchSalesBills();
+        }}
+      />
+
+      {/* Batch Split Combined PDF Modal */}
+      <BatchSplitBillModal
+        isOpen={isBatchModalOpen}
+        onClose={() => setIsBatchModalOpen(false)}
+        invoiceType="SALES"
+        onSavedAll={() => {
           fetchSalesBills();
         }}
       />
