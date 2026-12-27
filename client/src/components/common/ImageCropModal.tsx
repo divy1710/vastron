@@ -27,6 +27,35 @@ const SCAN_FILTERS: { id: ScanFilter; label: string }[] = [
   { id: 'bw', label: 'B&W' },
 ];
 
+function computeLocalBackground(
+  sourceCanvas: HTMLCanvasElement,
+  width: number,
+  height: number,
+): Uint8ClampedArray | null {
+  // Fast hardware-accelerated local illumination map via downsampled blur
+  const smallW = Math.max(24, Math.round(width / 16));
+  const smallH = Math.max(24, Math.round(height / 16));
+
+  const smallCanvas = document.createElement('canvas');
+  smallCanvas.width = smallW;
+  smallCanvas.height = smallH;
+  const sctx = smallCanvas.getContext('2d');
+  if (!sctx) return null;
+  sctx.filter = 'blur(4px)';
+  sctx.drawImage(sourceCanvas, 0, 0, smallW, smallH);
+
+  const bgCanvas = document.createElement('canvas');
+  bgCanvas.width = width;
+  bgCanvas.height = height;
+  const bctx = bgCanvas.getContext('2d');
+  if (!bctx) return null;
+  bctx.imageSmoothingEnabled = true;
+  bctx.imageSmoothingQuality = 'high';
+  bctx.drawImage(smallCanvas, 0, 0, width, height);
+
+  return bctx.getImageData(0, 0, width, height).data;
+}
+
 function applyScanFilter(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -34,6 +63,12 @@ function applyScanFilter(
   filter: ScanFilter,
 ): void {
   if (filter === 'original') return;
+
+  const bgData =
+    filter === 'magic' || filter === 'bw'
+      ? computeLocalBackground(ctx.canvas, width, height)
+      : null;
+
   const imgData = ctx.getImageData(0, 0, width, height);
   const d = imgData.data;
 
@@ -43,24 +78,35 @@ function applyScanFilter(
     const b = d[i + 2];
 
     if (filter === 'magic') {
-      // CamScanner-style Magic Color: whiten paper background & boost text/ink contrast
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      if (lum > 185) {
-        // Push light background toward crisp white
-        const t = Math.min(1, (lum - 185) / 50);
-        d[i] = Math.round(r + (255 - r) * t * 0.85);
-        d[i + 1] = Math.round(g + (255 - g) * t * 0.85);
-        d[i + 2] = Math.round(b + (255 - b) * t * 0.85);
-      } else {
-        // Contrast & slight saturation boost for ink/stamps
-        const factor = 1.32;
-        const nr = Math.min(255, Math.max(0, (r - 128) * factor + 120));
-        const ng = Math.min(255, Math.max(0, (g - 128) * factor + 120));
-        const nb = Math.min(255, Math.max(0, (b - 128) * factor + 120));
-        d[i] = nr;
-        d[i + 1] = ng;
-        d[i + 2] = nb;
+      // CamScanner-style Magic Color:
+      // 1. Divide by local background to remove shadows & uneven lighting
+      const bgR = bgData ? Math.max(bgData[i], 30) : 230;
+      const bgG = bgData ? Math.max(bgData[i + 1], 30) : 230;
+      const bgB = bgData ? Math.max(bgData[i + 2], 30) : 230;
+
+      let nr = Math.min(255, (r / bgR) * 250);
+      let ng = Math.min(255, (g / bgG) * 250);
+      let nb = Math.min(255, (b / bgB) * 250);
+
+      // 2. Snap near-white paper pixels to pure white
+      if (nr > 218 && ng > 218 && nb > 218) {
+        d[i] = 255;
+        d[i + 1] = 255;
+        d[i + 2] = 255;
+        continue;
       }
+
+      // 3. Contrast stretch & gentle saturation boost for crisp text + vivid stamps/ink
+      const lum = 0.299 * nr + 0.587 * ng + 0.114 * nb;
+      const contrast = 1.35;
+      nr = Math.min(255, Math.max(0, (nr - 140) * contrast + 125));
+      ng = Math.min(255, Math.max(0, (ng - 140) * contrast + 125));
+      nb = Math.min(255, Math.max(0, (nb - 140) * contrast + 125));
+
+      const sat = 1.28;
+      d[i] = Math.min(255, Math.max(0, Math.round(lum + (nr - lum) * sat)));
+      d[i + 1] = Math.min(255, Math.max(0, Math.round(lum + (ng - lum) * sat)));
+      d[i + 2] = Math.min(255, Math.max(0, Math.round(lum + (nb - lum) * sat)));
     } else if (filter === 'grayscale') {
       const lum = 0.299 * r + 0.587 * g + 0.114 * b;
       const stretched = Math.min(255, Math.max(0, (lum - 128) * 1.25 + 138));
@@ -69,7 +115,11 @@ function applyScanFilter(
       d[i + 2] = stretched;
     } else if (filter === 'bw') {
       const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      const val = lum > 155 ? 255 : lum < 110 ? 0 : Math.round(((lum - 110) / 45) * 255);
+      const bgLum = bgData
+        ? Math.max(30, 0.299 * bgData[i] + 0.587 * bgData[i + 1] + 0.114 * bgData[i + 2])
+        : 220;
+      const norm = (lum / bgLum) * 255;
+      const val = norm > 205 ? 255 : norm < 155 ? 0 : Math.round(((norm - 155) / 50) * 255);
       d[i] = val;
       d[i + 1] = val;
       d[i + 2] = val;
