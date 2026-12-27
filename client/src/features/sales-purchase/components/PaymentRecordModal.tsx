@@ -13,6 +13,7 @@ import {
 import { toast } from 'sonner';
 import { useTheme } from '@/context/ThemeContext';
 import { processChequeImageFile } from '@/utils/imageDocumentProcessor';
+import { ImageCropModal } from '@/components/common/ImageCropModal';
 import { SalesPurchaseService } from '../services/sales-purchase.service';
 import type { Invoice, InvoiceType } from '../types/sales-purchase.types';
 import { formatDateDDMMYY } from '@/utils/dateFormat';
@@ -47,7 +48,8 @@ export const PaymentRecordModal: React.FC<PaymentRecordModalProps> = ({
   const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [chequeNumber, setChequeNumber] = useState('');
   const [proofFiles, setProofFiles] = useState<File[]>([]);
-  const [autoCropCheque, setAutoCropCheque] = useState(true);
+  const [cropIndex, setCropIndex] = useState<number | null>(null);
+  const [pendingCropFile, setPendingCropFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -114,7 +116,12 @@ export const PaymentRecordModal: React.FC<PaymentRecordModalProps> = ({
       accepted.push(file);
     }
 
-    setProofFiles((prev) => [...prev, ...accepted].slice(0, 5));
+    if (accepted.length === 1 && accepted[0].type.startsWith('image/')) {
+      setPendingCropFile(accepted[0]);
+      setCropIndex(null);
+    } else if (accepted.length > 0) {
+      setProofFiles((prev) => [...prev, ...accepted].slice(0, 5));
+    }
     e.target.value = '';
   };
 
@@ -142,7 +149,7 @@ export const PaymentRecordModal: React.FC<PaymentRecordModalProps> = ({
       const processedFiles = await Promise.all(
         proofFiles.map((f) =>
           f.type.startsWith('image/')
-            ? processChequeImageFile(f, { autoCrop: autoCropCheque })
+            ? processChequeImageFile(f, { autoCrop: false })
             : Promise.resolve(f),
         ),
       );
@@ -344,18 +351,7 @@ export const PaymentRecordModal: React.FC<PaymentRecordModalProps> = ({
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className={`${labelClass} mb-0`}>Cheque Photo Upload (Neon Object Storage)</label>
-              <label className="inline-flex items-center gap-1.5 text-[11px] font-medium cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={autoCropCheque}
-                  onChange={(e) => setAutoCropCheque(e.target.checked)}
-                  className="rounded border-stone-300 accent-[#49372B]"
-                />
-                <span>Auto-crop borders</span>
-              </label>
-            </div>
+            <label className={labelClass}>Cheque Photo Upload (Neon Object Storage)</label>
             <label
               className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-4 text-center cursor-pointer transition-colors ${
                 isLight
@@ -399,14 +395,28 @@ export const PaymentRecordModal: React.FC<PaymentRecordModalProps> = ({
                         ({(file.size / 1024).toFixed(1)} KB)
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveFile(idx)}
-                      className="p-1 text-rose-500 hover:bg-rose-500/10 rounded"
-                      title="Remove file"
-                    >
-                      <Trash2 size={13} />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {file.type.startsWith('image/') && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCropIndex(idx);
+                            setPendingCropFile(file);
+                          }}
+                          className="px-2 py-0.5 text-[11px] font-semibold text-[#49372B] dark:text-emerald-400 hover:underline"
+                        >
+                          Crop
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveFile(idx)}
+                        className="p-1 text-rose-500 hover:bg-rose-500/10 rounded"
+                        title="Remove file"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -446,6 +456,25 @@ export const PaymentRecordModal: React.FC<PaymentRecordModalProps> = ({
           </div>
         </form>
       </div>
+
+      <ImageCropModal
+        isOpen={Boolean(pendingCropFile)}
+        imageFile={pendingCropFile}
+        title="Crop Cheque Photo"
+        onCancel={() => {
+          setPendingCropFile(null);
+          setCropIndex(null);
+        }}
+        onConfirm={(croppedFile) => {
+          if (cropIndex !== null) {
+            setProofFiles((prev) => prev.map((f, i) => (i === cropIndex ? croppedFile : f)));
+          } else {
+            setProofFiles((prev) => [...prev, croppedFile].slice(0, 5));
+          }
+          setPendingCropFile(null);
+          setCropIndex(null);
+        }}
+      />
     </div>
   );
 };

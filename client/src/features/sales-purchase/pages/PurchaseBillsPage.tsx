@@ -13,6 +13,8 @@ import {
   HardDrive,
   FilterX,
   CreditCard,
+  LayoutGrid,
+  Table2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTheme } from '@/context/ThemeContext';
@@ -47,6 +49,9 @@ export const PurchaseBillsPage: React.FC = () => {
 
   // Delete Confirmation state
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'card' | 'table'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'card' : 'table',
+  );
 
   const fetchPurchaseBills = async () => {
     setLoading(true);
@@ -142,42 +147,77 @@ export const PurchaseBillsPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-8 lg:px-8 space-y-4 sm:space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className={`text-2xl font-bold tracking-tight ${isLight ? 'text-[#30251F]' : 'text-slate-100'}`}>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className={`text-xl sm:text-2xl font-bold tracking-tight ${isLight ? 'text-[#30251F]' : 'text-slate-100'}`}>
             Purchase Bills
           </h1>
-          <p className={`text-xs mt-1 ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>
-            Vendor purchase invoice records, challan details & bill PDFs stored in Google Drive
+          <p className={`text-xs mt-0.5 ${isLight ? 'text-[#6B5B52]' : 'text-slate-400'}`}>
+            Bill No., Bill Date, Supplier &amp; PDF records
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div
+            className={`inline-flex rounded-lg border p-0.5 ${
+              isLight ? 'border-[#D8CEC3] bg-white' : 'border-slate-800 bg-slate-900'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode('card')}
+              className={`p-1.5 rounded-md transition-colors ${
+                viewMode === 'card'
+                  ? isLight
+                    ? 'bg-[#49372B] text-white'
+                    : 'bg-emerald-500 text-slate-950'
+                  : 'text-slate-500'
+              }`}
+              title="Card View"
+            >
+              <LayoutGrid size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              className={`p-1.5 rounded-md transition-colors ${
+                viewMode === 'table'
+                  ? isLight
+                    ? 'bg-[#49372B] text-white'
+                    : 'bg-emerald-500 text-slate-950'
+                  : 'text-slate-500'
+              }`}
+              title="Table View"
+            >
+              <Table2 size={14} />
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={() => exportBillRecordsExcel('Purchase_Bills_Records', invoices)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border transition-colors ${
               isLight
                 ? 'border-[#D8CEC3] bg-white text-[#49372B] hover:bg-[#F2EFEB]'
                 : 'border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800'
             }`}
           >
             <Download size={14} />
-            <span>Excel Export</span>
+            <span>Excel</span>
           </button>
 
           <button
             type="button"
             onClick={handleOpenNewBill}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] ${
+            className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold shadow-sm transition-all ${
               isLight
                 ? 'bg-[#49372B] hover:bg-[#30251F] text-white'
                 : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
             }`}
           >
-            <Plus size={16} />
+            <Plus size={15} />
             <span>Add Purchase Bill</span>
           </button>
         </div>
@@ -185,19 +225,19 @@ export const PurchaseBillsPage: React.FC = () => {
 
       {/* Filter Bar */}
       <div
-        className={`p-4 rounded-xl border flex flex-col md:flex-row items-center gap-3 text-xs ${
+        className={`p-3 sm:p-4 rounded-xl border flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5 text-xs ${
           isLight ? 'bg-white border-[#E6E0D8]' : 'bg-slate-900 border-slate-800'
         }`}
       >
-        <form onSubmit={handleSearchSubmit} className="flex-1 w-full flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <form onSubmit={handleSearchSubmit} className="flex-1 w-full flex items-center gap-2 min-w-0">
+          <div className="relative flex-1 min-w-0">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by bill #, supplier name, challan #..."
-              className={`w-full pl-9 pr-3 py-2 rounded-lg border transition-colors outline-hidden ${
+              placeholder="Search bill # or supplier..."
+              className={`w-full min-w-0 pl-8 pr-3 py-2 rounded-lg border transition-colors outline-hidden ${
                 isLight
                   ? 'border-[#D8CEC3] bg-[#FAF8F5] focus:border-[#49372B] text-slate-900'
                   : 'border-slate-800 bg-slate-950 focus:border-emerald-500 text-slate-200'
@@ -206,7 +246,7 @@ export const PurchaseBillsPage: React.FC = () => {
           </div>
           <button
             type="submit"
-            className={`px-3 py-2 rounded-lg font-semibold border transition-colors ${
+            className={`px-3 py-2 rounded-lg font-semibold border transition-colors shrink-0 ${
               isLight
                 ? 'bg-[#49372B] text-white hover:bg-[#30251F]'
                 : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/30'
@@ -216,12 +256,12 @@ export const PurchaseBillsPage: React.FC = () => {
           </button>
         </form>
 
-        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full lg:w-auto">
           {/* Party Filter */}
           <select
             value={selectedPartyId}
             onChange={(e) => setSelectedPartyId(e.target.value)}
-            className={`px-3 py-2 rounded-lg border text-xs outline-hidden ${
+            className={`w-full sm:w-auto px-3 py-2 rounded-lg border text-xs outline-hidden ${
               isLight
                 ? 'border-[#D8CEC3] bg-[#FAF8F5] text-slate-800'
                 : 'border-slate-800 bg-slate-950 text-slate-200'
@@ -235,54 +275,58 @@ export const PurchaseBillsPage: React.FC = () => {
             ))}
           </select>
 
-          {/* Date Range */}
-          <input
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            className={`px-2.5 py-2 rounded-lg border text-xs outline-hidden ${
-              isLight
-                ? 'border-[#D8CEC3] bg-[#FAF8F5] text-slate-800'
-                : 'border-slate-800 bg-slate-950 text-slate-200'
-            }`}
-            title="Start Date"
-          />
-          <span className="text-slate-400 text-xs">to</span>
-          <input
-            type="date"
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-            className={`px-2.5 py-2 rounded-lg border text-xs outline-hidden ${
-              isLight
-                ? 'border-[#D8CEC3] bg-[#FAF8F5] text-slate-800'
-                : 'border-slate-800 bg-slate-950 text-slate-200'
-            }`}
-            title="End Date"
-          />
-
-          {(search || selectedPartyId || startDate || endDate) && (
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className={`p-2 rounded-lg border transition-colors ${
-                isLight ? 'border-[#D8CEC3] text-slate-600 hover:bg-slate-100' : 'border-slate-800 text-slate-400 hover:bg-slate-800'
+          {/* Date Range + Refresh */}
+          <div className="grid grid-cols-[1fr_auto_1fr_auto] sm:flex items-center gap-1.5 w-full sm:w-auto">
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className={`min-w-0 w-full sm:w-auto px-2 py-2 rounded-lg border text-xs outline-hidden ${
+                isLight
+                  ? 'border-[#D8CEC3] bg-[#FAF8F5] text-slate-800'
+                  : 'border-slate-800 bg-slate-950 text-slate-200'
               }`}
-              title="Reset Filters"
-            >
-              <FilterX size={15} />
-            </button>
-          )}
+              title="Start Date"
+            />
+            <span className="text-slate-400 text-[11px] text-center">to</span>
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className={`min-w-0 w-full sm:w-auto px-2 py-2 rounded-lg border text-xs outline-hidden ${
+                isLight
+                  ? 'border-[#D8CEC3] bg-[#FAF8F5] text-slate-800'
+                  : 'border-slate-800 bg-slate-950 text-slate-200'
+              }`}
+              title="End Date"
+            />
 
-          <button
-            type="button"
-            onClick={fetchPurchaseBills}
-            className={`p-2 rounded-lg border transition-colors ${
-              isLight ? 'border-[#D8CEC3] text-slate-600 hover:bg-slate-100' : 'border-slate-800 text-slate-400 hover:bg-slate-800'
-            }`}
-            title="Refresh List"
-          >
-            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
-          </button>
+            <div className="flex items-center gap-1">
+              {(search || selectedPartyId || startDate || endDate) && (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className={`p-2 rounded-lg border transition-colors ${
+                    isLight ? 'border-[#D8CEC3] text-slate-600 hover:bg-slate-100' : 'border-slate-800 text-slate-400 hover:bg-slate-800'
+                  }`}
+                  title="Reset Filters"
+                >
+                  <FilterX size={15} />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={fetchPurchaseBills}
+                className={`p-2 rounded-lg border transition-colors ${
+                  isLight ? 'border-[#D8CEC3] text-slate-600 hover:bg-slate-100' : 'border-slate-800 text-slate-400 hover:bg-slate-800'
+                }`}
+                title="Refresh List"
+              >
+                <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -319,16 +363,19 @@ export const PurchaseBillsPage: React.FC = () => {
               <span>Add First Purchase Bill</span>
             </button>
           </div>
-        ) : (
-          <>
-            {/* Mobile Card View */}
-            <div className="md:hidden divide-y divide-[#E6E0D8] dark:divide-stone-800">
+        ) : viewMode === 'card' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-3">
               {invoices.map((inv) => {
                 const att = inv.attachments && inv.attachments.length > 0 ? inv.attachments[0] : null;
                 const latestPayment = inv.payments && inv.payments.length > 0 ? inv.payments[0] : null;
                 const isPaid = inv.status === 'PAID' || Boolean(latestPayment);
                 return (
-                  <div key={`m-${inv._id}`} className="p-3.5 space-y-2.5">
+                  <div
+                    key={`m-${inv._id}`}
+                    className={`p-3.5 rounded-xl border space-y-2.5 ${
+                      isLight ? 'border-[#E6E0D8] bg-[#FAF8F5]/60' : 'border-stone-800 bg-stone-950/60'
+                    }`}
+                  >
                     <div className="flex items-start justify-between gap-2">
                       <button
                         type="button"
@@ -411,9 +458,8 @@ export const PurchaseBillsPage: React.FC = () => {
                 );
               })}
             </div>
-
-            {/* Desktop Table View */}
-            <div className="hidden md:block overflow-x-auto">
+          ) : (
+            <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead
                 className={`border-b font-semibold uppercase tracking-wider text-[11px] ${
@@ -589,7 +635,6 @@ export const PurchaseBillsPage: React.FC = () => {
               </tbody>
             </table>
             </div>
-          </>
         )}
 
         {/* Footer Summary */}

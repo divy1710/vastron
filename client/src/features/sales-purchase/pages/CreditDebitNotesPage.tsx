@@ -10,6 +10,8 @@ import {
   Eye,
   Cloud,
   HardDrive,
+  LayoutGrid,
+  Table2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTheme } from '@/context/ThemeContext';
@@ -37,6 +39,9 @@ export const CreditDebitNotesPage: React.FC = () => {
   const [editingNote, setEditingNote] = useState<Invoice | null>(null);
   const [viewerNote, setViewerNote] = useState<Invoice | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'card' | 'table'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'card' : 'table',
+  );
 
   const fetchNotes = useCallback(async () => {
     setLoading(true);
@@ -119,6 +124,36 @@ export const CreditDebitNotesPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div
+            className={`inline-flex rounded-lg border p-0.5 ${
+              isLight ? 'border-[#D8CEC3] bg-white' : 'border-stone-700 bg-stone-900'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode('card')}
+              className={`p-1.5 rounded-md transition-colors ${
+                viewMode === 'card'
+                  ? isLight ? 'bg-[#49372B] text-white' : 'bg-emerald-500 text-slate-950'
+                  : 'text-slate-500'
+              }`}
+              title="Card View"
+            >
+              <LayoutGrid size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              className={`p-1.5 rounded-md transition-colors ${
+                viewMode === 'table'
+                  ? isLight ? 'bg-[#49372B] text-white' : 'bg-emerald-500 text-slate-950'
+                  : 'text-slate-500'
+              }`}
+              title="Table View"
+            >
+              <Table2 size={14} />
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => void fetchNotes()}
@@ -236,14 +271,17 @@ export const CreditDebitNotesPage: React.FC = () => {
               Use &ldquo;Add Credit Note&rdquo; or &ldquo;Add Debit Note&rdquo; to upload a note PDF.
             </p>
           </div>
-        ) : (
-          <>
-            {/* Mobile Card View */}
-            <div className="md:hidden divide-y divide-[#E6E0D8] dark:divide-stone-800">
+        ) : viewMode === 'card' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-3">
               {filteredNotes.map((note) => {
                 const att = note.attachments?.[0] || null;
                 return (
-                  <div key={`m-${note._id}`} className="p-3.5 space-y-2">
+                  <div
+                    key={`m-${note._id}`}
+                    className={`p-3.5 rounded-xl border space-y-2 ${
+                      isLight ? 'border-[#E6E0D8] bg-[#FAF8F5]/60' : 'border-stone-800 bg-stone-950/60'
+                    }`}
+                  >
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <span
@@ -303,9 +341,8 @@ export const CreditDebitNotesPage: React.FC = () => {
                 );
               })}
             </div>
-
-            {/* Desktop Table View */}
-            <div className="hidden md:block overflow-x-auto">
+          ) : (
+            <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead
                 className={`border-b text-[11px] uppercase tracking-wider ${
@@ -404,7 +441,6 @@ export const CreditDebitNotesPage: React.FC = () => {
               </tbody>
             </table>
             </div>
-          </>
         )}
       </div>
 

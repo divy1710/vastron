@@ -15,6 +15,7 @@ import {
 import { toast } from 'sonner';
 import { useTheme } from '@/context/ThemeContext';
 import { processBillImageToPdf } from '@/utils/imageDocumentProcessor';
+import { ImageCropModal } from '@/components/common/ImageCropModal';
 import { SalesPurchaseService } from '../services/sales-purchase.service';
 import { TradePartyModal } from './TradePartyModal';
 import type { Invoice, InvoiceType, TradeParty, InvoiceAttachment } from '../types/sales-purchase.types';
@@ -52,7 +53,7 @@ export const BillRecordModal: React.FC<BillRecordModalProps> = ({
   const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split('T')[0] || '');
   const [selectedParty, setSelectedParty] = useState<TradeParty | null>(null);
   const [billFile, setBillFile] = useState<File | null>(null);
-  const [autoCropImage, setAutoCropImage] = useState(true);
+  const [cropPendingFile, setCropPendingFile] = useState<File | null>(null);
   const [existingAttachment, setExistingAttachment] = useState<InvoiceAttachment | null>(null);
 
   // Party selector state
@@ -154,8 +155,13 @@ export const BillRecordModal: React.FC<BillRecordModalProps> = ({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      setBillFile(file);
+      if (file.type.startsWith('image/')) {
+        setCropPendingFile(file);
+      } else {
+        setBillFile(file);
+      }
       setErrors((prev) => ({ ...prev, billFile: '' }));
+      e.target.value = '';
     }
   };
 
@@ -165,7 +171,11 @@ export const BillRecordModal: React.FC<BillRecordModalProps> = ({
     setDragActive(false);
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       const file = e.dataTransfer.files[0];
-      setBillFile(file);
+      if (file.type.startsWith('image/')) {
+        setCropPendingFile(file);
+      } else {
+        setBillFile(file);
+      }
       setErrors((prev) => ({ ...prev, billFile: '' }));
     }
   };
@@ -213,7 +223,7 @@ export const BillRecordModal: React.FC<BillRecordModalProps> = ({
 
       if (billFile) {
         const fileToUpload = billFile.type.startsWith('image/')
-          ? await processBillImageToPdf(billFile, { autoCrop: autoCropImage })
+          ? await processBillImageToPdf(billFile, { autoCrop: false })
           : billFile;
         formData.append('billFile', fileToUpload);
       }
@@ -467,29 +477,18 @@ export const BillRecordModal: React.FC<BillRecordModalProps> = ({
 
           {/* Row 4: Bill PDF Upload Area */}
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <label
-                className={`block text-xs font-semibold ${
-                  isLight ? 'text-[#49372B]' : 'text-stone-300'
-                }`}
-              >
-                Upload Bill PDF or Photo{' '}
-                {!editingInvoice ? (
-                  <span className="text-rose-500">*</span>
-                ) : (
-                  <span className="text-slate-400 text-[10px] font-normal">(Optional replacement)</span>
-                )}
-              </label>
-              <label className="inline-flex items-center gap-1.5 text-[11px] font-medium cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={autoCropImage}
-                  onChange={(e) => setAutoCropImage(e.target.checked)}
-                  className="rounded border-stone-300 accent-[#49372B]"
-                />
-                <span>Auto-crop photo</span>
-              </label>
-            </div>
+            <label
+              className={`block text-xs font-semibold mb-1 ${
+                isLight ? 'text-[#49372B]' : 'text-stone-300'
+              }`}
+            >
+              Upload Bill PDF or Photo{' '}
+              {!editingInvoice ? (
+                <span className="text-rose-500">*</span>
+              ) : (
+                <span className="text-slate-400 text-[10px] font-normal">(Optional replacement)</span>
+              )}
+            </label>
 
             {/* If editing and has existing attachment */}
             {existingAttachment && !billFile && (
@@ -651,6 +650,19 @@ export const BillRecordModal: React.FC<BillRecordModalProps> = ({
           </div>
         </form>
       </div>
+
+      {/* Manual Crop Modal for Bill Photos */}
+      <ImageCropModal
+        isOpen={Boolean(cropPendingFile)}
+        imageFile={cropPendingFile}
+        title="Crop Bill Photo"
+        onCancel={() => setCropPendingFile(null)}
+        onConfirm={(croppedFile) => {
+          setBillFile(croppedFile);
+          setCropPendingFile(null);
+          setErrors((prev) => ({ ...prev, billFile: '' }));
+        }}
+      />
 
       {/* Inline Trade Party Modal for quick creation */}
       <TradePartyModal
