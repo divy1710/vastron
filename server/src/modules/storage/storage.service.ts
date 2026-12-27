@@ -565,10 +565,18 @@ export class NeonStorageService {
     bucket: string;
     region: string;
     endpointConfigured: boolean;
+    hasAccessKey: boolean;
+    hasSecretKey: boolean;
+    hasEndpoint: boolean;
+    hasBucket: boolean;
     reachable: boolean;
     bucketCreated?: boolean;
     error?: string;
   }> {
+    const hasAccessKey = Boolean(env.AWS_ACCESS_KEY_ID);
+    const hasSecretKey = Boolean(env.AWS_SECRET_ACCESS_KEY);
+    const hasEndpoint = Boolean(env.AWS_ENDPOINT_URL_S3);
+    const hasBucket = Boolean(this.bucketName);
     const configured = this.isConfigured();
     const bucket = this.bucketName;
     const region = env.AWS_REGION || 'aws-ap-southeast-1';
@@ -578,7 +586,11 @@ export class NeonStorageService {
         configured: false,
         bucket,
         region,
-        endpointConfigured: Boolean(env.AWS_ENDPOINT_URL_S3),
+        endpointConfigured: hasEndpoint,
+        hasAccessKey,
+        hasSecretKey,
+        hasEndpoint,
+        hasBucket,
         reachable: false,
         error:
           'Neon Object Storage environment variables are not configured (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_ENDPOINT_URL_S3).',
@@ -592,6 +604,10 @@ export class NeonStorageService {
         bucket,
         region,
         endpointConfigured: true,
+        hasAccessKey,
+        hasSecretKey,
+        hasEndpoint,
+        hasBucket,
         reachable: true,
         bucketCreated: created,
       };
@@ -601,6 +617,10 @@ export class NeonStorageService {
         bucket,
         region,
         endpointConfigured: true,
+        hasAccessKey,
+        hasSecretKey,
+        hasEndpoint,
+        hasBucket,
         reachable: false,
         error: err instanceof Error ? err.message : 'Connection failed',
       };
