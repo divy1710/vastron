@@ -59,6 +59,11 @@ router.get(
   authorize(UserRole.SUPER_ADMIN, UserRole.FACTORY_ADMIN, UserRole.MANAGER),
   (req, res, next) => settingsController.getTelegramAlertHistory(req, res, next),
 );
+router.get(
+  '/telegram/scheduled-history',
+  authorize(UserRole.SUPER_ADMIN, UserRole.FACTORY_ADMIN, UserRole.MANAGER),
+  (req, res, next) => settingsController.getScheduledReportHistory(req, res, next),
+);
 router.post(
   '/telegram/retry/:alertId',
   authorize(UserRole.SUPER_ADMIN, UserRole.FACTORY_ADMIN),

@@ -2,6 +2,7 @@ import http from 'http';
 import { env } from './config/env';
 import { connectDatabase, disconnectDatabase } from './config/database';
 import { createApp } from './app';
+import { beamSchedulerService } from './modules/notifications/beam-scheduler.service';
 
 const APP_NAME = 'VASTRON — Textile Manufacturing Management System';
 
@@ -24,9 +25,13 @@ const bootstrap = async (): Promise<void> => {
   // Attempt DB connection (non-blocking — failures are logged, not fatal)
   await connectDatabase();
 
+  // Start DB-backed 9:00 AM & 7:00 PM IST Beam Status Telegram Scheduler
+  beamSchedulerService.start();
+
   // ── Graceful shutdown ───────────────────────────────────────────────────────
   const shutdown = async (signal: string): Promise<void> => {
     console.log(`\n🛑  ${signal} received — shutting down gracefully…`);
+    beamSchedulerService.stop();
 
     server.close(async () => {
       console.log('🔌  HTTP server closed');

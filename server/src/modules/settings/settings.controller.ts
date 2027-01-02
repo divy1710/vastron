@@ -283,6 +283,24 @@ export class SettingsController {
   }
 
   /**
+   * GET /api/v1/settings/telegram/scheduled-history
+   */
+  async getScheduledReportHistory(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const factory = await settingsService.resolveFactory(req.user?.factoryId?.toString());
+      const limit = Math.min(100, Math.max(1, Number(req.query['limit'] || 30)));
+      const logs = await prisma.scheduledBeamReportLog.findMany({
+        where: { factoryId: factory.id },
+        orderBy: { createdAt: 'desc' },
+        take: limit,
+      });
+      res.status(200).json(new ApiResponse('Scheduled report history retrieved', logs).toJSON());
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
    * POST /api/v1/settings/telegram/retry/:alertId
    */
   async retryTelegramAlert(req: Request, res: Response, next: NextFunction): Promise<void> {

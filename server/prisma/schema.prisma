@@ -317,6 +317,7 @@ model Factory {
   fabricCostings           FabricCosting[]
   storedFiles              StoredFile[]
   telegramAlertLogs        TelegramAlertLog[]
+  scheduledBeamReportLogs  ScheduledBeamReportLog[]
 
   @@index([isActive])
   @@map("factories")
@@ -1530,4 +1531,26 @@ model TelegramAlertLog {
   @@index([factoryId, createdAt(sort: Desc)])
   @@index([beamId, createdAt(sort: Desc)])
   @@map("telegram_alert_logs")
+}
+
+model ScheduledBeamReportLog {
+  id                String    @id @default(cuid())
+  factoryId         String
+  factory           Factory   @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  reportDate        String
+  scheduleSlot      String
+  executionKey      String    @unique
+  status            String
+  lowBeamCount      Int       @default(0)
+  criticalBeamCount Int       @default(0)
+  telegramMessageId String?
+  attemptCount      Int       @default(1)
+  errorMessage      String?
+  sentAt            DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([factoryId, createdAt(sort: Desc)])
+  @@index([reportDate, scheduleSlot])
+  @@map("scheduled_beam_report_logs")
 }

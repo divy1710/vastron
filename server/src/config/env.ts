@@ -47,6 +47,7 @@ const envSchema = z.object({
 
   // ── Telegram Bot Notifications ─────────────────────────────────────────────
   TELEGRAM_BOT_TOKEN: z.string().trim().optional(),
+  CRON_SECRET: z.string().trim().optional(),
 });
 
 // ─── Parse & Validate ────────────────────────────────────────────────────────

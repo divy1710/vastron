@@ -66,15 +66,14 @@ describe('TelegramService Low Beam Alerts & Bhidan Estimation', () => {
     expect(sendSpy).toHaveBeenCalledTimes(1);
     const [chatId, text] = sendSpy.mock.calls[0];
     expect(chatId).toBe('-100111222333');
-    expect(text).toContain('⚠️ LOW BEAM METER ALERT');
-    expect(text).toContain('Beam No: A1579');
-    expect(text).toContain('Machine No: 12');
-    expect(text).toContain('Remaining Meters: 850 m');
-    expect(text).toContain('Low Meter Threshold: 1,000 m');
-    expect(text).toContain('📊 BHIDAN ESTIMATION');
+    expect(text).toContain('VASTRON | LOW BEAM ALERT');
+    expect(text).toContain('1. Beam No.: A1579');
+    expect(text).toContain('Machine No.: 12');
+    expect(text).toContain('Remaining: 850 m');
+    expect(text).toContain('Threshold: 1,000 m');
     expect(text).toContain('Average Production: 400 m/day');
-    expect(text).toContain('Estimated Remaining Time: 2 Days 3 Hours');
-    expect(text).toContain('Expected Bhidan: Approximately 2 Days 3 Hours.');
+    expect(text).toContain('Estimated Bhidan: 2 Days 3 Hours');
+    expect(text).toContain('VASTRON | Textile Management System');
     expect(logSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -97,12 +96,13 @@ describe('TelegramService Low Beam Alerts & Bhidan Estimation', () => {
     expect(sendSpy).not.toHaveBeenCalled();
   });
 
-  it('5. Converts remaining meters / avg daily production into Days & Hours accurately', () => {
+  it('5. Converts remaining meters / avg daily production into Days, Hours & Minutes accurately', () => {
     expect(formatBhidanDuration(850, 400)).toBe('2 Days 3 Hours');
-    expect(formatBhidanDuration(200, 400)).toBe('0 Days 12 Hours');
+    expect(formatBhidanDuration(400, 500)).toBe('19 Hours 12 Minutes');
+    expect(formatBhidanDuration(200, 400)).toBe('12 Hours 0 Minutes');
     expect(formatBhidanDuration(400, 400)).toBe('1 Day 0 Hours');
-    expect(formatBhidanDuration(850, 0)).toBe('Insufficient Production Data');
-    expect(formatBhidanDuration(850, null)).toBe('Insufficient Production Data');
+    expect(formatBhidanDuration(850, 0)).toBe('Estimation Unavailable');
+    expect(formatBhidanDuration(850, null)).toBe('Estimation Unavailable');
   });
 
   it('6. Calculates 7-day average daily production across Day + Night shifts without double counting', async () => {
@@ -125,7 +125,7 @@ describe('TelegramService Low Beam Alerts & Bhidan Estimation', () => {
 
     const est = await service.estimateMachineBhidan('factory-1', 'machine-12', '12', 850);
     expect(est.avgDailyProduction).toBeNull();
-    expect(est.estimatedBhidanText).toBe('Insufficient Production Data');
+    expect(est.estimatedBhidanText).toBe('Estimation Unavailable');
 
     const msg = service.formatLowBeamMessage({
       factoryName: 'SBKT',
@@ -136,8 +136,8 @@ describe('TelegramService Low Beam Alerts & Bhidan Estimation', () => {
       averageProduction: est.avgDailyProduction,
       estimatedBhidan: est.estimatedBhidanText,
     });
-    expect(msg).toContain('Average Production: Insufficient Production Data');
-    expect(msg).toContain('Estimated Remaining Time: Insufficient Production Data');
+    expect(msg).toContain('Average Production: Estimation Unavailable');
+    expect(msg).toContain('Estimated Bhidan: Estimation Unavailable');
   });
 
   it('8 & 9. Different beams and different factories send isolated notifications', async () => {

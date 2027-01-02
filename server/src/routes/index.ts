@@ -22,6 +22,8 @@ import greyDeliveryRouter from '../modules/grey-delivery/grey-delivery.routes';
 import fabricDefectRouter from '../modules/fabric-defect/fabric-defect.routes';
 import fabricCostingRouter from '../modules/fabric-costing/fabric-costing.routes';
 import storageRouter from '../modules/storage/storage.routes';
+import { env } from '../config/env';
+import { beamSchedulerService } from '../modules/notifications/beam-scheduler.service';
 
 const apiV1Router = Router();
 
@@ -51,5 +53,26 @@ apiV1Router.use('/grey-delivery', greyDeliveryRouter);
 apiV1Router.use('/fabric-defects', fabricDefectRouter);
 apiV1Router.use('/fabric-costings', fabricCostingRouter);
 apiV1Router.use('/files', storageRouter);
+
+// ─── External Cron Trigger (Render Cron / cron-job.org) ──────────────────────
+apiV1Router.post('/cron/beam-status-report', async (req, res, next) => {
+  try {
+    const secret = env.CRON_SECRET || process.env['CRON_SECRET'];
+    if (!secret) {
+      res.status(503).json({ success: false, message: 'CRON_SECRET is not configured on server.' });
+      return;
+    }
+    const authHeader = req.headers.authorization?.replace(/^Bearer\s+/i, '').trim();
+    const headerSecret = (req.headers['x-cron-secret'] as string | undefined)?.trim();
+    if (authHeader !== secret && headerSecret !== secret) {
+      res.status(401).json({ success: false, message: 'Invalid cron secret.' });
+      return;
+    }
+    const summary = await beamSchedulerService.runDueScheduledReports();
+    res.status(200).json({ success: true, data: summary });
+  } catch (err) {
+    next(err);
+  }
+});
 
 export default apiV1Router;
