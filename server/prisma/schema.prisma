@@ -276,6 +276,8 @@ model Factory {
   timezone              String        @default("Asia/Kolkata")
   productionPreferences Json?
   moduleAccess          Json?
+  telegramEnabled       Boolean       @default(false)
+  telegramChatId        String?
   status                FactoryStatus @default(ACTIVE)
   isActive              Boolean       @default(true)
   createdBy             String?
@@ -314,6 +316,7 @@ model Factory {
   fabricDefectReports      DailyFabricDefectReport[]
   fabricCostings           FabricCosting[]
   storedFiles              StoredFile[]
+  telegramAlertLogs        TelegramAlertLog[]
 
   @@index([isActive])
   @@map("factories")
@@ -465,16 +468,19 @@ model Beam {
   loadedMachineNumber   String?
   loadedAt              DateTime?
   unloadedAt            DateTime?
-  alertAtMeters         Decimal    @default(500) @db.Decimal(14, 4)
-  notes                 String?
+  alertAtMeters             Decimal    @default(500) @db.Decimal(14, 4)
+  lowMeterNotifiedAt        DateTime?
+  lowMeterNotifiedRemaining Decimal?   @db.Decimal(14, 4)
+  notes                     String?
   isActive              Boolean    @default(true)
   createdBy             String
   updatedBy             String
   createdAt             DateTime   @default(now())
   updatedAt             DateTime   @updatedAt
 
-  machines  Machine[]
-  histories BeamLoadingHistory[]
+  machines          Machine[]
+  histories         BeamLoadingHistory[]
+  telegramAlertLogs TelegramAlertLog[]
 
   @@unique([factoryId, normalizedBeamNumber], map: "uniq_factory_beam_number")
   @@index([factoryId, isActive])
@@ -1497,4 +1503,31 @@ model StoredFile {
   @@index([factoryId, module, entityType, entityId])
   @@index([factoryId, createdAt(sort: Desc)])
   @@map("stored_files")
+}
+
+// ============================================================================
+// TELEGRAM LOW BEAM METER ALERT HISTORY
+// ============================================================================
+
+model TelegramAlertLog {
+  id                String   @id @default(cuid())
+  factoryId         String
+  factory           Factory  @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  beamId            String
+  beam              Beam     @relation(fields: [beamId], references: [id], onDelete: Cascade)
+  beamNumber        String
+  machineNumber     String?
+  qualityName       String?
+  remainingMeters   Decimal  @db.Decimal(14, 4)
+  thresholdMeters   Decimal  @db.Decimal(14, 4)
+  averageProduction Decimal? @db.Decimal(14, 4)
+  estimatedBhidan   String?
+  telegramMessageId String?
+  status            String
+  errorMessage      String?
+  createdAt         DateTime @default(now())
+
+  @@index([factoryId, createdAt(sort: Desc)])
+  @@index([beamId, createdAt(sort: Desc)])
+  @@map("telegram_alert_logs")
 }

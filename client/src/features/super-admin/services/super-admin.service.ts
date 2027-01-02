@@ -16,6 +16,8 @@ export interface FactoryListItem {
   contactEmail?: string;
   logo?: string;
   timezone: string;
+  telegramEnabled?: boolean;
+  telegramChatId?: string | null;
   status: 'ACTIVE' | 'INACTIVE';
   isActive: boolean;
   userCount: number;
@@ -80,6 +82,8 @@ export interface UpdateFactoryInput {
   email?: string;
   logo?: string;
   timezone?: string;
+  telegramChatId?: string | null;
+  telegramEnabled?: boolean;
 }
 
 export interface FactoryAdminItem {

@@ -13,6 +13,7 @@ import {
 import { MachineStatus } from '../machine/machine.model';
 import { IUser, UserRole } from '../user/user.model';
 import { ApiError } from '../../utils/ApiError';
+import { telegramService } from '../notifications/telegram.service';
 import { isValidId, toNum } from '../../utils/decimal';
 import {
   CreateBeamInput,
@@ -385,8 +386,20 @@ export class BeamService {
       throw new ApiError(400, 'Remaining length cannot exceed original length');
     }
 
+    const newAlertAt =
+      input.alertAtMeters !== undefined
+        ? input.alertAtMeters
+        : toNum(beam.alertAtMeters, 500);
+
     if (input.originalLengthMeters !== undefined) data.originalLengthMeters = input.originalLengthMeters;
-    if (input.remainingLengthMeters !== undefined) data.remainingLengthMeters = input.remainingLengthMeters;
+    if (input.remainingLengthMeters !== undefined) {
+      data.remainingLengthMeters = input.remainingLengthMeters;
+      // Only reset notification eligibility if remaining meters are legitimately restored above threshold
+      if (newRemainingLength > newAlertAt) {
+        data.lowMeterNotifiedAt = null;
+        data.lowMeterNotifiedRemaining = null;
+      }
+    }
     if (input.pipeNumber !== undefined) data.pipeNumber = input.pipeNumber.trim() || null;
     if (input.ends !== undefined) data.ends = input.ends;
     if (input.ppi !== undefined) data.ppi = input.ppi;
@@ -399,6 +412,14 @@ export class BeamService {
       data,
       include: BEAM_INCLUDE,
     });
+
+    if (
+      updated.status === BeamStatus.LOADED &&
+      updated.isActive &&
+      newRemainingLength <= newAlertAt
+    ) {
+      void telegramService.evaluateAndNotifyBeams([updated.id]);
+    }
 
     return toSafeBeam(updated);
   }
@@ -453,6 +474,10 @@ export class BeamService {
     if (targetStatus === BeamStatus.FINISHED) {
       data.unloadedAt = new Date();
     } else if (targetStatus === BeamStatus.IN_GODOWN) {
+      if (toNum(beam.remainingLengthMeters) > toNum(beam.alertAtMeters, 500)) {
+        data.lowMeterNotifiedAt = null;
+        data.lowMeterNotifiedRemaining = null;
+      }
       data.loadedMachineId = null;
       data.loadedMachineNumber = null;
     }
@@ -572,6 +597,8 @@ export class BeamService {
       if (Number.isNaN(loadDate.getTime())) {
         throw new ApiError(400, 'Invalid mount date and time');
       }
+      const remMeters = toNum(beam.remainingLengthMeters);
+      const alertAt = toNum(beam.alertAtMeters, 500);
       const updated = await tx.beam.update({
         where: { id: beam.id },
         data: {
@@ -580,6 +607,9 @@ export class BeamService {
           loadedMachineNumber: machineNumberNormalized,
           loadedAt: loadDate,
           unloadedAt: null,
+          ...(remMeters > alertAt
+            ? { lowMeterNotifiedAt: null, lowMeterNotifiedRemaining: null }
+            : {}),
           updatedBy: actor.id,
         },
         include: BEAM_INCLUDE,
@@ -602,6 +632,10 @@ export class BeamService {
 
       return updated;
     });
+
+    if (toNum(updatedBeam.remainingLengthMeters) <= toNum(updatedBeam.alertAtMeters, 500)) {
+      void telegramService.evaluateAndNotifyBeams([updatedBeam.id]);
+    }
 
     return toSafeBeam(updatedBeam);
   }
@@ -701,6 +735,10 @@ export class BeamService {
 
       return updated;
     });
+
+    if (toNum(updatedBeam.remainingLengthMeters) <= toNum(updatedBeam.alertAtMeters, 500)) {
+      void telegramService.evaluateAndNotifyBeams([updatedBeam.id]);
+    }
 
     return toSafeBeam(updatedBeam);
   }

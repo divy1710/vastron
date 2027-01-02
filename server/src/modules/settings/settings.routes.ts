@@ -33,4 +33,36 @@ router.patch('/account/change-password', (req, res, next) => settingsController.
 // ─── System Information / Diagnostics ─────────────────────────────────────────
 router.get('/system', (req, res, next) => settingsController.getSystemDiagnostics(req, res, next));
 
+// ─── Telegram Low Beam Alert Settings & History ───────────────────────────────
+router.get(
+  '/telegram',
+  authorize(UserRole.SUPER_ADMIN, UserRole.FACTORY_ADMIN, UserRole.MANAGER),
+  (req, res, next) => settingsController.getTelegramSettings(req, res, next),
+);
+router.patch(
+  '/telegram',
+  authorize(UserRole.SUPER_ADMIN, UserRole.FACTORY_ADMIN),
+  (req, res, next) => settingsController.updateTelegramSettings(req, res, next),
+);
+router.post(
+  '/telegram/test',
+  authorize(UserRole.SUPER_ADMIN, UserRole.FACTORY_ADMIN),
+  (req, res, next) => settingsController.testTelegramSettings(req, res, next),
+);
+router.post(
+  '/telegram/send-current-low-beams',
+  authorize(UserRole.SUPER_ADMIN, UserRole.FACTORY_ADMIN),
+  (req, res, next) => settingsController.sendCurrentLowBeamAlerts(req, res, next),
+);
+router.get(
+  '/telegram/history',
+  authorize(UserRole.SUPER_ADMIN, UserRole.FACTORY_ADMIN, UserRole.MANAGER),
+  (req, res, next) => settingsController.getTelegramAlertHistory(req, res, next),
+);
+router.post(
+  '/telegram/retry/:alertId',
+  authorize(UserRole.SUPER_ADMIN, UserRole.FACTORY_ADMIN),
+  (req, res, next) => settingsController.retryTelegramAlert(req, res, next),
+);
+
 export default router;

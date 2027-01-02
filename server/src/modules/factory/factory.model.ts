@@ -50,6 +50,8 @@ export interface IFactory {
   timezone: string;
   productionPreferences?: IProductionPreferences;
   moduleAccess: FactoryModuleAccess;
+  telegramEnabled: boolean;
+  telegramChatId?: string | null;
   status: FactoryStatus;
   isActive: boolean;
   createdBy?: string | null;
@@ -127,6 +129,8 @@ export function toFactoryDTO(f: PrismaFactory): IFactory {
       useBeamInDailyProduction: false,
     },
     moduleAccess: getFactoryModuleAccess(f),
+    telegramEnabled: Boolean((f as { telegramEnabled?: boolean }).telegramEnabled),
+    telegramChatId: (f as { telegramChatId?: string | null }).telegramChatId ?? null,
     status: f.status,
     isActive: f.isActive,
     createdBy: f.createdBy ?? undefined,

@@ -19,6 +19,8 @@ export interface CreateFactoryInput {
   logo?: string | null;
   timezone?: string;
   status?: FactoryStatus;
+  telegramChatId?: string | null;
+  telegramEnabled?: boolean;
 }
 
 export interface UpdateFactoryInput {
@@ -32,6 +34,8 @@ export interface UpdateFactoryInput {
   logo?: string | null;
   timezone?: string;
   status?: FactoryStatus;
+  telegramChatId?: string | null;
+  telegramEnabled?: boolean;
 }
 
 export interface ListFactoriesQuery {
@@ -273,6 +277,12 @@ export class FactoryService {
     if (input.status) {
       data.status = input.status;
       data.isActive = input.status === 'ACTIVE';
+    }
+    if (input.telegramChatId !== undefined) {
+      data.telegramChatId = input.telegramChatId ? input.telegramChatId.trim() : null;
+    }
+    if (input.telegramEnabled !== undefined) {
+      data.telegramEnabled = input.telegramEnabled;
     }
 
     const factory = await prisma.factory.update({ where: { id }, data });

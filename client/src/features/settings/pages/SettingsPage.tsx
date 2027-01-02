@@ -17,6 +17,7 @@ import {
   Info,
   DatabaseBackup,
   Users,
+  Bell,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -30,6 +31,7 @@ import {
 } from '../services/settings.service';
 import { BackupRestoreSection } from '../components/BackupRestoreSection';
 import { FactoryUserManagementSection } from '../components/FactoryUserManagementSection';
+import { TelegramAlertsSection } from '../components/TelegramAlertsSection';
 import { GlobalFooter } from '@/components/common/GlobalFooter';
 
 const FONT_SANS = "'Inter', var(--font-body, ui-sans-serif), system-ui, sans-serif";
@@ -38,7 +40,7 @@ const FONT_MONO = "'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace";
 const FOCUS =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950';
 
-type SettingsTab = 'factory' | 'users' | 'appearance' | 'language' | 'production' | 'account' | 'backup';
+type SettingsTab = 'factory' | 'users' | 'appearance' | 'language' | 'production' | 'telegram' | 'account' | 'backup';
 
 export default function SettingsPage() {
   const { user, refreshUser } = useAuth();
@@ -53,7 +55,7 @@ export default function SettingsPage() {
     const tabParam = params.get('tab') as SettingsTab | null;
     if (
       tabParam &&
-      ['factory', 'users', 'appearance', 'language', 'production', 'account', 'backup'].includes(
+      ['factory', 'users', 'appearance', 'language', 'production', 'telegram', 'account', 'backup'].includes(
         tabParam,
       )
     ) {
@@ -428,6 +430,20 @@ export default function SettingsPage() {
             >
               <DatabaseBackup size={16} />
               <span>{t('backup.tab') || 'Backup & Restore'}</span>
+            </button>
+          )}
+          {isAdmin && (
+            <button
+              id="tab-telegram"
+              onClick={() => setActiveTab('telegram')}
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors shrink-0 ${
+                activeTab === 'telegram'
+                  ? (isLight ? 'bg-[#49372B] text-white font-semibold shadow-sm' : 'bg-emerald-400/10 text-emerald-300 border border-emerald-400/30 font-semibold')
+                  : (isLight ? 'text-[#6B5B52] hover:text-[#30251F] hover:bg-[#FAF8F5]' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60')
+              } ${FOCUS}`}
+            >
+              <Bell size={16} />
+              <span>Telegram Alerts</span>
             </button>
           )}
         </div>
@@ -1372,6 +1388,8 @@ export default function SettingsPage() {
         {activeTab === 'users' && isAdmin && <FactoryUserManagementSection />}
 
         {activeTab === 'backup' && isAdmin && <BackupRestoreSection />}
+
+        {activeTab === 'telegram' && isAdmin && <TelegramAlertsSection />}
 
       </main>
 

@@ -33,6 +33,8 @@ export const updateFactorySchema = z.object({
   logo: z.string().optional().nullable(),
   timezone: z.string().trim().optional(),
   status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
+  telegramChatId: z.string().trim().max(100).optional().nullable(),
+  telegramEnabled: z.boolean().optional(),
 });
 
 export const factoryListQuerySchema = z.object({

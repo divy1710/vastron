@@ -2,6 +2,7 @@ import { Prisma, MachineStatus, BeamStatus } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { ApiError } from '../../utils/ApiError';
 import { IUser, UserRole } from '../user/user.model';
+import { telegramService } from '../notifications/telegram.service';
 import {
   SafeProductionSheet,
   toSafeProductionSheet,
@@ -458,6 +459,10 @@ export class ProductionService {
         });
       });
 
+      if (beamDeltaMap.size > 0) {
+        void telegramService.evaluateAndNotifyBeams(Array.from(beamDeltaMap.keys()));
+      }
+
       return toSafeProductionSheet(updatedSheet);
     }
 
@@ -512,6 +517,10 @@ export class ProductionService {
         include: { entries: true },
       });
     });
+
+    if (beamDeltaMap.size > 0) {
+      void telegramService.evaluateAndNotifyBeams(Array.from(beamDeltaMap.keys()));
+    }
 
     return toSafeProductionSheet(newSheet);
   }
@@ -663,13 +672,19 @@ export class ProductionService {
       for (const [bId, restoreAmt] of restoreMap.entries()) {
         const beam = await tx.beam.findUnique({
           where: { id: bId },
-          select: { id: true, remainingLengthMeters: true },
+          select: { id: true, remainingLengthMeters: true, alertAtMeters: true },
         });
         if (beam) {
           const nextRemaining = Number((toNum(beam.remainingLengthMeters) + restoreAmt).toFixed(4));
+          const alertAt = toNum(beam.alertAtMeters, 500);
           await tx.beam.update({
             where: { id: bId },
-            data: { remainingLengthMeters: nextRemaining },
+            data: {
+              remainingLengthMeters: nextRemaining,
+              ...(nextRemaining > alertAt
+                ? { lowMeterNotifiedAt: null, lowMeterNotifiedRemaining: null }
+                : {}),
+            },
           });
         }
       }

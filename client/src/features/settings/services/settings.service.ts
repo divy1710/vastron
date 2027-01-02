@@ -95,6 +95,80 @@ class SettingsService {
     const res = await apiClient.get<ApiResponse<SystemDiagnostics>>('/settings/system');
     return res.data.data;
   }
+
+  async getTelegramSettings(): Promise<{
+    botConfigured: boolean;
+    telegramEnabled: boolean;
+    telegramChatIdConfigured: boolean;
+    telegramChatId?: string;
+    factoryName: string;
+  }> {
+    const res = await apiClient.get<ApiResponse<any>>('/settings/telegram');
+    return res.data.data;
+  }
+
+  async updateTelegramSettings(data: {
+    telegramEnabled: boolean;
+    telegramChatId?: string;
+  }): Promise<{
+    botConfigured: boolean;
+    telegramEnabled: boolean;
+    telegramChatIdConfigured: boolean;
+    telegramChatId?: string;
+    factoryName: string;
+  }> {
+    const res = await apiClient.patch<ApiResponse<any>>('/settings/telegram', data);
+    return res.data.data;
+  }
+
+  async testTelegramSettings(chatId?: string): Promise<{ messageId: string; chatId: string }> {
+    const res = await apiClient.post<ApiResponse<{ messageId: string; chatId: string }>>(
+      '/settings/telegram/test',
+      { chatId },
+    );
+    return res.data.data;
+  }
+
+  async sendCurrentLowBeamAlerts(): Promise<{
+    beamCount: number;
+    sent: boolean;
+    messageId?: string;
+    message: string;
+  }> {
+    const res = await apiClient.post<
+      ApiResponse<{ beamCount: number; sent: boolean; messageId?: string; message: string }>
+    >('/settings/telegram/send-current-low-beams');
+    return res.data.data;
+  }
+
+  async getTelegramAlertHistory(limit = 50): Promise<
+    Array<{
+      id: string;
+      factoryId: string;
+      beamId: string;
+      beamNumber: string;
+      machineNumber?: string | null;
+      qualityName?: string | null;
+      remainingMeters: number;
+      thresholdMeters: number;
+      averageProduction?: number | null;
+      estimatedBhidan?: string | null;
+      telegramMessageId?: string | null;
+      status: 'SENT' | 'FAILED';
+      errorMessage?: string | null;
+      createdAt: string;
+    }>
+  > {
+    const res = await apiClient.get<ApiResponse<any>>('/settings/telegram/history', {
+      params: { limit },
+    });
+    return res.data.data;
+  }
+
+  async retryTelegramAlert(alertId: string) {
+    const res = await apiClient.post<ApiResponse<any>>(`/settings/telegram/retry/${alertId}`);
+    return res.data.data;
+  }
 }
 
 export const settingsService = new SettingsService();

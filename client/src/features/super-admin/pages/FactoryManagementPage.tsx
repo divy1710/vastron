@@ -315,6 +315,8 @@ export const FactoryManagementPage: React.FC = () => {
                             phone: f.phone,
                             email: f.email,
                             timezone: f.timezone,
+                            telegramChatId: f.telegramChatId || '',
+                            telegramEnabled: Boolean(f.telegramEnabled),
                           });
                         }}
                         title="Edit Factory Information"
@@ -609,6 +611,34 @@ export const FactoryManagementPage: React.FC = () => {
                     }`}
                   />
                 </div>
+              </div>
+
+              <div className="pt-2 border-t border-[#E6E0D8] dark:border-slate-800 space-y-3">
+                <div>
+                  <label className={`text-xs font-semibold ${isLight ? 'text-[#49372B]' : 'text-slate-300'}`}>
+                    Telegram Alerts Chat ID (Super Admin Only)
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.telegramChatId || ''}
+                    onChange={(e) => setEditForm({ ...editForm, telegramChatId: e.target.value })}
+                    placeholder="e.g. -1001234567890"
+                    className={`mt-1 w-full px-3 py-2 border rounded-xl text-sm font-mono focus:outline-none ${
+                      isLight
+                        ? 'bg-[#FAF8F5] border-[#E6E0D8] text-[#30251F] focus:border-[#49372B]'
+                        : 'bg-slate-950 border-slate-800 text-white focus:border-indigo-500'
+                    }`}
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editForm.telegramEnabled)}
+                    onChange={(e) => setEditForm({ ...editForm, telegramEnabled: e.target.checked })}
+                    className="w-4 h-4 accent-[#49372B]"
+                  />
+                  <span>Enable Low Beam Telegram Alerts for this factory</span>
+                </label>
               </div>
 
               <div className="flex justify-end space-x-3 pt-3">

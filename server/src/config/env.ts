@@ -44,6 +44,9 @@ const envSchema = z.object({
   AWS_ENDPOINT_URL_S3: z.string().trim().optional(),
   AWS_REGION: z.string().trim().default('aws-ap-southeast-1'),
   NEON_STORAGE_BUCKET: z.string().trim().default('vastron-files'),
+
+  // ── Telegram Bot Notifications ─────────────────────────────────────────────
+  TELEGRAM_BOT_TOKEN: z.string().trim().optional(),
 });
 
 // ─── Parse & Validate ────────────────────────────────────────────────────────
